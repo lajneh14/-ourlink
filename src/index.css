@@ -1,0 +1,37 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Cairo', sans-serif;
+    background-color: #FFF9EF;
+    color: #2D1517;
+    direction: rtl;
+    text-align: right;
+  }
+}
+
+.bg-burgundy-dark { background-color: #5E000B; }
+.bg-burgundy { background-color: #960112; }
+.bg-burgundy-light { background-color: #B31224; }
+.text-burgundy-dark { color: #5E000B; }
+.text-burgundy { color: #960112; }
+.text-burgundy-light { color: #B31224; }
+.bg-gold { background-color: #FFA800; }
+.text-gold { color: #FFA800; }
+.bg-cream { background-color: #FFF9EF; }
+.bg-cream-sec { background-color: #FBF2E3; }
+.border-gold { border-color: #FFA800; }
+.border-burgundy { border-color: #960112; }
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(1deg); }
+}
+
+.animate-float-slow {
+  animation: float 6s ease-in-out infinite;
+}
+.animate-float-delayed {
+  animation: float 8s ease-in-out 2s infinite;
+}
+

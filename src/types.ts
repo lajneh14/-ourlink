@@ -1,0 +1,76 @@
+export type ResourceType = 'link' | 'pdf' | 'drive' | 'form' | 'image' | 'video' | 'channel' | 'internal';
+
+export interface Resource {
+  id: string;
+  categoryId: string;
+  title: string;
+  description: string;
+  type: ResourceType;
+  url: string;
+  fileSize?: string;
+  icon?: string;
+  isAvailable: boolean;
+  isFeatured?: boolean;
+  specialization?: string;
+  year?: string;
+  updatedAt: string;
+  downloadsCount?: number;
+  viewsCount?: number;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  description: string;
+  iconName: string;
+  color: string;
+  order: number;
+  isActive: boolean;
+}
+
+export interface SiteConfig {
+  siteTitle: string;
+  siteSubtitle: string;
+  announcementText: string;
+  showAnnouncement: boolean;
+  logoUrl: string;
+  footerText: string;
+  primaryColor: string;
+}
+
+export interface SocialLink {
+  id: string;
+  platform: 'facebook' | 'instagram' | 'telegram' | 'whatsapp' | 'youtube' | 'website' | 'other';
+  title: string;
+  url: string;
+  icon: string;
+  order: number;
+}
+
+export interface AuditLog {
+  id: string;
+  timestamp: string;
+  username: string;
+  action: string;
+  details: string;
+}
+
+export interface AnalyticsData {
+  totalVisits: number;
+  deviceStats: { mobile: number; desktop: number; tablet: number };
+  loginAttempts: { success: number; failed: number };
+  downloadsCount: number;
+  printsCount: number;
+  popularItems: { itemId: string; title: string; count: number }[];
+  categoryVisits: { categoryId: string; count: number }[];
+  recentLogs: AuditLog[];
+}
+
+export interface UserAccount {
+  username: string;
+  passwordHash: string; // Stored securely in simulation
+  plainPassword?: string; // As requested: "بدي الادمن تبين كلمات المرور وهو بكتب وبدي مجال لتعديل كل اشي حرفيا"
+  role: 'admin' | 'super_admin' | 'master_owner';
+  fullName: string;
+  lastLogin?: string;
+}

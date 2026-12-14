@@ -1,0 +1,6 @@
+{
+  "name": "بوابة لجنة كلية الهندسة",
+  "description": "البوابة الرقمية الموحدة لطلبة كلية الهندسة - جميع الروابط والخطط والأدلة والخدمات في مكان واحد",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

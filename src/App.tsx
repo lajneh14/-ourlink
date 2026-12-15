@@ -157,8 +157,11 @@ export default function App() {
                     }}
                     className="w-full p-2.5 bg-[#FFF9EF] hover:bg-[#5E000B] hover:text-white rounded-xl text-xs font-bold flex items-center justify-between transform hover:-translate-x-1 active:scale-95 transition-all duration-200 border border-[#EEDDBF] group text-right"
                   >
-                    <span className="truncate transition">{cat.name}</span>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#5E000B] group-hover:text-white transform rotate-180" />
+                    <div className="flex items-center gap-2 truncate">
+                      <Layers className="w-3.5 h-3.5 text-[#FFA800] shrink-0" />
+                      <span className="truncate transition">{cat.name}</span>
+                    </div>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#5E000B] group-hover:text-white transform rotate-180 shrink-0" />
                   </button>
                 ))}
               </div>
@@ -243,119 +246,89 @@ export default function App() {
               </div>
             </div>
           ) : (
-            <div>
-              {/* Influencer / Link-in-Bio Profile Header Style on Homepage */}
-              <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-[#EEDDBF] text-center mb-6">
-                
-                {/* Two Logos in Profile Header */}
-                <div className="flex items-center justify-center gap-4 mb-4">
-                  <div 
-                    onClick={handleLogoSecretClick}
-                    className="cursor-pointer transform hover:scale-105 active:scale-95 transition select-none"
-                    title="شعار لجنة كلية الهندسة"
-                  >
-                    <img 
-                      src={config.logoUrl || '/assets/committee_logo.jpeg'} 
-                      alt="شعار لجنة كلية الهندسة" 
-                      className="w-20 h-20 rounded-2xl object-contain bg-white p-1 shadow-md border-2 border-[#FFA800]"
-                    />
-                  </div>
-                  <div 
-                    onClick={handleTasharukSecretClick}
-                    className="cursor-pointer transform hover:scale-105 active:scale-95 transition select-none"
-                    title="شعار تشارك"
-                  >
-                    <img 
-                      src="/assets/tasharuk_logo.png" 
-                      alt="شعار تشارك" 
-                      className="w-20 h-20 rounded-2xl object-contain bg-white p-1 shadow-md border-2 border-[#FFA800]"
-                    />
-                  </div>
-                </div>
-
-                <h2 className="text-xl font-black text-[#5E000B] mb-1">{config.siteTitle}</h2>
-                <p className="text-xs text-gray-600 mb-6 max-w-md mx-auto">{config.siteSubtitle}</p>
-                
-                {/* The Two Calculators: Equal size side-by-side cards */}
-                {(config.showGpaCalculator !== false || config.showLoansCalculator !== false) && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8 text-right">
-                    {/* Calculator 1: حاسبة المعدل الجامعي */}
-                    {config.showGpaCalculator !== false && (
-                      <div className="bg-[#FFF9EF] rounded-2xl p-5 shadow-sm border border-[#EEDDBF] flex flex-col justify-between h-full hover:shadow-md transition">
-                        <div>
-                          <div className="flex items-center gap-3 mb-2">
-                            <div className="w-10 h-10 bg-[#5E000B] text-white rounded-xl flex items-center justify-center shrink-0">
-                              <Calculator className="w-5 h-5 text-[#FFA800]" />
-                            </div>
-                            <h3 className="text-base font-black text-[#5E000B]">
-                              حاسبة المعدل الجامعي
-                            </h3>
+            <div className="space-y-6">
+              {/* The Two Calculators: Always side-by-side on mobile and desktop */}
+              {(config.showGpaCalculator !== false || config.showLoansCalculator !== false) && (
+                <div className="grid grid-cols-2 gap-2 sm:gap-4 text-right">
+                  {/* Calculator 1: حاسبة المعدل الجامعي */}
+                  {config.showGpaCalculator !== false && (
+                    <div className="bg-[#FFF9EF] rounded-2xl p-3 sm:p-5 shadow-sm border border-[#EEDDBF] flex flex-col justify-between h-full hover:shadow-md transition">
+                      <div>
+                        <div className="flex items-center gap-2 sm:gap-3 mb-2">
+                          <div className="w-8 h-8 sm:w-10 sm:h-10 bg-[#5E000B] text-white rounded-xl flex items-center justify-center shrink-0 shadow-sm">
+                            <Calculator className="w-4 h-4 sm:w-5 sm:h-5 text-[#FFA800]" />
                           </div>
-                          <p className="text-xs text-gray-500 mb-5 font-medium leading-relaxed">
-                            لجميع الكليات والجامعات الحكومية الأردنية
-                          </p>
+                          <h3 className="text-xs sm:text-base font-black text-[#5E000B] leading-tight">
+                            {config.gpaCalculatorTitle || 'حاسبة المعدل الجامعي'}
+                          </h3>
                         </div>
-                        
-                        {/* Distinct burgundy box button inside the card */}
-                        <button
-                          onClick={() => setShowGpaModal(true)}
-                          className="w-full py-3 px-4 bg-[#5E000B] hover:bg-[#74000E] text-white rounded-xl text-xs font-black flex items-center justify-center gap-2 shadow-md transition active:scale-95 border border-[#FFA800]/20"
-                        >
-                          <span>فتح الحاسبة</span>
-                          <Calculator className="w-4 h-4 text-[#FFA800]" />
-                        </button>
+                        <p className="text-[10px] sm:text-xs text-gray-600 mb-4 font-medium leading-relaxed">
+                          {config.gpaCalculatorDesc || 'لجميع الكليات والجامعات الحكومية الأردنية'}
+                        </p>
                       </div>
-                    )}
+                      
+                      {/* Distinct burgundy box button with icon on the RIGHT */}
+                      <button
+                        onClick={() => setShowGpaModal(true)}
+                        className="w-full py-2.5 px-2 sm:px-3 bg-[#5E000B] hover:bg-[#74000E] text-white rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 shadow-md transition active:scale-95 border border-[#FFA800]/20"
+                      >
+                        <Calculator className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FFA800] shrink-0" />
+                        <span>فتح الحاسبة</span>
+                      </button>
+                    </div>
+                  )}
 
-                    {/* Calculator 2: حاسبة نقاط القروض والمنح */}
-                    {config.showLoansCalculator !== false && (
-                      <div className="bg-[#FFF9EF] rounded-2xl p-5 shadow-sm border border-[#EEDDBF] flex flex-col justify-between h-full hover:shadow-md transition">
-                        <div>
-                          <div className="flex items-center gap-3 mb-2">
-                            <div className="w-10 h-10 bg-[#5E000B] text-white rounded-xl flex items-center justify-center shrink-0">
-                              <Award className="w-5 h-5 text-[#FFA800]" />
-                            </div>
-                            <h3 className="text-base font-black text-[#5E000B]">
-                              حاسبة نقاط القروض والمنح
-                            </h3>
+                  {/* Calculator 2: حاسبة نقاط القروض والمنح */}
+                  {config.showLoansCalculator !== false && (
+                    <div className="bg-[#FFF9EF] rounded-2xl p-3 sm:p-5 shadow-sm border border-[#EEDDBF] flex flex-col justify-between h-full hover:shadow-md transition">
+                      <div>
+                        <div className="flex items-center gap-2 sm:gap-3 mb-2">
+                          <div className="w-8 h-8 sm:w-10 sm:h-10 bg-[#5E000B] text-white rounded-xl flex items-center justify-center shrink-0 shadow-sm">
+                            <Award className="w-4 h-4 sm:w-5 sm:h-5 text-[#FFA800]" />
                           </div>
-                          <p className="text-xs text-gray-500 mb-5 font-medium leading-relaxed">
-                            لجميع الكليات والجامعات الحكومية الأردنية
-                          </p>
+                          <h3 className="text-xs sm:text-base font-black text-[#5E000B] leading-tight">
+                            {config.loansCalculatorTitle || 'حاسبة نقاط القروض والمنح'}
+                          </h3>
                         </div>
-                        
-                        {/* Distinct burgundy box button inside the card */}
-                        <button
-                          onClick={() => setShowLoansModal(true)}
-                          className="w-full py-3 px-4 bg-[#5E000B] hover:bg-[#74000E] text-white rounded-xl text-xs font-black flex items-center justify-center gap-2 shadow-md transition active:scale-95 border border-[#FFA800]/20"
-                        >
-                          <span>فتح الحاسبة</span>
-                          <Award className="w-4 h-4 text-[#FFA800]" />
-                        </button>
+                        <p className="text-[10px] sm:text-xs text-gray-600 mb-4 font-medium leading-relaxed">
+                          {config.loansCalculatorDesc || 'لجميع الكليات والجامعات الحكومية الأردنية'}
+                        </p>
                       </div>
-                    )}
-                  </div>
-                )}
-
-                {/* Social Pages & Facebook Groups Stack (Influencer Link-in-Bio style) */}
-                <div className="space-y-3 max-w-md mx-auto">
-                  <div className="text-xs font-black text-[#5E000B] text-right mb-2">📌 الصفحات والجروبات الرسمية:</div>
-                  {socialLinks.filter(s => s.isActive !== false).map((soc) => (
-                    <a
-                      key={soc.id}
-                      href={soc.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full py-3.5 px-4 bg-[#5E000B] hover:bg-[#74000E] text-white rounded-2xl font-bold text-xs md:text-sm flex items-center justify-between shadow-md hover:shadow-xl transform hover:-translate-y-1 active:scale-95 transition-all duration-200 border border-[#FFA800]/30 group"
-                    >
-                      <span className="transition">{soc.title}</span>
-                      <div className="w-8 h-8 bg-[#960112] rounded-xl flex items-center justify-center border border-[#FFA800]/30">
-                        {getSocialIcon(soc.icon)}
-                      </div>
-                    </a>
-                  ))}
+                      
+                      {/* Distinct burgundy box button with icon on the RIGHT */}
+                      <button
+                        onClick={() => setShowLoansModal(true)}
+                        className="w-full py-2.5 px-2 sm:px-3 bg-[#5E000B] hover:bg-[#74000E] text-white rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 shadow-md transition active:scale-95 border border-[#FFA800]/20"
+                      >
+                        <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FFA800] shrink-0" />
+                        <span>فتح الحاسبة</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
+              )}
 
+              {/* Social Pages & Facebook Groups Stack: Icons on the RIGHT */}
+              <div className="space-y-3 max-w-lg mx-auto">
+                <div className="text-xs sm:text-sm font-black text-[#5E000B] text-right mb-2">
+                  {config.socialSectionTitle || '📌 الصفحات والجروبات الرسمية:'}
+                </div>
+                {socialLinks.filter(s => s.isActive !== false).map((soc) => (
+                  <a
+                    key={soc.id}
+                    href={soc.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full py-3 px-4 bg-[#5E000B] hover:bg-[#74000E] text-white rounded-2xl font-bold text-xs sm:text-sm flex items-center gap-3 shadow-md hover:shadow-xl transform hover:-translate-y-0.5 active:scale-95 transition-all duration-200 border border-[#FFA800]/30 group"
+                  >
+                    {/* Icon on the RIGHT */}
+                    <div className="w-8 h-8 sm:w-9 sm:h-9 bg-[#960112] rounded-xl flex items-center justify-center shrink-0 border border-[#FFA800]/30 text-white">
+                      {getSocialIcon(soc.icon)}
+                    </div>
+                    {/* Text */}
+                    <span className="flex-1 text-right font-bold transition">{soc.title}</span>
+                  </a>
+                ))}
               </div>
             </div>
           )}

@@ -684,42 +684,164 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
       {/* TAB 5: TEXTS & ANNOUNCEMENTS */}
       {activeTab === 'texts' && isSuper && (
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
-          <h2 className="text-xl font-black text-[#5E000B]">تعديل النصوص والعناوين</h2>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-4">
+            <div>
+              <h2 className="text-xl font-black text-[#5E000B]">تعديل النصوص والعناوين</h2>
+              <p className="text-xs text-gray-500 mt-1">
+                {isMaster 
+                  ? 'بصفتك الأدمن المخفي (المالك)، تمتلك الصلاحية المطلقة لتعديل جميع نصوص وبطاقات وعناوين الموقع بالكامل.' 
+                  : 'بصفتك سوبر أدمن، يمكنك تعديل النصوص العامة المسموح بها كاسم الموقع ووصفه.'}
+              </p>
+            </div>
+            <span className={`text-xs px-3 py-1 rounded-full font-bold self-start sm:self-auto ${
+              isMaster ? 'bg-[#5E000B] text-[#FFA800] border border-[#FFA800]/40' : 'bg-gray-100 text-gray-700'
+            }`}>
+              {isMaster ? '👑 صلاحيات شاملة (أدمن مخفي)' : 'صلاحيات قياسية (سوبر أدمن)'}
+            </span>
+          </div>
           
-          <div className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-[#5E000B] mb-1">اسم الموقع الرئيسي</label>
-              <input
-                type="text"
-                value={config.siteTitle}
-                onChange={(e) => setConfig({ ...config, siteTitle: e.target.value })}
-                className="w-full px-4 py-3 bg-[#FFF9EF] rounded-xl text-sm font-bold border border-gray-300"
-              />
+          <div className="space-y-6">
+            {/* 1. General Texts (Available for Super Admin and Master) */}
+            <div className="bg-[#FFF9EF] p-5 rounded-2xl border border-[#EEDDBF] space-y-4">
+              <h3 className="text-sm font-black text-[#5E000B] flex items-center gap-2">
+                <span>📝 النصوص العامة للبوابة</span>
+              </h3>
+              <div>
+                <label className="block text-xs font-bold text-[#5E000B] mb-1">اسم الموقع الرئيسي (في الهيدر)</label>
+                <input
+                  type="text"
+                  value={config.siteTitle}
+                  onChange={(e) => setConfig({ ...config, siteTitle: e.target.value })}
+                  className="w-full px-4 py-2.5 bg-white rounded-xl text-sm font-bold border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-[#5E000B] mb-1">الوصف الفرعي للموقع</label>
+                <input
+                  type="text"
+                  value={config.siteSubtitle}
+                  onChange={(e) => setConfig({ ...config, siteSubtitle: e.target.value })}
+                  className="w-full px-4 py-2.5 bg-white rounded-xl text-sm font-bold border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                />
+              </div>
             </div>
-            <div>
-              <label className="block text-xs font-bold text-[#5E000B] mb-1">الوصف المختصر</label>
-              <input
-                type="text"
-                value={config.siteSubtitle}
-                onChange={(e) => setConfig({ ...config, siteSubtitle: e.target.value })}
-                className="w-full px-4 py-3 bg-[#FFF9EF] rounded-xl text-sm font-bold border border-gray-300"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold text-[#5E000B] mb-1">نص حقوق التذييل (Footer)</label>
-              <input
-                type="text"
-                value={config.footerText}
-                onChange={(e) => setConfig({ ...config, footerText: e.target.value })}
-                className="w-full px-4 py-3 bg-[#FFF9EF] rounded-xl text-sm border border-gray-300"
-              />
-            </div>
+
+            {/* 2. Master Only Texts */}
+            {isMaster ? (
+              <>
+                {/* Notice & Footer Texts */}
+                <div className="bg-[#FFF9EF] p-5 rounded-2xl border border-[#EEDDBF] space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-black text-[#5E000B] flex items-center gap-2">
+                      <span>📢 نصوص شريط التنويه وتذييل الصفحة الموحد</span>
+                    </h3>
+                    <span className="text-[10px] bg-[#5E000B] text-[#FFA800] px-2 py-0.5 rounded-md font-bold">
+                      خاص بالادمن المخفي
+                    </span>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[#5E000B] mb-1">نص شريط التنويه (الشريط البيج أسفل الهيدر)</label>
+                    <input
+                      type="text"
+                      value={config.announcementText || ''}
+                      onChange={(e) => setConfig({ ...config, announcementText: e.target.value })}
+                      className="w-full px-4 py-2.5 bg-white rounded-xl text-xs font-medium border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[#5E000B] mb-1">نص تذييل الصفحة (المستطيل أسفل الشعارين)</label>
+                    <textarea
+                      rows={2}
+                      value={config.footerText || ''}
+                      onChange={(e) => setConfig({ ...config, footerText: e.target.value })}
+                      className="w-full px-4 py-2.5 bg-white rounded-xl text-xs font-medium border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                    />
+                  </div>
+                </div>
+
+                {/* Calculators Cards Titles & Descriptions */}
+                <div className="bg-[#FFF9EF] p-5 rounded-2xl border border-[#EEDDBF] space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-black text-[#5E000B] flex items-center gap-2">
+                      <span>🧮 نصوص وعناوين بطاقات الحاسبات في الواجهة</span>
+                    </h3>
+                    <span className="text-[10px] bg-[#5E000B] text-[#FFA800] px-2 py-0.5 rounded-md font-bold">
+                      خاص بالادمن المخفي
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-bold text-[#5E000B] mb-1">عنوان حاسبة المعدل الجامعي</label>
+                      <input
+                        type="text"
+                        value={config.gpaCalculatorTitle || ''}
+                        onChange={(e) => setConfig({ ...config, gpaCalculatorTitle: e.target.value })}
+                        className="w-full px-4 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[#5E000B] mb-1">وصف حاسبة المعدل الجامعي</label>
+                      <input
+                        type="text"
+                        value={config.gpaCalculatorDesc || ''}
+                        onChange={(e) => setConfig({ ...config, gpaCalculatorDesc: e.target.value })}
+                        className="w-full px-4 py-2 bg-white rounded-xl text-xs border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[#5E000B] mb-1">عنوان حاسبة نقاط القروض والمنح</label>
+                      <input
+                        type="text"
+                        value={config.loansCalculatorTitle || ''}
+                        onChange={(e) => setConfig({ ...config, loansCalculatorTitle: e.target.value })}
+                        className="w-full px-4 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-[#5E000B] mb-1">وصف حاسبة نقاط القروض والمنح</label>
+                      <input
+                        type="text"
+                        value={config.loansCalculatorDesc || ''}
+                        onChange={(e) => setConfig({ ...config, loansCalculatorDesc: e.target.value })}
+                        className="w-full px-4 py-2 bg-white rounded-xl text-xs border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Section Titles */}
+                <div className="bg-[#FFF9EF] p-5 rounded-2xl border border-[#EEDDBF] space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-black text-[#5E000B] flex items-center gap-2">
+                      <span>📌 عنوان قسم الصفحات والجروبات الرسمية</span>
+                    </h3>
+                    <span className="text-[10px] bg-[#5E000B] text-[#FFA800] px-2 py-0.5 rounded-md font-bold">
+                      خاص بالادمن المخفي
+                    </span>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[#5E000B] mb-1">نص عنوان القسم في الصفحة الرئيسية</label>
+                    <input
+                      type="text"
+                      value={config.socialSectionTitle || ''}
+                      onChange={(e) => setConfig({ ...config, socialSectionTitle: e.target.value })}
+                      className="w-full px-4 py-2.5 bg-white rounded-xl text-xs border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                    />
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-800 flex items-center gap-2">
+                <span>🔒</span>
+                <span>تعديل نصوص شريط التنويه، التذييل، بطاقات الحاسبات، وعناوين الأقسام محصور بصلاحيات الأدمن المخفي (المالك الرئيسي).</span>
+              </div>
+            )}
 
             <button
               onClick={() => {
                 setConfirmAction({
                   title: 'تأكيد الحفظ',
-                  message: 'هل تريد حفظ التعديلات على نصوص الموقع؟',
+                  message: 'هل تريد حفظ التعديلات على النصوص والعناوين؟',
                   onConfirm: () => {
                     db.saveConfig(config, username);
                     showToast('تم حفظ التعديلات بنجاح!');

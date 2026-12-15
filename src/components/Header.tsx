@@ -28,7 +28,7 @@ export const Header: React.FC<HeaderProps> = ({
               className="w-12 h-12 rounded-xl object-contain bg-white p-0.5 shadow-md border border-[#FFA800]/40"
             />
             <h1 className="text-xl md:text-2xl font-black text-white tracking-wide">
-              بوابة لجنة كلية الهندسة
+              {config.siteTitle || 'بوابة لجنة كلية الهندسة'}
             </h1>
           </div>
         </div>
@@ -41,7 +41,7 @@ export const Header: React.FC<HeaderProps> = ({
           className="cursor-pointer select-none hover:opacity-80 transition"
           title="تنويه"
         >
-          تنويه: هذا موقع طلابي غير رسمي يمثل البوابة الرقمية للجنة كلية الهندسة
+          {config.announcementText || 'تنويه: هذا موقع طلابي غير رسمي يمثل البوابة الرقمية للجنة كلية الهندسة'}
         </span>
       </div>
     </>

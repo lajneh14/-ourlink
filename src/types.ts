@@ -40,6 +40,11 @@ export interface SiteConfig {
   showGpaCalculator?: boolean;
   showLoansCalculator?: boolean;
   showSidebar?: boolean;
+  gpaCalculatorTitle?: string;
+  gpaCalculatorDesc?: string;
+  loansCalculatorTitle?: string;
+  loansCalculatorDesc?: string;
+  socialSectionTitle?: string;
 }
 
 export interface SocialLink {

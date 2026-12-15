@@ -1,17 +1,22 @@
 import { Category, Resource, SiteConfig, SocialLink, UserAccount, AuditLog, AnalyticsData } from '../types';
 
 export const initialConfig: SiteConfig = {
-  siteTitle: 'لجنة كلية الهندسة',
+  siteTitle: 'بوابة لجنة كلية الهندسة',
   siteSubtitle: 'البوابة الرقمية الموحدة لطلبة كلية الهندسة - جميع الروابط، الخطط، والأدلة في مكان واحد',
-  announcementText: '🌟 أهلًا بكم زوارنا الكرام في البوابة الجديدة! تم تحديث الخطط الدراسية وجداول الفصلي الحالية.',
+  announcementText: 'تنويه: هذا موقع طلابي غير رسمي يمثل البوابة الرقمية للجنة كلية الهندسة',
   showAnnouncement: true,
-  logoUrl: '/assets/aistudio/WhatsApp_Image_2026-11-29_at_2.31.36_AM__1__1bda1157.jpeg',
-  footerText: 'جميع الحقوق محفوظة © لجنة كلية الهندسة',
+  logoUrl: '/assets/committee_logo.jpeg',
+  footerText: 'البوابة الرقمية الموحدة لطلبة كلية الهندسة. نجمع لكم الروابط، الخطط، والخدمات لتسهيل مسيرتكم الأكاديمية.',
   primaryColor: '#5E000B',
   accentColor: '#FFA800',
   showGpaCalculator: true,
   showLoansCalculator: true,
-  showSidebar: true
+  showSidebar: true,
+  gpaCalculatorTitle: 'حاسبة المعدل الجامعي',
+  gpaCalculatorDesc: 'لجميع الكليات والجامعات الحكومية الأردنية',
+  loansCalculatorTitle: 'حاسبة نقاط القروض والمنح',
+  loansCalculatorDesc: 'لجميع الكليات والجامعات الحكومية الأردنية',
+  socialSectionTitle: '📌 الصفحات والجروبات الرسمية:'
 };
 
 export const initialCategories: Category[] = [

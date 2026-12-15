@@ -45,7 +45,7 @@ export const Footer: React.FC<FooterProps> = ({
 
         {/* Text under logos */}
         <p className="text-sm md:text-base text-[#FFF9EF]/95 font-medium max-w-xl leading-relaxed">
-          البوابة الرقمية الموحدة لطلبة كلية الهندسة. نجمع لكم الروابط، الخطط، والخدمات لتسهيل مسيرتكم الأكاديمية.
+          {config.footerText || 'البوابة الرقمية الموحدة لطلبة كلية الهندسة. نجمع لكم الروابط، الخطط، والخدمات لتسهيل مسيرتكم الأكاديمية.'}
         </p>
 
       </div>

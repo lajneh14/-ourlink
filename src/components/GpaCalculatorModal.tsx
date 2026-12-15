@@ -67,8 +67,8 @@ export const GpaCalculatorModal: React.FC<GpaCalculatorModalProps> = ({ onClose 
             <Calculator className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-xl font-black text-[#5E000B]">حاسبة المعدل الفصلي والتراكمي</h2>
-            <p className="text-xs text-gray-600">احسب معدلك بدقة فورياً</p>
+            <h2 className="text-xl font-black text-[#5E000B]">حاسبة المعدل الجامعي</h2>
+            <p className="text-xs text-gray-600">لجميع الكليات والجامعات الحكومية الأردنية</p>
           </div>
         </div>
 

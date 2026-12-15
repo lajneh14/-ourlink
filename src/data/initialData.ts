@@ -7,7 +7,11 @@ export const initialConfig: SiteConfig = {
   showAnnouncement: true,
   logoUrl: '/assets/aistudio/WhatsApp_Image_2026-11-29_at_2.31.36_AM__1__1bda1157.jpeg',
   footerText: 'جميع الحقوق محفوظة © لجنة كلية الهندسة',
-  primaryColor: '#5E000B'
+  primaryColor: '#5E000B',
+  accentColor: '#FFA800',
+  showGpaCalculator: true,
+  showLoansCalculator: true,
+  showSidebar: true
 };
 
 export const initialCategories: Category[] = [

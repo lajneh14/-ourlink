@@ -55,7 +55,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-[#FFA800] mb-1">اسم مستخدم المالك</label>
+            <label className="block text-xs font-bold text-[#FFA800] mb-1">اسم المستخدم</label>
             <div className="relative">
               <span className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400">
                 <User className="w-4 h-4 text-[#FFA800]" />
@@ -65,14 +65,14 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="أدخل اسم مستخدم المالك (مثل: master)"
+                placeholder="أدخل اسم المستخدم"
                 className="w-full pr-10 pl-4 py-3 bg-[#480007] text-white rounded-xl text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#FFA800] mb-1">كلمة مرور المالك (مرئية لتسهيل الإدارة)</label>
+            <label className="block text-xs font-bold text-[#FFA800] mb-1">كلمة المرور</label>
             <div className="relative">
               <span className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400">
                 <Lock className="w-4 h-4 text-[#FFA800]" />
@@ -82,8 +82,8 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="أدخل كلمة مرور المالك"
-                className="w-full pr-10 pl-12 py-3 bg-[#480007] text-white rounded-xl text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800] font-mono"
+                placeholder="أدخل كلمة المرور"
+                className="w-full pr-10 pl-12 py-3 bg-[#480007] text-white rounded-xl text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
               />
               <button
                 type="button"
@@ -94,17 +94,14 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-            <div className="text-[11px] text-[#FFA800]/80 mt-1">
-              حساب المالك الافتراضي: master / rootVault#99!
-            </div>
           </div>
 
           <button
             type="submit"
-            className="w-full py-3.5 bg-gradient-to-r from-[#FFA800] to-[#F6A361] text-[#5E000B] font-black rounded-xl shadow-lg transition flex items-center justify-center gap-2 mt-6"
+            className="w-full py-3.5 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] font-black rounded-xl shadow-lg transition flex items-center justify-center gap-2 mt-6 active:scale-95"
           >
             <KeyRound className="w-5 h-5" />
-            <span>الدخول إلى خزنة المالك</span>
+            <span>الدخول إلى لوحة التحكم</span>
           </button>
         </form>
 

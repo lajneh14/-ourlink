@@ -36,6 +36,10 @@ export interface SiteConfig {
   logoUrl: string;
   footerText: string;
   primaryColor: string;
+  accentColor?: string;
+  showGpaCalculator?: boolean;
+  showLoansCalculator?: boolean;
+  showSidebar?: boolean;
 }
 
 export interface SocialLink {
@@ -45,6 +49,7 @@ export interface SocialLink {
   url: string;
   icon: string;
   order: number;
+  isActive?: boolean;
 }
 
 export interface AuditLog {
@@ -68,8 +73,8 @@ export interface AnalyticsData {
 
 export interface UserAccount {
   username: string;
-  passwordHash: string; // Stored securely in simulation
-  plainPassword?: string; // As requested: "بدي الادمن تبين كلمات المرور وهو بكتب وبدي مجال لتعديل كل اشي حرفيا"
+  passwordHash: string;
+  plainPassword?: string;
   role: 'admin' | 'super_admin' | 'master_owner';
   fullName: string;
   lastLogin?: string;

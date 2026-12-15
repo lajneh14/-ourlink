@@ -1,13 +1,24 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900;1000&display=swap');
 @import "tailwindcss";
 
-@layer base {
-  body {
-    font-family: 'Cairo', sans-serif;
-    background-color: #FFF9EF;
-    color: #2D1517;
-    direction: rtl;
-    text-align: right;
-  }
+@theme {
+  --font-sans: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-serif: 'Cairo', serif;
+}
+
+* {
+  font-family: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+html, body, #root, input, button, select, textarea, p, span, h1, h2, h3, h4, h5, h6, a, div {
+  font-family: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+}
+
+body {
+  background-color: #FFF9EF;
+  color: #2D1517;
+  direction: rtl;
+  text-align: right;
 }
 
 .bg-burgundy-dark { background-color: #5E000B; }
@@ -34,4 +45,3 @@
 .animate-float-delayed {
   animation: float 8s ease-in-out 2s infinite;
 }
-

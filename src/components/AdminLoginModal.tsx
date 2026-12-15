@@ -70,14 +70,14 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="أدخل اسم المستخدم (admin أو superadmin)"
+                placeholder="أدخل اسم المستخدم"
                 className="w-full pr-10 pl-4 py-3 bg-white text-[#2D1517] rounded-xl text-sm border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#5E000B] mb-1">كلمة المرور (تظهر أثناء الكتابة لتسهيل الإدارة)</label>
+            <label className="block text-xs font-bold text-[#5E000B] mb-1">كلمة المرور</label>
             <div className="relative">
               <span className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400">
                 <Lock className="w-4 h-4 text-[#FFA800]" />
@@ -88,7 +88,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="أدخل كلمة المرور"
-                className="w-full pr-10 pl-12 py-3 bg-white text-[#2D1517] rounded-xl text-sm border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FFA800] font-mono"
+                className="w-full pr-10 pl-12 py-3 bg-white text-[#2D1517] rounded-xl text-sm border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
               />
               <button
                 type="button"
@@ -99,15 +99,11 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-            <div className="text-[11px] text-gray-500 mt-1 flex justify-between">
-              <span>حساب تجريبي أدمن: admin / admin123</span>
-              <span>سوبر أدمن: superadmin / super2026!</span>
-            </div>
           </div>
 
           <button
             type="submit"
-            className="w-full py-3.5 bg-[#960112] hover:bg-[#B31224] text-white font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-2 mt-6"
+            className="w-full py-3.5 bg-[#960112] hover:bg-[#B31224] text-white font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-2 mt-6 active:scale-95"
           >
             <Shield className="w-5 h-5 text-[#FFA800]" />
             <span>دخول لوحة التحكم</span>

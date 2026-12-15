@@ -41,6 +41,7 @@ export default function App() {
 
   // Secret gesture tracking
   const [logoClickCount, setLogoClickCount] = useState<number>(0);
+  const [tasharukClickCount, setTasharukClickCount] = useState<number>(0);
   const [noticeClickCount, setNoticeClickCount] = useState<number>(0);
 
   useEffect(() => {
@@ -63,15 +64,29 @@ export default function App() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  // Secret gesture handlers
+  // Secret gesture handlers: 2 clicks on Committee Logo AND 2 clicks on Tasharuk Logo
   const handleLogoSecretClick = () => {
     setLogoClickCount(prev => {
       const next = prev + 1;
-      if (next >= 2) {
+      if (next >= 2 && tasharukClickCount >= 2) {
         setShowAdminLoginModal(true);
+        setTasharukClickCount(0);
         return 0;
       }
-      setTimeout(() => setLogoClickCount(0), 3500);
+      setTimeout(() => setLogoClickCount(0), 4000);
+      return next;
+    });
+  };
+
+  const handleTasharukSecretClick = () => {
+    setTasharukClickCount(prev => {
+      const next = prev + 1;
+      if (logoClickCount >= 2 && next >= 2) {
+        setShowAdminLoginModal(true);
+        setLogoClickCount(0);
+        return 0;
+      }
+      setTimeout(() => setTasharukClickCount(0), 4000);
       return next;
     });
   };
@@ -114,13 +129,9 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#FFF9EF] text-[#2D1517] flex flex-col font-sans">
       
-      {/* Header */}
+      {/* Header: Only Committee Logo & Title, and separate notice below */}
       <Header
         config={config}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        favouritesCount={favourites.length}
-        onShowFavourites={() => setShowFavouritesView(true)}
         onLogoSecretClick={handleLogoSecretClick}
         onNoticeTripleClick={handleNoticeTripleClick}
       />
@@ -129,39 +140,36 @@ export default function App() {
       <div className="max-w-7xl mx-auto px-4 py-6 w-full flex-1 flex flex-col lg:flex-row gap-6">
         
         {/* Right Sidebar: Categories, Study Plans, Guides */}
-        <aside className="w-full lg:w-80 shrink-0 space-y-6 order-2 lg:order-1">
-          <div className="bg-white rounded-2xl p-5 shadow-sm border border-[#EEDDBF]">
-            <h3 className="text-sm font-black text-[#5E000B] mb-4 pb-2 border-b border-[#EEDDBF] flex items-center gap-2">
-              <Layers className="w-4 h-4 text-[#FFA800]" />
-              <span>الأقسام والخطط الدراسية</span>
-            </h3>
-            <div className="space-y-2">
-              {categories.map((cat) => (
-                <button
-                  key={cat.id}
-                  onClick={() => {
-                    db.trackCategoryVisit(cat.id);
-                    setSelectedCategory(cat);
-                  }}
-                  className="w-full p-2.5 bg-[#FFF9EF] hover:bg-[#5E000B] hover:text-white rounded-xl text-xs font-bold flex items-center justify-between transform hover:-translate-x-1 active:scale-95 transition-all duration-200 border border-[#EEDDBF] group text-right"
-                >
-                  <span className="truncate transition">{cat.name}</span>
-                  <ArrowRight className="w-3.5 h-3.5 text-[#5E000B] group-hover:text-white transform rotate-180" />
-                </button>
-              ))}
+        {config.showSidebar !== false && (
+          <aside className="w-full lg:w-80 shrink-0 space-y-6 order-2 lg:order-1">
+            <div className="bg-white rounded-2xl p-5 shadow-sm border border-[#EEDDBF]">
+              <h3 className="text-sm font-black text-[#5E000B] mb-4 pb-2 border-b border-[#EEDDBF] flex items-center gap-2">
+                <Layers className="w-4 h-4 text-[#FFA800]" />
+                <span>الأقسام والخطط الدراسية</span>
+              </h3>
+              <div className="space-y-2">
+                {categories.filter(c => c.isActive !== false).map((cat) => (
+                  <button
+                    key={cat.id}
+                    onClick={() => {
+                      db.trackCategoryVisit(cat.id);
+                      setSelectedCategory(cat);
+                    }}
+                    className="w-full p-2.5 bg-[#FFF9EF] hover:bg-[#5E000B] hover:text-white rounded-xl text-xs font-bold flex items-center justify-between transform hover:-translate-x-1 active:scale-95 transition-all duration-200 border border-[#EEDDBF] group text-right"
+                  >
+                    <span className="truncate transition">{cat.name}</span>
+                    <ArrowRight className="w-3.5 h-3.5 text-[#5E000B] group-hover:text-white transform rotate-180" />
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        </aside>
+          </aside>
+        )}
 
         {/* Center Main Area: Influencer Link-in-Bio Style Profile & Social Links */}
         <main className="flex-1 order-1 lg:order-2">
           
-          {adminAuth?.role === 'master_owner' ? (
-            <MasterVaultDashboard
-              username={adminAuth.username}
-              onLogout={() => { setAdminAuth(null); window.location.hash = ''; }}
-            />
-          ) : adminAuth ? (
+          {adminAuth ? (
             <AdminDashboard
               role={adminAuth.role}
               username={adminAuth.username}
@@ -238,36 +246,101 @@ export default function App() {
             <div>
               {/* Influencer / Link-in-Bio Profile Header Style on Homepage */}
               <div className="bg-white rounded-3xl p-6 md:p-8 shadow-sm border border-[#EEDDBF] text-center mb-6">
-                <img 
-                  src={config.logoUrl} 
-                  alt="شعار لجنة كلية الهندسة" 
-                  className="w-24 h-24 rounded-2xl object-contain bg-white p-1 mx-auto mb-4 shadow-md border-2 border-[#FFA800]"
-                />
+                
+                {/* Two Logos in Profile Header */}
+                <div className="flex items-center justify-center gap-4 mb-4">
+                  <div 
+                    onClick={handleLogoSecretClick}
+                    className="cursor-pointer transform hover:scale-105 active:scale-95 transition select-none"
+                    title="شعار لجنة كلية الهندسة"
+                  >
+                    <img 
+                      src={config.logoUrl || '/assets/committee_logo.jpeg'} 
+                      alt="شعار لجنة كلية الهندسة" 
+                      className="w-20 h-20 rounded-2xl object-contain bg-white p-1 shadow-md border-2 border-[#FFA800]"
+                    />
+                  </div>
+                  <div 
+                    onClick={handleTasharukSecretClick}
+                    className="cursor-pointer transform hover:scale-105 active:scale-95 transition select-none"
+                    title="شعار تشارك"
+                  >
+                    <img 
+                      src="/assets/tasharuk_logo.png" 
+                      alt="شعار تشارك" 
+                      className="w-20 h-20 rounded-2xl object-contain bg-white p-1 shadow-md border-2 border-[#FFA800]"
+                    />
+                  </div>
+                </div>
+
                 <h2 className="text-xl font-black text-[#5E000B] mb-1">{config.siteTitle}</h2>
                 <p className="text-xs text-gray-600 mb-6 max-w-md mx-auto">{config.siteSubtitle}</p>
                 
-                {/* Calculators Quick Access */}
-                <div className="flex flex-wrap justify-center gap-3 mb-8">
-                  <button
-                    onClick={() => setShowGpaModal(true)}
-                    className="px-4 py-2.5 bg-[#5E000B] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-md transform hover:-translate-y-1 active:scale-95 transition-all duration-200"
-                  >
-                    <Calculator className="w-4 h-4 text-[#FFA800]" />
-                    <span>حاسبة المعدل التراكمي</span>
-                  </button>
-                  <button
-                    onClick={() => setShowLoansModal(true)}
-                    className="px-4 py-2.5 bg-[#5E000B] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold flex items-center gap-2 shadow-md transform hover:-translate-y-1 active:scale-95 transition-all duration-200"
-                  >
-                    <Award className="w-4 h-4 text-[#FFA800]" />
-                    <span>حاسبة المنح والقروض</span>
-                  </button>
-                </div>
+                {/* The Two Calculators: Equal size side-by-side cards */}
+                {(config.showGpaCalculator !== false || config.showLoansCalculator !== false) && (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8 text-right">
+                    {/* Calculator 1: حاسبة المعدل الجامعي */}
+                    {config.showGpaCalculator !== false && (
+                      <div className="bg-[#FFF9EF] rounded-2xl p-5 shadow-sm border border-[#EEDDBF] flex flex-col justify-between h-full hover:shadow-md transition">
+                        <div>
+                          <div className="flex items-center gap-3 mb-2">
+                            <div className="w-10 h-10 bg-[#5E000B] text-white rounded-xl flex items-center justify-center shrink-0">
+                              <Calculator className="w-5 h-5 text-[#FFA800]" />
+                            </div>
+                            <h3 className="text-base font-black text-[#5E000B]">
+                              حاسبة المعدل الجامعي
+                            </h3>
+                          </div>
+                          <p className="text-xs text-gray-500 mb-5 font-medium leading-relaxed">
+                            لجميع الكليات والجامعات الحكومية الأردنية
+                          </p>
+                        </div>
+                        
+                        {/* Distinct burgundy box button inside the card */}
+                        <button
+                          onClick={() => setShowGpaModal(true)}
+                          className="w-full py-3 px-4 bg-[#5E000B] hover:bg-[#74000E] text-white rounded-xl text-xs font-black flex items-center justify-center gap-2 shadow-md transition active:scale-95 border border-[#FFA800]/20"
+                        >
+                          <span>فتح الحاسبة</span>
+                          <Calculator className="w-4 h-4 text-[#FFA800]" />
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Calculator 2: حاسبة نقاط القروض والمنح */}
+                    {config.showLoansCalculator !== false && (
+                      <div className="bg-[#FFF9EF] rounded-2xl p-5 shadow-sm border border-[#EEDDBF] flex flex-col justify-between h-full hover:shadow-md transition">
+                        <div>
+                          <div className="flex items-center gap-3 mb-2">
+                            <div className="w-10 h-10 bg-[#5E000B] text-white rounded-xl flex items-center justify-center shrink-0">
+                              <Award className="w-5 h-5 text-[#FFA800]" />
+                            </div>
+                            <h3 className="text-base font-black text-[#5E000B]">
+                              حاسبة نقاط القروض والمنح
+                            </h3>
+                          </div>
+                          <p className="text-xs text-gray-500 mb-5 font-medium leading-relaxed">
+                            لجميع الكليات والجامعات الحكومية الأردنية
+                          </p>
+                        </div>
+                        
+                        {/* Distinct burgundy box button inside the card */}
+                        <button
+                          onClick={() => setShowLoansModal(true)}
+                          className="w-full py-3 px-4 bg-[#5E000B] hover:bg-[#74000E] text-white rounded-xl text-xs font-black flex items-center justify-center gap-2 shadow-md transition active:scale-95 border border-[#FFA800]/20"
+                        >
+                          <span>فتح الحاسبة</span>
+                          <Award className="w-4 h-4 text-[#FFA800]" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 {/* Social Pages & Facebook Groups Stack (Influencer Link-in-Bio style) */}
                 <div className="space-y-3 max-w-md mx-auto">
                   <div className="text-xs font-black text-[#5E000B] text-right mb-2">📌 الصفحات والجروبات الرسمية:</div>
-                  {socialLinks.map((soc) => (
+                  {socialLinks.filter(s => s.isActive !== false).map((soc) => (
                     <a
                       key={soc.id}
                       href={soc.url}
@@ -333,9 +406,8 @@ export default function App() {
 
       <Footer
         config={config}
-        socialLinks={socialLinks}
-        onNoticeTripleClick={handleNoticeTripleClick}
-        onOpenMasterLogin={() => setShowMasterLoginModal(true)}
+        onLogoSecretClick={handleLogoSecretClick}
+        onTasharukSecretClick={handleTasharukSecretClick}
       />
 
     </div>

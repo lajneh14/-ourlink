@@ -39,8 +39,8 @@ export const LoansCalculatorModal: React.FC<LoansCalculatorModalProps> = ({ onCl
             <Award className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-xl font-black text-[#5E000B]">حاسبة نقاط المنح والقروض</h2>
-            <p className="text-xs text-gray-600">تقدير تقريبي للنقاط التنافسية لوزارة التعليم العالي</p>
+            <h2 className="text-xl font-black text-[#5E000B]">حاسبة نقاط القروض والمنح</h2>
+            <p className="text-xs text-gray-600">لجميع الكليات والجامعات الحكومية الأردنية</p>
           </div>
         </div>
 

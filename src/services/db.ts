@@ -34,7 +34,16 @@ export const db = {
       localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(initialConfig));
       return initialConfig;
     }
-    try { return JSON.parse(data); } catch { return initialConfig; }
+    try {
+      const parsed: SiteConfig = JSON.parse(data);
+      if (parsed.announcementText && parsed.announcementText.includes('أهلًا بكم زوارنا')) {
+        parsed.announcementText = 'تنويه: هذا موقع طلابي غير رسمي يمثل البوابة الرقمية للجنة كلية الهندسة';
+        localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(parsed));
+      }
+      return parsed;
+    } catch {
+      return initialConfig;
+    }
   },
 
   saveConfig(config: SiteConfig, username = 'superadmin'): void {

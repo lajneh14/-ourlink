@@ -248,15 +248,17 @@ export default function App() {
           ) : (
             <div className="space-y-6">
               {/* Introductory Text Box before Calculators (Triple click opens Master Login) */}
-              <div 
-                onClick={handleNoticeTripleClick}
-                className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-[#EEDDBF] text-right cursor-pointer select-none hover:border-[#FFA800] transition"
-                title="البوابة الرقمية للجنة كلية الهندسة"
-              >
-                <p className="text-xs sm:text-sm font-bold text-[#5E000B] leading-relaxed">
-                  {config.introText || 'البوابة الرقمية الموحدة لطلبة كلية الهندسة - نضع بين أيديكم أهم الخدمات والحاسبات والخطط الدراسية لتسهيل مسيرتكم الأكاديمية.'}
-                </p>
-              </div>
+              {config.introText && config.introText.trim() !== '' && (
+                <div 
+                  onClick={handleNoticeTripleClick}
+                  className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-[#EEDDBF] text-right cursor-pointer select-none hover:border-[#FFA800] transition"
+                  title="البوابة الرقمية للجنة كلية الهندسة"
+                >
+                  <p className="text-xs sm:text-sm font-bold text-[#5E000B] leading-relaxed">
+                    {config.introText}
+                  </p>
+                </div>
+              )}
 
               {/* The Two Calculators: Always side-by-side on mobile and desktop */}
               {(config.showGpaCalculator !== false || config.showLoansCalculator !== false) && (

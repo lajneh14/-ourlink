@@ -99,170 +99,66 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
           </div>
         )}
 
-        {isSetupMode ? (
-          /* SETUP FORM */
-          <form onSubmit={handleSetup} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-[#FFA800] mb-1">اسم مستخدم الأدمن المخفي</label>
-              <div className="relative">
-                <span className="absolute inset-y-0 right-0 flex items-center pr-3 text-[#FFA800]">
-                  <User className="w-4 h-4" />
-                </span>
-                <input
-                  type="text"
-                  required
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="اختر اسم مستخدم خاص بك"
-                  className="w-full pr-10 pl-4 py-2.5 bg-[#480007] text-white rounded-xl text-xs sm:text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
-                />
-              </div>
+        <form onSubmit={handleLogin} className="space-y-4">
+          <div>
+            <label className="block text-xs font-bold text-[#FFA800] mb-1">اسم المستخدم</label>
+            <div className="relative">
+              <span className="absolute inset-y-0 right-0 flex items-center pr-3 text-[#FFA800]">
+                <User className="w-4 h-4" />
+              </span>
+              <input
+                type="text"
+                required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="أدخل اسم المستخدم"
+                className="w-full pr-10 pl-4 py-2.5 bg-[#480007] text-white rounded-xl text-xs sm:text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
+              />
             </div>
+          </div>
 
-            <div>
-              <label className="block text-xs font-bold text-[#FFA800] mb-1">كلمة المرور الجديدة</label>
-              <div className="relative">
-                <span className="absolute inset-y-0 right-0 flex items-center pr-3 text-[#FFA800]">
-                  <Lock className="w-4 h-4" />
-                </span>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="اختر كلمة مرور قوية"
-                  className="w-full pr-10 pl-12 py-2.5 bg-[#480007] text-white rounded-xl text-xs sm:text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#FFA800] hover:text-white"
-                  title={showPassword ? 'إخفاء' : 'إظهار'}
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-[#FFA800] mb-1">تأكيد كلمة المرور</label>
-              <div className="relative">
-                <span className="absolute inset-y-0 right-0 flex items-center pr-3 text-[#FFA800]">
-                  <Lock className="w-4 h-4" />
-                </span>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="أعد كتابة كلمة المرور"
-                  className="w-full pr-10 pl-4 py-2.5 bg-[#480007] text-white rounded-xl text-xs sm:text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
-                />
-              </div>
-            </div>
-
-            <div className="flex gap-3 pt-2">
+          <div>
+            <label className="block text-xs font-bold text-[#FFA800] mb-1">كلمة المرور</label>
+            <div className="relative">
+              <span className="absolute inset-y-0 right-0 flex items-center pr-3 text-[#FFA800]">
+                <Lock className="w-4 h-4" />
+              </span>
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="أدخل كلمة المرور"
+                className="w-full pr-10 pl-12 py-2.5 bg-[#480007] text-white rounded-xl text-xs sm:text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
+              />
               <button
                 type="button"
-                onClick={onClose}
-                className="flex-1 py-3 bg-[#5E000B] hover:bg-[#74000E] text-[#FFF9EF] font-bold rounded-xl text-xs transition"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#FFA800] hover:text-white"
+                title={showPassword ? 'إخفاء' : 'إظهار'}
               >
-                العودة للحاسبة
-              </button>
-              <button
-                type="submit"
-                className="flex-1 py-3 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] font-black rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 text-xs active:scale-95"
-              >
-                <ShieldCheck className="w-4 h-4" />
-                <span>حفظ وبدء التحكم</span>
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+          </div>
 
-            {isInitiallyConfigured && (
-              <div className="text-center pt-2">
-                <button
-                  type="button"
-                  onClick={() => setIsSetupMode(false)}
-                  className="text-[11px] text-[#FFA800]/90 underline hover:text-[#FFA800]"
-                >
-                  التبديل إلى تسجيل الدخول العادي
-                </button>
-              </div>
-            )}
-          </form>
-        ) : (
-          /* LOGIN FORM */
-          <form onSubmit={handleLogin} className="space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-[#FFA800] mb-1">اسم المستخدم</label>
-              <div className="relative">
-                <span className="absolute inset-y-0 right-0 flex items-center pr-3 text-[#FFA800]">
-                  <User className="w-4 h-4" />
-                </span>
-                <input
-                  type="text"
-                  required
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="أدخل اسم المستخدم"
-                  className="w-full pr-10 pl-4 py-2.5 bg-[#480007] text-white rounded-xl text-xs sm:text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-[#FFA800] mb-1">كلمة المرور</label>
-              <div className="relative">
-                <span className="absolute inset-y-0 right-0 flex items-center pr-3 text-[#FFA800]">
-                  <Lock className="w-4 h-4" />
-                </span>
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="أدخل كلمة المرور"
-                  className="w-full pr-10 pl-12 py-2.5 bg-[#480007] text-white rounded-xl text-xs sm:text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#FFA800] hover:text-white"
-                  title={showPassword ? 'إخفاء' : 'إظهار'}
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            <div className="flex gap-3 pt-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="flex-1 py-3 bg-[#5E000B] hover:bg-[#74000E] text-[#FFF9EF] font-bold rounded-xl text-xs transition"
-              >
-                العودة للحاسبة
-              </button>
-              <button
-                type="submit"
-                className="flex-1 py-3 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] font-black rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 text-xs active:scale-95"
-              >
-                <KeyRound className="w-4 h-4" />
-                <span>دخول</span>
-              </button>
-            </div>
-
-            <div className="text-center pt-2">
-              <button
-                type="button"
-                onClick={() => setIsSetupMode(true)}
-                className="text-[11px] text-[#FFA800]/80 underline hover:text-[#FFA800]"
-              >
-                إنشاء أو إعادة تعيين بيانات المالك
-              </button>
-            </div>
-          </form>
-        )}
+          <div className="flex gap-3 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 py-3 bg-[#5E000B] hover:bg-[#74000E] text-[#FFF9EF] font-bold rounded-xl text-xs transition"
+            >
+              العودة للحاسبة
+            </button>
+            <button
+              type="submit"
+              className="flex-1 py-3 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] font-black rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 text-xs active:scale-95"
+            >
+              <KeyRound className="w-4 h-4" />
+              <span>دخول</span>
+            </button>
+          </div>
+        </form>
 
       </div>
     </div>

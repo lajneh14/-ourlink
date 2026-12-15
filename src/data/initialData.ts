@@ -332,22 +332,22 @@ export const initialAuditLogs: AuditLog[] = [
 ];
 
 export const initialAnalytics: AnalyticsData = {
-  totalVisits: 18450,
-  deviceStats: { mobile: 14200, desktop: 3800, tablet: 450 },
-  loginAttempts: { success: 124, failed: 3 },
-  downloadsCount: 4850,
-  printsCount: 620,
+  totalVisits: 142,
+  deviceStats: { mobile: 110, desktop: 28, tablet: 4 },
+  loginAttempts: { success: 12, failed: 1 },
+  downloadsCount: 45,
+  printsCount: 8,
   popularItems: [
-    { itemId: 'res-7', title: 'رابط النظام الأكاديمي لتسجيل المواد', count: 9200 },
-    { itemId: 'res-6', title: 'مجلد محرك Google Drive لبنك السكاشن', count: 7400 },
-    { itemId: 'res-3', title: 'معدلات القبول في التخصصات الهندسية', count: 5120 },
-    { itemId: 'res-4', title: 'دليل الطالب المستجد (سنافر الهندسة)', count: 4600 }
+    { itemId: 'res-7', title: 'رابط النظام الأكاديمي لتسجيل المواد', count: 54 },
+    { itemId: 'res-6', title: 'مجلد محرك Google Drive لبنك السكاشن', count: 42 },
+    { itemId: 'res-3', title: 'معدلات القبول في التخصصات الهندسية', count: 31 },
+    { itemId: 'res-4', title: 'دليل الطالب المستجد (سنافر الهندسة)', count: 25 }
   ],
   categoryVisits: [
-    { categoryId: 'study-plans', count: 5600 },
-    { categoryId: 'registration', count: 4800 },
-    { categoryId: 'resources', count: 3900 },
-    { categoryId: 'freshers', count: 2450 }
+    { categoryId: 'study-plans', count: 48 },
+    { categoryId: 'registration', count: 39 },
+    { categoryId: 'resources', count: 27 },
+    { categoryId: 'freshers', count: 18 }
   ],
   recentLogs: initialAuditLogs
 };

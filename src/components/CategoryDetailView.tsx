@@ -38,11 +38,11 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
   const specializations = Array.from(new Set(resources.filter(r => r.categoryId === category.id && r.specialization).map(r => r.specialization!)));
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 animate-fadeIn">
+    <div className="bg-white min-h-[85vh] rounded-3xl p-6 md:p-10 shadow-sm border border-gray-200 animate-fadeIn max-w-7xl mx-auto px-4 py-8">
       {/* Top Navigation Back */}
       <button
         onClick={onBack}
-        className="mb-6 px-4 py-2 bg-white hover:bg-[#FBF2E3] text-[#5E000B] rounded-xl font-bold flex items-center gap-2 shadow-sm border border-gray-200 transition"
+        className="mb-6 px-4 py-2 bg-[#FFF9EF] hover:bg-[#FBF2E3] text-[#5E000B] rounded-xl font-bold flex items-center gap-2 shadow-sm border border-[#EEDDBF] transition"
       >
         <ArrowRight className="w-4 h-4 text-[#FFA800]" />
         <span>العودة للرئيسية</span>

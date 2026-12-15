@@ -69,8 +69,10 @@ export interface SiteConfig {
   showSidebar?: boolean;
   gpaCalculatorTitle?: string;
   gpaCalculatorDesc?: string;
+  gpaCalculatorUrl?: string;
   loansCalculatorTitle?: string;
   loansCalculatorDesc?: string;
+  loansCalculatorUrl?: string;
   socialSectionTitle?: string;
   introText?: string;
 }

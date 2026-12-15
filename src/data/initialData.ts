@@ -14,8 +14,10 @@ export const initialConfig: SiteConfig = {
   showSidebar: true,
   gpaCalculatorTitle: 'حاسبة المعدل الجامعي',
   gpaCalculatorDesc: 'لجميع الكليات والجامعات الحكومية الأردنية',
+  gpaCalculatorUrl: 'https://gpacalculator-blond.vercel.app/',
   loansCalculatorTitle: 'حاسبة نقاط القروض والمنح',
   loansCalculatorDesc: 'لجميع الكليات والجامعات الحكومية الأردنية',
+  loansCalculatorUrl: 'https://2-lajneh2.vercel.app/',
   socialSectionTitle: '📌 الصفحات والجروبات الرسمية:',
   introText: 'البوابة الرقمية الموحدة لطلبة كلية الهندسة - نضع بين أيديكم أهم الخدمات والحاسبات والخطط الدراسية لتسهيل مسيرتكم الأكاديمية.'
 };

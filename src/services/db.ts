@@ -129,7 +129,7 @@ const pushLiveToCloud = async (username: string) => {
       socialLinks: db.getSocialLinks().slice(0, 100),
       updatedAt: Date.now(),
       updatedBy: safeStr(username, 100, 'master'),
-      brandingVersion: 2,
+      brandingVersion: 3,
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
@@ -147,7 +147,7 @@ const pushDraftToCloud = async (isPending: boolean, draft: DraftData, username: 
       socialLinks: (draft.socialLinks || []).slice(0, 100),
       updatedAt: Date.now(),
       updatedBy: safeStr(username, 100, 'superadmin'),
-      brandingVersion: 2,
+      brandingVersion: 3,
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
@@ -218,16 +218,18 @@ export const db = {
                 socialLinks: db.getSocialLinks().slice(0, 100),
                 updatedAt: Date.now(),
                 updatedBy: 'system',
-                brandingVersion: 2,
+                brandingVersion: 3,
               });
             } else {
               const liveData = liveSnap.data();
-              if (Number(liveData.brandingVersion || 0) < 2) {
+              if (Number(liveData.brandingVersion || 0) < 3) {
                 const upgradedCfg: SiteConfig = {
                   ...initialConfig,
                   ...(liveData.config || {}),
-                  siteTitle: initialConfig.siteTitle,
-                  footerText: initialConfig.footerText,
+                  siteTitle: (liveData.config?.siteTitle && liveData.config.siteTitle !== 'بوابة لجنة كلية الهندسة') ? liveData.config.siteTitle : initialConfig.siteTitle,
+                  footerText: (liveData.config?.footerText && !String(liveData.config.footerText).includes('جميع الحقوق')) ? liveData.config.footerText : initialConfig.footerText,
+                  gpaCalculatorUrl: initialConfig.gpaCalculatorUrl,
+                  loansCalculatorUrl: initialConfig.loansCalculatorUrl,
                 };
                 localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(upgradedCfg));
                 await setDoc(liveRef, {
@@ -237,7 +239,7 @@ export const db = {
                   socialLinks: Array.isArray(liveData.socialLinks) ? liveData.socialLinks.slice(0, 100) : db.getSocialLinks().slice(0, 100),
                   updatedAt: Date.now(),
                   updatedBy: 'system',
-                  brandingVersion: 2,
+                  brandingVersion: 3,
                 });
                 notifyLiveUpdate();
               }
@@ -261,16 +263,18 @@ export const db = {
                 socialLinks: d.socialLinks.slice(0, 100),
                 updatedAt: Date.now(),
                 updatedBy: 'system',
-                brandingVersion: 2,
+                brandingVersion: 3,
               });
             } else {
               const draftData = draftSnap.data();
-              if (Number(draftData.brandingVersion || 0) < 2) {
+              if (Number(draftData.brandingVersion || 0) < 3) {
                 const upgradedDraftCfg: SiteConfig = {
                   ...initialConfig,
                   ...(draftData.config || {}),
-                  siteTitle: initialConfig.siteTitle,
-                  footerText: initialConfig.footerText,
+                  siteTitle: (draftData.config?.siteTitle && draftData.config.siteTitle !== 'بوابة لجنة كلية الهندسة') ? draftData.config.siteTitle : initialConfig.siteTitle,
+                  footerText: (draftData.config?.footerText && !String(draftData.config.footerText).includes('جميع الحقوق')) ? draftData.config.footerText : initialConfig.footerText,
+                  gpaCalculatorUrl: initialConfig.gpaCalculatorUrl,
+                  loansCalculatorUrl: initialConfig.loansCalculatorUrl,
                 };
                 await setDoc(draftRef, {
                   isPending: Boolean(draftData.isPending),
@@ -280,7 +284,7 @@ export const db = {
                   socialLinks: Array.isArray(draftData.socialLinks) ? draftData.socialLinks.slice(0, 100) : db.getSocialLinks().slice(0, 100),
                   updatedAt: Date.now(),
                   updatedBy: 'system',
-                  brandingVersion: 2,
+                  brandingVersion: 3,
                 });
               }
             }

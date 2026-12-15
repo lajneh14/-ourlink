@@ -1352,6 +1352,126 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               </div>
             </div>
 
+            {/* Calculator Cards & Links: Full edit permissions for BOTH Master Admin and Super Admin */}
+            <div className="bg-[#FFF9EF] p-5 rounded-2xl border-2 border-[#DFC7A0] space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-black text-[#5E000B]">🧮 روابط وعناوين وأوصاف الحاسبات (المعدل والقروض)</h3>
+                <span className="text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-md font-bold">
+                  متاح للأدمن المخفي والسوبر أدمن
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* GPA Calculator Config Card */}
+                <div className="bg-white p-4 rounded-2xl border border-[#EEDDBF] space-y-3">
+                  <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+                    <span className="text-xs font-black text-[#5E000B]">1️⃣ حاسبة المعدل الجامعي</span>
+                    <label className="flex items-center gap-1.5 text-[11px] font-bold text-gray-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={config.showGpaCalculator !== false}
+                        onChange={(e) => setConfig({ ...config, showGpaCalculator: e.target.checked })}
+                        className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                      />
+                      <span>ظاهرة</span>
+                    </label>
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-[11px] font-bold text-[#5E000B]">رابط الحاسبة:</label>
+                      <button
+                        type="button"
+                        onClick={() => setConfig({ ...config, gpaCalculatorUrl: 'https://gpacalculator-blond.vercel.app/' })}
+                        className="text-[10px] font-bold text-[#960112] hover:underline"
+                      >
+                        استعادة الافتراضي
+                      </button>
+                    </div>
+                    <input
+                      type="url"
+                      dir="ltr"
+                      value={config.gpaCalculatorUrl ?? 'https://gpacalculator-blond.vercel.app/'}
+                      onChange={(e) => setConfig({ ...config, gpaCalculatorUrl: e.target.value })}
+                      placeholder="https://gpacalculator-blond.vercel.app/"
+                      className="w-full px-3 py-2 bg-[#FFFDF8] rounded-xl text-xs font-mono text-left border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان البطاقة:</label>
+                    <input
+                      type="text"
+                      value={config.gpaCalculatorTitle || ''}
+                      onChange={(e) => setConfig({ ...config, gpaCalculatorTitle: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#FFFDF8] rounded-xl text-xs font-bold border border-gray-300"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#5E000B] mb-1">وصف البطاقة:</label>
+                    <input
+                      type="text"
+                      value={config.gpaCalculatorDesc || ''}
+                      onChange={(e) => setConfig({ ...config, gpaCalculatorDesc: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#FFFDF8] rounded-xl text-xs border border-gray-300"
+                    />
+                  </div>
+                </div>
+
+                {/* Loans & Grants Calculator Config Card */}
+                <div className="bg-white p-4 rounded-2xl border border-[#EEDDBF] space-y-3">
+                  <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+                    <span className="text-xs font-black text-[#5E000B]">2️⃣ حاسبة نقاط القروض والمنح</span>
+                    <label className="flex items-center gap-1.5 text-[11px] font-bold text-gray-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={config.showLoansCalculator !== false}
+                        onChange={(e) => setConfig({ ...config, showLoansCalculator: e.target.checked })}
+                        className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                      />
+                      <span>ظاهرة</span>
+                    </label>
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-[11px] font-bold text-[#5E000B]">رابط الحاسبة:</label>
+                      <button
+                        type="button"
+                        onClick={() => setConfig({ ...config, loansCalculatorUrl: 'https://2-lajneh2.vercel.app/' })}
+                        className="text-[10px] font-bold text-[#960112] hover:underline"
+                      >
+                        استعادة الافتراضي
+                      </button>
+                    </div>
+                    <input
+                      type="url"
+                      dir="ltr"
+                      value={config.loansCalculatorUrl ?? 'https://2-lajneh2.vercel.app/'}
+                      onChange={(e) => setConfig({ ...config, loansCalculatorUrl: e.target.value })}
+                      placeholder="https://2-lajneh2.vercel.app/"
+                      className="w-full px-3 py-2 bg-[#FFFDF8] rounded-xl text-xs font-mono text-left border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان البطاقة:</label>
+                    <input
+                      type="text"
+                      value={config.loansCalculatorTitle || ''}
+                      onChange={(e) => setConfig({ ...config, loansCalculatorTitle: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#FFFDF8] rounded-xl text-xs font-bold border border-gray-300"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#5E000B] mb-1">وصف البطاقة:</label>
+                    <input
+                      type="text"
+                      value={config.loansCalculatorDesc || ''}
+                      onChange={(e) => setConfig({ ...config, loansCalculatorDesc: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#FFFDF8] rounded-xl text-xs border border-gray-300"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {isMaster ? (
               <>
                 <div className="bg-[#FFF9EF] p-5 rounded-2xl border border-[#EEDDBF] space-y-4">
@@ -1390,51 +1510,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
                 <div className="bg-[#FFF9EF] p-5 rounded-2xl border border-[#EEDDBF] space-y-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-black text-[#5E000B]">🧮 عناوين وأوصاف بطاقات الحاسبات</h3>
-                    <span className="text-[10px] bg-[#5E000B] text-[#FFA800] px-2 py-0.5 rounded-md font-bold">خاص بالأدمن المخفي</span>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-bold text-[#5E000B] mb-1">عنوان حاسبة المعدل الجامعي</label>
-                      <input
-                        type="text"
-                        value={config.gpaCalculatorTitle || ''}
-                        onChange={(e) => setConfig({ ...config, gpaCalculatorTitle: e.target.value })}
-                        className="w-full px-4 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-[#5E000B] mb-1">وصف حاسبة المعدل الجامعي</label>
-                      <input
-                        type="text"
-                        value={config.gpaCalculatorDesc || ''}
-                        onChange={(e) => setConfig({ ...config, gpaCalculatorDesc: e.target.value })}
-                        className="w-full px-4 py-2 bg-white rounded-xl text-xs border border-gray-300"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-[#5E000B] mb-1">عنوان حاسبة نقاط القروض والمنح</label>
-                      <input
-                        type="text"
-                        value={config.loansCalculatorTitle || ''}
-                        onChange={(e) => setConfig({ ...config, loansCalculatorTitle: e.target.value })}
-                        className="w-full px-4 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold text-[#5E000B] mb-1">وصف حاسبة نقاط القروض والمنح</label>
-                      <input
-                        type="text"
-                        value={config.loansCalculatorDesc || ''}
-                        onChange={(e) => setConfig({ ...config, loansCalculatorDesc: e.target.value })}
-                        className="w-full px-4 py-2 bg-white rounded-xl text-xs border border-gray-300"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-[#FFF9EF] p-5 rounded-2xl border border-[#EEDDBF] space-y-4">
-                  <div className="flex items-center justify-between">
                     <h3 className="text-sm font-black text-[#5E000B]">📌 عنوان قسم الصفحات والجروبات الرسمية</h3>
                     <span className="text-[10px] bg-[#5E000B] text-[#FFA800] px-2 py-0.5 rounded-md font-bold">خاص بالأدمن المخفي</span>
                   </div>
@@ -1452,7 +1527,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             ) : (
               <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-800 flex items-center gap-2">
                 <span>🔒</span>
-                <span>تعديل نصوص المقدمة، شريط التنويه، التذييل، وبطاقات الحاسبات محصور بصلاحيات الأدمن المخفي (المالك الرئيسي).</span>
+                <span>تعديل نصوص المقدمة، شريط التنويه، التذييل، وعنوان قسم التواصل محصور بصلاحيات الأدمن المخفي (المالك الرئيسي).</span>
               </div>
             )}
 

@@ -344,17 +344,17 @@ export default function App() {
                       </div>
                       
                       {/* Distinct burgundy box button with icon on the RIGHT */}
-                      <button
-                        onClick={() => {
-                          db.trackCalculatorUsage('gpa');
-                          setShowGpaModal(true);
-                        }}
+                      <a
+                        href={(config.gpaCalculatorUrl || '').trim() || 'https://gpacalculator-blond.vercel.app/'}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => db.trackCalculatorUsage('gpa')}
                         className="w-full py-2.5 px-2 sm:px-3 text-white rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 shadow-md transition active:scale-95 border hover:opacity-95"
                         style={{ backgroundColor: config.primaryColor || '#5E000B', borderColor: `${config.accentColor || '#FFA800'}33` }}
                       >
                         <Calculator className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" style={{ color: config.accentColor || '#FFA800' }} />
                         <span>فتح الحاسبة</span>
-                      </button>
+                      </a>
                     </div>
                   )}
 
@@ -379,17 +379,17 @@ export default function App() {
                       </div>
                       
                       {/* Distinct burgundy box button with icon on the RIGHT */}
-                      <button
-                        onClick={() => {
-                          db.trackCalculatorUsage('loans');
-                          setShowLoansModal(true);
-                        }}
+                      <a
+                        href={(config.loansCalculatorUrl || '').trim() || 'https://2-lajneh2.vercel.app/'}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => db.trackCalculatorUsage('loans')}
                         className="w-full py-2.5 px-2 sm:px-3 text-white rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 shadow-md transition active:scale-95 border hover:opacity-95"
                         style={{ backgroundColor: config.primaryColor || '#5E000B', borderColor: `${config.accentColor || '#FFA800'}33` }}
                       >
                         <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" style={{ color: config.accentColor || '#FFA800' }} />
                         <span>فتح الحاسبة</span>
-                      </button>
+                      </a>
                     </div>
                   )}
                 </div>

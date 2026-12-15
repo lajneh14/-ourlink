@@ -1,3078 +1,2396 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
-  BarChart3,
-  Link2,
-  FileText,
-  History,
-  Laptop,
-  ArchiveRestore,
-  Users,
-  ShieldAlert,
-  LayoutGrid,
-  KeyRound,
-  RefreshCw,
-  Download,
-  Trash2,
-  Plus,
-  ArrowUp,
-  ArrowDown,
-  Save,
-  LogOut,
-  ArrowRight,
-  Lock,
-  Unlock,
-  PowerOff,
-  Wrench,
-  Eye,
-  EyeOff,
-  RotateCcw,
-  Pencil,
-  MonitorPlay,
-  Mail,
-  Send,
-  CheckCircle2,
-  Compass,
+  Shield, BarChart3, Settings, Users, History, LogOut, Plus,
+  Trash2, Save, Download, Eye, EyeOff, Check, RefreshCw,
+  Layers, Share2, RotateCcw, Palette, ArrowUp, ArrowDown, Database,
+  RotateCcw as ResetIcon, UploadCloud, XCircle, Star, FileText, ChevronDown, Paperclip, Upload,
+  ArrowUpCircle, ArrowDownCircle, KeyRound
 } from 'lucide-react';
-import {
-  BRAND_LOGOS,
-  CalculatorSiteConfig,
-  DEFAULT_CALCULATOR_CONFIG,
-  DEFAULT_DIGITAL_PORTAL_CONFIG,
-  DigitalPortalDisplayMode,
-  DigitalPortalLogoMode,
-  DigitalPortalPlacement,
-  normalizeBrandLogoUrl,
-  OfficialLinkItem,
-  PageSectionKey,
-  QuestionStepKey,
-} from '../data/defaultConfig';
-import { getUniversityById } from '../data/universities';
-import {
-  AnalyticsPeriod,
-  AnalyticsRecord,
-  filterEventsByPeriod,
-  summarizeAnalytics,
-} from '../services/analyticsService';
-import {
-  AccessLogEntry,
-  AdminAccountRecord,
-  AnalyticsSnapshotRecord,
-  AuditLogEntry,
-  backupAnalyticsSnapshot,
-  clearAnalyticsBatchWithBackup,
-  ConfigSnapshotRecord,
-  ContactMessageRecord,
-  ContactSettings,
-  createStaffAdminAccount,
-  DEFAULT_CONTACT_CATEGORIES,
-  DEFAULT_EMAIL_SOURCE_LABEL,
-  deleteContactMessage,
-  deleteStaffAdminAccount,
-  EmergencyState,
-  fetchAccessLogs,
-  fetchAllAdmins,
-  fetchAnalyticsEventsList,
-  fetchAnalyticsSnapshots,
-  fetchAuditLogs,
-  fetchConfigSnapshots,
-  fetchContactMessages,
-  fetchContactSettings,
-  fetchEmergencyState,
-  getDefaultContactSettings,
-  logRootPasswordChange,
-  normalizeDigitalPortal,
-  normalizeUrl,
-  purgeAllAccessLogs,
-  resetRootBootstrap,
-  restoreAnalyticsSnapshot,
-  saveConfigWithSnapshot,
-  saveContactSettings,
-  saveEmergencyState,
-  sendFormSubmitEmail,
-  updateContactMessageStatus,
-  updateStaffAdminAccount,
-  writeAuditLog,
-} from '../services/dbService';
-import { changeCurrentUserPassword, signOutFirebase } from '../services/firebase';
-import { formatDateArabic, toArabicDigits } from '../utils/arabicNumbers';
-import { DigitalPortalSection } from './DigitalPortalSection';
-import { PasswordInput } from './PasswordInput';
-import { VerifiedAdminSession } from './SecurityGateModal';
+import { db, DatabaseSnapshot, UserAccountsBackup } from '../services/db';
+import { Category, Resource, ResourceAttachment, ResourceType, SiteConfig, SocialLink, UserAccount } from '../types';
+import { ConfirmModal } from './ConfirmModal';
+import { SOCIAL_ICON_OPTIONS, renderSocialIcon, getSocialIconLabel } from '../utils/socialIcons';
 
 interface AdminDashboardProps {
-  session: VerifiedAdminSession;
-  config: CalculatorSiteConfig;
-  initialDraftConfig?: CalculatorSiteConfig | null;
-  onConfigUpdated: (nextConfig: CalculatorSiteConfig) => void;
-  onPreviewDraft: (draft: CalculatorSiteConfig) => void;
-  onSessionCleared: () => void;
-  onExitPortal: () => void;
+  role: 'admin' | 'super_admin' | 'master_owner';
+  username: string;
+  onLogout: () => void;
+  onDataUpdated?: () => void;
 }
 
-type AdminTabId =
-  | 'analytics'
-  | 'digital_portal'
-  | 'links'
-  | 'texts'
-  | 'audit_logs'
-  | 'access_logs'
-  | 'config_snapshots'
-  | 'accounts'
-  | 'backup_self'
-  | 'root_emergency'
-  | 'root_layout'
-  | 'root_vault_control'
-  | 'root_contact';
+export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, onLogout, onDataUpdated }) => {
+  const isMaster = role === 'master_owner';
+  const isSuper = role === 'super_admin' || isMaster;
+  const isRegular = role === 'admin';
 
-export function AdminDashboard({
-  session,
-  config,
-  initialDraftConfig,
-  onConfigUpdated,
-  onPreviewDraft,
-  onSessionCleared,
-  onExitPortal,
-}: AdminDashboardProps) {
-  const isRoot = session.role === 'root_admin';
-  const isSuperOrRoot = session.role === 'super_admin' || isRoot;
-  const actorLabel = session.username || session.email;
+  const [activeTab, setActiveTab] = useState<string>(isRegular ? 'analytics' : 'categories');
 
-  const [activeTab, setActiveTab] = useState<AdminTabId>('analytics');
-  const [busy, setBusy] = useState(false);
-  const [banner, setBanner] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  // Working states: Master edits live DB; Super Admin edits Draft
+  const initialDraft = !isMaster && isSuper ? db.getDraft() : null;
+  const [config, setConfig] = useState<SiteConfig>(initialDraft ? initialDraft.config : db.getConfig());
+  const [categories, setCategories] = useState<Category[]>(initialDraft ? initialDraft.categories : db.getCategories());
+  const [resources, setResources] = useState<Resource[]>(initialDraft ? initialDraft.resources : db.getResources());
+  const [socialLinks, setSocialLinks] = useState<SocialLink[]>(initialDraft ? initialDraft.socialLinks : db.getSocialLinks());
+  const [isDraftPending, setIsDraftPending] = useState<boolean>(db.isDraftPending());
 
-  // Analytics state
-  const [events, setEvents] = useState<AnalyticsRecord[]>([]);
-  const [period, setPeriod] = useState<AnalyticsPeriod>('all');
-  const [customFrom, setCustomFrom] = useState('');
-  const [customTo, setCustomTo] = useState('');
+  const [users, setUsers] = useState<UserAccount[]>(db.getUsers());
+  const [userBackups, setUserBackups] = useState<UserAccountsBackup[]>(db.getUserBackups());
+  const [userBackupLabel, setUserBackupLabel] = useState('');
+  const [snapshots, setSnapshots] = useState<DatabaseSnapshot[]>(db.getSnapshots());
+  const [analytics, setAnalytics] = useState(db.getAnalytics());
 
-  // Editable config drafts (preserved when returning from Demo/Preview mode)
-  const [draftConfig, setDraftConfig] = useState<CalculatorSiteConfig>(
-    initialDraftConfig || config
-  );
-  const [eligibilityText, setEligibilityText] = useState(
-    (initialDraftConfig || config).sections.eligibilityItems.join('\n')
-  );
+  // Expanded category & resource attachment panels & social icon picker in AdminDashboard
+  const [expandedCatAdmin, setExpandedCatAdmin] = useState<string | null>(null);
+  const [expandedResAttach, setExpandedResAttach] = useState<Record<string, boolean>>({});
+  const [openIconPickerId, setOpenIconPickerId] = useState<string | null>(null);
 
-  // Logs & snapshots & accounts
-  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
-  const [rootAuditLogs, setRootAuditLogs] = useState<AuditLogEntry[]>([]);
-  const [accessLogs, setAccessLogs] = useState<AccessLogEntry[]>([]);
-  const [configSnapshots, setConfigSnapshots] = useState<ConfigSnapshotRecord[]>([]);
-  const [snapshotFilter, setSnapshotFilter] = useState<'all' | 'pre_edit'>('all');
-  const [analyticsSnapshots, setAnalyticsSnapshots] = useState<AnalyticsSnapshotRecord[]>([]);
-  const [adminsList, setAdminsList] = useState<AdminAccountRecord[]>([]);
-  const [emergency, setEmergency] = useState<EmergencyState>({
-    maintenanceMode: false,
-    maintenanceMessage: '',
-    adminsFrozen: false,
-    globalSessionCutoff: 0,
-    updatedBy: '',
-    updatedAtMs: 0,
-  });
+  // Add new admin user form state (Master only)
+  const [newUserFullName, setNewUserFullName] = useState('');
+  const [newUserUsername, setNewUserUsername] = useState('');
+  const [newUserPassword, setNewUserPassword] = useState('');
+  const [newUserRole, setNewUserRole] = useState<'admin' | 'super_admin'>('admin');
 
-  // Create Admin form state
-  const [newAdminUsername, setNewAdminUsername] = useState('');
-  const [newAdminName, setNewAdminName] = useState('');
-  const [newAdminRole, setNewAdminRole] = useState<'admin' | 'super_admin'>('admin');
-  const [newAdminPass, setNewAdminPass] = useState('');
+  // Password visibility & dirty edit tracking per user
+  const [showPasswordMap, setShowPasswordMap] = useState<Record<string, boolean>>({});
+  const [hasUnsavedUserEdits, setHasUnsavedUserEdits] = useState<boolean>(false);
+  const hasUnsavedUserEditsRef = useRef<boolean>(false);
+  useEffect(() => {
+    hasUnsavedUserEditsRef.current = hasUnsavedUserEdits;
+  }, [hasUnsavedUserEdits]);
 
-  // Inline Edit Admin state (for Root & Super Admin)
-  const [editingUid, setEditingUid] = useState<string | null>(null);
-  const [editUsername, setEditUsername] = useState('');
-  const [editDisplayName, setEditDisplayName] = useState('');
-  const [editRole, setEditRole] = useState<'admin' | 'super_admin'>('admin');
-  const [editStatus, setEditStatus] = useState<'active' | 'frozen' | 'wiped'>('active');
-  const [editPassword, setEditPassword] = useState('');
-
-  // Password change forms
-  const [myCurrentPassword, setMyCurrentPassword] = useState('');
-  const [myNewPassword, setMyNewPassword] = useState('');
-  const [rootCurrentPassword, setRootCurrentPassword] = useState('');
-  const [rootNewPassword, setRootNewPassword] = useState('');
-
-  // Comprehensive visitor email & contact settings (Super Admin + Root Admin)
-  const [contactSettings, setContactSettings] = useState<ContactSettings>(
-    getDefaultContactSettings
-  );
-  const [contactCategoriesText, setContactCategoriesText] = useState<string>(
-    DEFAULT_CONTACT_CATEGORIES.join('\n')
-  );
-  const [contactMessages, setContactMessages] = useState<ContactMessageRecord[]>([]);
+  // Confirmation modal & toast
+  const [confirmAction, setConfirmAction] = useState<{ title: string; message: string; onConfirm: () => void } | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!initialDraftConfig) {
-      setDraftConfig(config);
-      setEligibilityText(config.sections.eligibilityItems.join('\n'));
-    }
-  }, [config, initialDraftConfig]);
-
-  const notify = (type: 'ok' | 'err', text: string) => {
-    setBanner({ type, text });
-  };
-
-  const loadAnalytics = useCallback(async () => {
-    setBusy(true);
-    try {
-      const list = await fetchAnalyticsEventsList(500);
-      setEvents(list);
-    } catch (e) {
-      notify('err', e instanceof Error ? e.message : 'تعذر تحميل التحليلات.');
-    } finally {
-      setBusy(false);
-    }
+    void db.refreshAdminCollections();
+    const syncDashboardLists = () => {
+      setAnalytics(db.getAnalytics());
+      setSnapshots(db.getSnapshots());
+      if (!hasUnsavedUserEditsRef.current) {
+        setUsers(db.getUsers());
+      }
+      setUserBackups(db.getUserBackups());
+      setIsDraftPending(db.isDraftPending());
+    };
+    window.addEventListener('eng_db_updated', syncDashboardLists);
+    return () => window.removeEventListener('eng_db_updated', syncDashboardLists);
   }, []);
 
-  const loadGovernanceData = useCallback(async () => {
-    if (!isSuperOrRoot) return;
-    setBusy(true);
-    try {
-      const [aud, acc, cfgSnaps, adm, em, cSettings, cMsgs] = await Promise.all([
-        fetchAuditLogs('admin_audit_logs', 80),
-        fetchAccessLogs(80),
-        fetchConfigSnapshots(60),
-        fetchAllAdmins(),
-        fetchEmergencyState(),
-        fetchContactSettings(),
-        fetchContactMessages(80),
-      ]);
-      setAuditLogs(aud);
-      setAccessLogs(acc);
-      setConfigSnapshots(cfgSnaps);
-      setAdminsList(adm);
-      setEmergency(em);
-      setContactSettings(cSettings);
-      setContactCategoriesText(
-        (cSettings.categories && cSettings.categories.length > 0
-          ? cSettings.categories
-          : DEFAULT_CONTACT_CATEGORIES
-        ).join('\n')
-      );
-      setContactMessages(cMsgs);
+  const showToast = (msg: string) => {
+    setToast(msg);
+    setTimeout(() => setToast(null), 3200);
+  };
 
-      if (isRoot) {
-        const [rAud, aSnaps] = await Promise.all([
-          fetchAuditLogs('root_audit_logs', 80),
-          fetchAnalyticsSnapshots(40),
-        ]);
-        setRootAuditLogs(rAud);
-        setAnalyticsSnapshots(aSnaps);
+  const syncAfterSave = (isDraftOnly: boolean) => {
+    setSnapshots(db.getSnapshots());
+    setIsDraftPending(db.isDraftPending());
+    if (!isDraftOnly) {
+      onDataUpdated?.();
+    }
+  };
+
+  const reloadWorkingFromLive = () => {
+    setConfig(db.getConfig());
+    setCategories(db.getCategories());
+    setResources(db.getResources());
+    setSocialLinks(db.getSocialLinks());
+    setIsDraftPending(db.isDraftPending());
+    setSnapshots(db.getSnapshots());
+    setAnalytics(db.getAnalytics());
+    setUsers(db.getUsers());
+    setHasUnsavedUserEdits(false);
+    setUserBackups(db.getUserBackups());
+  };
+
+  // Move Category Up / Down
+  const moveCategory = (index: number, direction: 'up' | 'down') => {
+    if ((direction === 'up' && index === 0) || (direction === 'down' && index === categories.length - 1)) return;
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    const item = categories[index];
+    const targetItem = categories[targetIndex];
+    setConfirmAction({
+      title: 'تغيير ترتيب القسم',
+      message: `هل أنت متأكد من تغيير ترتيب القسم "${item.name}"؟`,
+      onConfirm: () => {
+        const newCats = [...categories];
+        newCats[index] = targetItem;
+        newCats[targetIndex] = item;
+        const ordered = newCats.map((c, idx) => ({ ...c, order: idx + 1 }));
+        setCategories(ordered);
+        const draftOnly = !isMaster;
+        db.saveCategories(ordered, username, draftOnly);
+        syncAfterSave(draftOnly);
+        showToast(draftOnly ? 'تم حفظ الترتيب في المسودة' : 'تم تغيير الترتيب وتطبيقه على الموقع');
       }
-    } catch (e) {
-      notify('err', e instanceof Error ? e.message : 'تعذر تحميل بيانات الإدارة.');
-    } finally {
-      setBusy(false);
-    }
-  }, [isSuperOrRoot, isRoot]);
-
-  useEffect(() => {
-    loadAnalytics();
-    if (isSuperOrRoot) {
-      loadGovernanceData();
-    }
-  }, [loadAnalytics, loadGovernanceData, isSuperOrRoot]);
-
-  const filteredEvents = useMemo(
-    () => filterEventsByPeriod(events, period, customFrom, customTo),
-    [events, period, customFrom, customTo]
-  );
-
-  const summary = useMemo(() => summarizeAnalytics(filteredEvents), [filteredEvents]);
-
-  const filteredConfigSnapshots = useMemo(() => {
-    if (snapshotFilter === 'pre_edit') {
-      return configSnapshots.filter((s) => s.snapshotType === 'pre_edit');
-    }
-    return configSnapshots;
-  }, [configSnapshots, snapshotFilter]);
-
-  const buildCurrentDraft = (): CalculatorSiteConfig => ({
-    ...draftConfig,
-    sections: {
-      ...draftConfig.sections,
-      eligibilityItems: eligibilityText
-        .split('\n')
-        .map((s) => s.trim())
-        .filter(Boolean),
-      digitalPortal: normalizeDigitalPortal(draftConfig.sections.digitalPortal),
-    },
-    officialLinks: draftConfig.officialLinks.map((o) => ({
-      ...o,
-      logoUrl: normalizeBrandLogoUrl(o.logoUrl),
-    })),
-  });
-
-  const downloadJson = (filename: string, data: unknown) => {
-    const blob = new Blob([JSON.stringify(data, null, 2)], {
-      type: 'application/json;charset=utf-8',
     });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
   };
 
-  const downloadDataJs = () => {
-    const content = `// Generated Config Export\nexport const CALCULATOR_CONFIG = ${JSON.stringify(
-      buildCurrentDraft(),
-      null,
-      2
-    )};\n`;
-    const blob = new Blob([content], { type: 'application/javascript;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'data.js';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+  // Move Social Link Up / Down
+  const moveSocialLink = (index: number, direction: 'up' | 'down') => {
+    if ((direction === 'up' && index === 0) || (direction === 'down' && index === socialLinks.length - 1)) return;
+    const targetIndex = direction === 'up' ? index - 1 : index + 1;
+    const item = socialLinks[index];
+    const targetItem = socialLinks[targetIndex];
+    setConfirmAction({
+      title: 'تغيير ترتيب الرابط',
+      message: `هل أنت متأكد من تغيير ترتيب الرابط "${item.title}"؟`,
+      onConfirm: () => {
+        const newLinks = [...socialLinks];
+        newLinks[index] = targetItem;
+        newLinks[targetIndex] = item;
+        const ordered = newLinks.map((s, idx) => ({ ...s, order: idx + 1 }));
+        setSocialLinks(ordered);
+        const draftOnly = !isMaster;
+        db.saveSocialLinks(ordered, username, draftOnly);
+        syncAfterSave(draftOnly);
+        showToast(draftOnly ? 'تم حفظ الترتيب في المسودة' : 'تم تغيير الترتيب وتطبيقه على الموقع');
+      }
+    });
   };
 
-  const handleSaveConfig = async (
-    nextCfg: CalculatorSiteConfig,
-    label: string,
-    details: string,
-    snapshotType: 'post_edit' | 'restore' | 'manual' = 'post_edit'
-  ) => {
-    setBusy(true);
-    try {
-      const safeCfg = isRoot ? nextCfg : { ...nextCfg, layout: config.layout };
-      await saveConfigWithSnapshot(
-        safeCfg,
-        actorLabel,
-        isRoot ? 'root_admin' : 'super_admin',
-        label,
-        details,
-        snapshotType
-      );
-      onConfigUpdated(safeCfg);
-      await loadGovernanceData();
-      notify('ok', 'تم حفظ نسخة ما قبل التعديل تلقائياً وتعميم التحديث بنجاح.');
-    } catch (e) {
-      notify('err', e instanceof Error ? e.message : 'تعذر حفظ الإعدادات.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleAddLink = () => {
-    const newItem: OfficialLinkItem = {
-      id: `lnk_${Date.now()}`,
-      title: 'رابط رسمي جديد',
-      description: 'وصف مختصر للصفحة',
-      url: 'https://',
-      platform: 'website',
-      logoUrl: BRAND_LOGOS.engineering,
-      order: draftConfig.officialLinks.length + 1,
-    };
-    setDraftConfig((prev) => ({
-      ...prev,
-      officialLinks: [...prev.officialLinks, newItem],
-    }));
-  };
-
-  const handleMoveLink = (idx: number, dir: -1 | 1) => {
-    const target = idx + dir;
-    if (target < 0 || target >= draftConfig.officialLinks.length) return;
-    const copy = [...draftConfig.officialLinks];
-    const [item] = copy.splice(idx, 1);
-    copy.splice(target, 0, item);
-    setDraftConfig((prev) => ({
-      ...prev,
-      officialLinks: copy.map((l, i) => ({ ...l, order: i + 1 })),
-    }));
-  };
-
-  const handleMoveSection = (idx: number, dir: -1 | 1) => {
-    const order = [...draftConfig.layout.sectionOrder];
-    const target = idx + dir;
-    if (target < 0 || target >= order.length) return;
-    const [item] = order.splice(idx, 1);
-    order.splice(target, 0, item);
-    setDraftConfig((prev) => ({
-      ...prev,
-      layout: { ...prev.layout, sectionOrder: order },
-    }));
-  };
-
-  const handleToggleSectionVisibility = (sec: PageSectionKey) => {
-    const hidden = draftConfig.layout.hiddenSections || [];
-    const exists = hidden.includes(sec);
-    const nextHidden = exists ? hidden.filter((s) => s !== sec) : [...hidden, sec];
-    setDraftConfig((prev) => ({
-      ...prev,
-      layout: { ...prev.layout, hiddenSections: nextHidden },
-    }));
-  };
-
-  const handleMoveQuestion = (idx: number, dir: -1 | 1) => {
-    const order = [...draftConfig.layout.questionOrder];
-    const target = idx + dir;
-    if (target < 0 || target >= order.length) return;
-    const [item] = order.splice(idx, 1);
-    order.splice(target, 0, item);
-    setDraftConfig((prev) => ({
-      ...prev,
-      layout: { ...prev.layout, questionOrder: order },
-    }));
-  };
-
-  const handleStartEditAdmin = (adm: AdminAccountRecord) => {
-    setEditingUid(adm.uid);
-    setEditUsername(adm.username);
-    setEditDisplayName(adm.displayName);
-    setEditRole(adm.role);
-    setEditStatus(adm.status);
-    setEditPassword('');
-  };
-
-  const handleSaveEditAdmin = async (adm: AdminAccountRecord) => {
-    setBusy(true);
-    try {
-      await updateStaffAdminAccount(
-        adm,
-        {
-          username: editUsername,
-          displayName: editDisplayName,
-          role: isRoot ? editRole : adm.role,
-          status: editStatus,
-          newPassword: editPassword,
-        },
-        actorLabel,
-        isRoot ? 'root_admin' : 'super_admin',
-        'تعديل بيانات وحساب إداري'
-      );
-      setEditingUid(null);
-      setEditPassword('');
-      await loadGovernanceData();
-      notify('ok', 'تم تحديث بيانات الحساب الإداري (اليوزر/كلمة المرور/الصلاحية) بنجاح.');
-    } catch (e) {
-      notify('err', e instanceof Error ? e.message : 'تعذر تعديل الحساب الإداري.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const handleSignOut = async () => {
-    await signOutFirebase();
-    onSessionCleared();
-    onExitPortal();
-  };
-
-  const tabs: {
-    id: AdminTabId;
-    label: string;
-    icon: React.ReactNode;
-    minRole: 'admin' | 'super_admin' | 'root_admin';
-  }[] = [
-    { id: 'analytics', label: 'التحليلات العامة', icon: <BarChart3 className="h-4 w-4" />, minRole: 'admin' },
-    { id: 'digital_portal', label: 'البوابة الرقمية', icon: <Compass className="h-4 w-4" />, minRole: 'super_admin' },
-    { id: 'links', label: 'الروابط الرسمية', icon: <Link2 className="h-4 w-4" />, minRole: 'super_admin' },
-    { id: 'texts', label: 'النصوص والتنويهات', icon: <FileText className="h-4 w-4" />, minRole: 'super_admin' },
-    { id: 'audit_logs', label: 'سجل التعديلات', icon: <History className="h-4 w-4" />, minRole: 'super_admin' },
-    { id: 'access_logs', label: 'سجل دخول الإدارة', icon: <Laptop className="h-4 w-4" />, minRole: 'super_admin' },
-    { id: 'config_snapshots', label: 'النسخ والاستعادة', icon: <ArchiveRestore className="h-4 w-4" />, minRole: 'super_admin' },
-    { id: 'accounts', label: 'الحسابات وكلمات المرور', icon: <Users className="h-4 w-4" />, minRole: 'super_admin' },
-    { id: 'backup_self', label: 'تصدير وكلمة المرور', icon: <KeyRound className="h-4 w-4" />, minRole: 'super_admin' },
-    { id: 'root_contact', label: 'البريد ورسائل الزوار', icon: <Mail className="h-4 w-4" />, minRole: 'super_admin' },
-    { id: 'root_emergency', label: 'التحكم الطارئ والحماية', icon: <ShieldAlert className="h-4 w-4" />, minRole: 'root_admin' },
-    { id: 'root_layout', label: 'ترتيب وتخطيط الموقع', icon: <LayoutGrid className="h-4 w-4" />, minRole: 'root_admin' },
-    { id: 'root_vault_control', label: 'خزنة المالك والسجلات', icon: <Lock className="h-4 w-4" />, minRole: 'root_admin' },
-  ];
-
-  const visibleTabs = tabs.filter((t) => {
-    if (t.minRole === 'admin') return true;
-    if (t.minRole === 'super_admin') return isSuperOrRoot;
-    return isRoot;
-  });
-
-  const sectionLabels: Record<PageSectionKey, string> = {
-    disclaimer: 'قسم التنويه',
-    calculator: 'حاسبة المعدل والنتيجة',
-    eligibility: 'شروط الأهلية وجدول التقديرات',
-    links: 'روابط الصفحات الرسمية',
-  };
-
-  const questionLabels: Record<QuestionStepKey, string> = {
-    university: 'اختيار الجامعة الحكومية',
-    mode: 'نوع الحساب',
-    previous: 'السجل التراكمي السابق',
-    courses: 'مساقات الفصل / الهدف',
+  const roleLabel = (r: UserAccount['role']) => {
+    if (r === 'master_owner') return 'الأدمن المخفي (المالك الرئيسي)';
+    if (r === 'super_admin') return 'سوبر أدمن';
+    return 'أدمن تحليلات';
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-[#FBF0F1] via-[#FFF9EF] to-[#F8EDE6] text-[#23080B]">
-      {/* Top Bar */}
-      <header className="eng-header text-white px-4 sm:px-6 py-4">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <img
-              src={BRAND_LOGOS.engineering}
-              alt="لجنة كلية الهندسة"
-              className="h-10 w-10 rounded-lg bg-white p-1 object-contain"
-              referrerPolicy="no-referrer"
-            />
-            <div>
-              <h1 className="text-base sm:text-lg font-extrabold">
-                {isRoot
-                  ? 'خزنة المالك المخفي — التحكم الكامل'
-                  : session.role === 'super_admin'
-                  ? 'لوحة السوبر أدمن — الإدارة الشاملة'
-                  : 'لوحة التحليلات العامة — أدمن'}
-              </h1>
-              <p className="text-xs text-[#FFF1D6]">
-                {session.displayName} · <span dir="ltr">{actorLabel}</span>
-              </p>
-            </div>
-          </div>
+    <div className="max-w-7xl mx-auto px-4 py-8 animate-fadeIn">
 
-          <div className="flex flex-wrap items-center gap-2">
-            {isSuperOrRoot && (
+      {/* Toast Notification */}
+      {toast && (
+        <div className="fixed bottom-6 left-6 z-50 bg-[#5E000B] text-[#FFA800] px-6 py-3 rounded-2xl shadow-2xl border-2 border-[#FFA800] font-bold flex items-center gap-2 animate-bounce">
+          <Check className="w-5 h-5" />
+          <span>{toast}</span>
+        </div>
+      )}
+
+      {/* Confirmation Modal */}
+      {confirmAction && (
+        <ConfirmModal
+          title={confirmAction.title}
+          message={confirmAction.message}
+          onConfirm={() => {
+            confirmAction.onConfirm();
+            setConfirmAction(null);
+          }}
+          onCancel={() => setConfirmAction(null)}
+        />
+      )}
+
+      {/* Top Banner */}
+      <div className="bg-[#5E000B] text-white rounded-3xl p-6 md:p-8 mb-6 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4 border-2 border-[#FFA800]">
+        <div className="flex items-center gap-4">
+          <div className="w-16 h-16 bg-[#FFA800] text-[#5E000B] rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg">
+            <Shield className="w-8 h-8" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl font-black">لوحة تحكم المسؤولين</h1>
+              <span className="bg-[#960112] text-[#FFA800] text-xs px-3 py-1 rounded-full border border-[#FFA800]/40 font-bold">
+                {isMaster ? 'الأدمن المخفي (المالك الرئيسي - صلاحيات مطلقة)' : isSuper ? 'سوبر أدمن (تعديل بمسودة واستعادة)' : 'أدمن التحليلات'}
+              </span>
+            </div>
+            <p className="text-xs text-[#FBF2E3]/80 mt-1">
+              المستخدم الحالي: <span className="font-bold text-[#FFA800]">{username}</span>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            onClick={async () => {
+              await db.refreshAdminCollections();
+              setAnalytics(db.getAnalytics());
+              setSnapshots(db.getSnapshots());
+              setUsers(db.getUsers());
+              showToast('تم تحديث البيانات من السحابة');
+            }}
+            className="px-4 py-2.5 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition border border-[#FFA800]/30 shadow"
+          >
+            <RefreshCw className="w-4 h-4 text-[#FFA800]" />
+            <span>تحديث</span>
+          </button>
+          <button
+            onClick={onLogout}
+            className="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold flex items-center gap-2 transition shadow"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>خروج</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Super Admin Draft Publish Banner */}
+      {!isMaster && isSuper && isDraftPending && (
+        <div className="mb-6 bg-amber-50 border-2 border-[#FFA800] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md animate-fadeIn">
+          <div>
+            <div className="font-black text-sm text-[#5E000B]">يوجد تعديلات محفوظة كمسودة (غير منشورة بعد)</div>
+            <p className="text-xs text-gray-700 mt-0.5">
+              تعديلاتك كسوبر أدمن تُحفظ مؤقتاً في المسودة ولن تظهر للطلاب حتى تضغط على "رفع على الموقع وتعميمه".
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+            <button
+              onClick={() => {
+                setConfirmAction({
+                  title: 'رفع التعديلات وتعميمها',
+                  message: 'هل أنت متأكد من رفع المسودة وتعميم جميع التعديلات على الموقع الرسمي للطلاب الآن؟',
+                  onConfirm: () => {
+                    db.publishDraft(username);
+                    reloadWorkingFromLive();
+                    onDataUpdated?.();
+                    showToast('تم رفع التعديلات وتعميمها على الموقع بنجاح!');
+                  }
+                });
+              }}
+              className="flex-1 sm:flex-initial px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black flex items-center justify-center gap-1.5 shadow"
+            >
+              <UploadCloud className="w-4 h-4" />
+              <span>رفع على الموقع وتعميمه</span>
+            </button>
+            <button
+              onClick={() => {
+                setConfirmAction({
+                  title: 'إلغاء المسودة',
+                  message: 'هل أنت متأكد من إلغاء كافة تعديلات المسودة والرجوع للنسخة الحالية على الموقع؟',
+                  onConfirm: () => {
+                    db.discardDraft(username);
+                    reloadWorkingFromLive();
+                    showToast('تم إلغاء المسودة والرجوع للنسخة المنشورة');
+                  }
+                });
+              }}
+              className="px-3 py-2.5 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl text-xs font-bold flex items-center gap-1"
+            >
+              <XCircle className="w-4 h-4" />
+              <span>إلغاء</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Navigation Tabs */}
+      <div className="flex flex-wrap gap-2 mb-8 bg-white p-2 rounded-2xl shadow-md border border-gray-200">
+        <button
+          onClick={() => setActiveTab('analytics')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
+            activeTab === 'analytics' ? 'bg-[#960112] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+          }`}
+        >
+          <BarChart3 className="w-4 h-4 text-[#FFA800]" />
+          <span>التحليلات العامة</span>
+        </button>
+
+        {isSuper && (
+          <>
+            <button
+              onClick={() => setActiveTab('categories')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
+                activeTab === 'categories' ? 'bg-[#960112] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+              }`}
+            >
+              <Layers className="w-4 h-4 text-[#FFA800]" />
+              <span>الأقسام والمحتويات</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('social')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
+                activeTab === 'social' ? 'bg-[#960112] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+              }`}
+            >
+              <Share2 className="w-4 h-4 text-[#FFA800]" />
+              <span>الصفحات والجروبات</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('layout')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
+                activeTab === 'layout' ? 'bg-[#960112] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+              }`}
+            >
+              <Palette className="w-4 h-4 text-[#FFA800]" />
+              <span>الهيكلة والألوان</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('texts')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
+                activeTab === 'texts' ? 'bg-[#960112] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+              }`}
+            >
+              <Settings className="w-4 h-4 text-[#FFA800]" />
+              <span>النصوص والعناوين</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('backups')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
+                activeTab === 'backups' ? 'bg-[#960112] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+              }`}
+            >
+              <RotateCcw className="w-4 h-4 text-[#FFA800]" />
+              <span>النسخ والاستعادة</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('users')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
+                activeTab === 'users' ? 'bg-[#5E000B] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+              }`}
+            >
+              <Users className="w-4 h-4 text-[#FFA800]" />
+              <span>{isMaster ? 'إدارة الأدمنز وكلمات السر' : 'قائمة المشرفين'}</span>
+            </button>
+
+            {isMaster && (
               <button
-                type="button"
-                onClick={() => onPreviewDraft(buildCurrentDraft())}
-                className="min-h-[40px] px-3.5 py-2 bg-[#FFF1D6] hover:bg-white text-[#5E000B] text-xs font-extrabold eng-btn-radius inline-flex items-center gap-1.5 cursor-pointer"
+                onClick={() => setActiveTab('master_tools')}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
+                  activeTab === 'master_tools' ? 'bg-[#5E000B] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+                }`}
               >
-                <MonitorPlay className="h-4 w-4" />
-                عرض تجريبي قبل التعميم
+                <Database className="w-4 h-4 text-[#FFA800]" />
+                <span>أدوات المالك</span>
               </button>
             )}
-            <button
-              type="button"
-              onClick={onExitPortal}
-              className="min-h-[40px] px-3.5 py-2 bg-white/15 hover:bg-white/25 text-white text-xs font-bold eng-btn-radius inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <ArrowRight className="h-4 w-4" />
-              العودة للموقع المنشور
-            </button>
-            <button
-              type="button"
-              onClick={handleSignOut}
-              className="min-h-[40px] px-3.5 py-2 bg-[#FFA800] text-[#23080B] hover:bg-[#FFB933] text-xs font-extrabold eng-btn-radius inline-flex items-center gap-1.5 cursor-pointer"
-            >
-              <LogOut className="h-4 w-4" />
-              خروج آمن
-            </button>
-          </div>
-        </div>
-      </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
-        {banner && (
-          <div
-            className={`rounded-xl p-3.5 text-sm font-bold flex items-center justify-between gap-3 ${
-              banner.type === 'ok'
-                ? 'bg-[#EDF8F1] text-[#174E2B] border border-[#174E2B]/20'
-                : 'bg-[#FFF0F1] text-[#B40014] border border-[#B40014]/25'
-            }`}
-          >
-            <span>{banner.text}</span>
             <button
-              type="button"
-              onClick={() => setBanner(null)}
-              className="text-xs underline cursor-pointer"
+              onClick={() => setActiveTab('logs')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
+                activeTab === 'logs' ? 'bg-[#960112] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+              }`}
             >
-              إغلاق
+              <History className="w-4 h-4 text-[#FFA800]" />
+              <span>سجل العمليات</span>
             </button>
-          </div>
+          </>
         )}
+      </div>
 
-        {/* Horizontal scrollable tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
-          {visibleTabs.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
+      {/* TAB 1: ANALYTICS */}
+      {activeTab === 'analytics' && (
+        <div className="space-y-6 animate-fadeIn">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-black text-[#5E000B]">إحصائيات الزيارات والاستخدام الفعلي</h2>
+              <p className="text-xs text-gray-600">تُحسب هذه الأرقام بشكل حقيقي عند دخول الطلاب واستخدام أدوات الموقع.</p>
+            </div>
+            {isMaster && (
               <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className={`shrink-0 min-h-[42px] px-3.5 py-2 eng-btn-radius text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer transition-colors whitespace-nowrap ${
-                  active
-                    ? 'bg-[#960112] text-white shadow-sm'
-                    : 'bg-white text-[#5E000B] border border-[rgba(94,0,11,0.16)] hover:bg-[#FDF5E6]'
-                }`}
+                onClick={() => {
+                  setConfirmAction({
+                    title: 'تصفير الإحصائيات',
+                    message: 'هل أنت متأكد من تصفير جميع عدادات الزيارات والاستخدام والبدء من الصفر؟',
+                    onConfirm: () => {
+                      db.resetAnalytics();
+                      setAnalytics(db.getAnalytics());
+                      showToast('تم تصفير الإحصائيات بنجاح');
+                    }
+                  });
+                }}
+                className="px-4 py-2 bg-red-100 hover:bg-red-200 text-red-800 rounded-xl text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto"
               >
-                {tab.icon}
-                <span>{tab.label}</span>
+                <ResetIcon className="w-3.5 h-3.5" />
+                <span>تصفير العدادات</span>
               </button>
-            );
-          })}
-        </div>
+            )}
+          </div>
 
-        {/* TAB 1: ANALYTICS */}
-        {activeTab === 'analytics' && (
-          <div className="space-y-5">
-            <div className="eng-card-lg p-5 space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  {(
-                    [
-                      ['all', 'منذ الإطلاق'],
-                      ['week', 'آخر أسبوع'],
-                      ['month', 'آخر شهر'],
-                      ['custom', 'فترة مخصصة'],
-                    ] as [AnalyticsPeriod, string][]
-                  ).map(([pId, pLabel]) => (
-                    <button
-                      key={pId}
-                      type="button"
-                      onClick={() => setPeriod(pId)}
-                      className={`min-h-[40px] px-3 py-1.5 eng-btn-radius text-xs font-bold cursor-pointer ${
-                        period === pId
-                          ? 'bg-[#5E000B] text-white'
-                          : 'bg-[#FDF5E6] text-[#5E000B] border border-[rgba(94,0,11,0.14)]'
-                      }`}
-                    >
-                      {pLabel}
-                    </button>
-                  ))}
-                </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+              <div className="text-gray-500 text-xs font-bold mb-1">عدد الزوار (من دخل الموقع)</div>
+              <div className="text-3xl font-black text-[#960112]">{analytics.totalVisits}</div>
+            </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={loadAnalytics}
-                    className="min-h-[40px] px-3 py-1.5 bg-white border border-[rgba(94,0,11,0.2)] eng-btn-radius text-xs font-bold text-[#5E000B] inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <RefreshCw className={`h-3.5 w-3.5 ${busy ? 'animate-spin' : ''}`} />
-                    تحديث
-                  </button>
-
-                  {isSuperOrRoot && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          downloadJson(`analytics-${Date.now()}.json`, {
-                            period,
-                            summary,
-                            events: filteredEvents,
-                          })
-                        }
-                        className="min-h-[40px] px-3 py-1.5 bg-[#FFF1D6] border border-[#FFA800] eng-btn-radius text-xs font-bold text-[#5E000B] inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        تصدير JSON
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={busy || !filteredEvents.length}
-                        onClick={async () => {
-                          setBusy(true);
-                          try {
-                            await backupAnalyticsSnapshot(
-                              filteredEvents,
-                              actorLabel,
-                              'نسخة احتياطية يدوية من لوحة التحليلات',
-                              `نسخة تحليلات (${filteredEvents.length})`
-                            );
-                            await loadGovernanceData();
-                            notify('ok', 'تم حفظ نسخة احتياطية للتحليلات في سجل المالك بنجاح.');
-                          } catch (e) {
-                            notify('err', e instanceof Error ? e.message : 'تعذر الحفظ.');
-                          } finally {
-                            setBusy(false);
-                          }
-                        }}
-                        className="min-h-[40px] px-3 py-1.5 bg-[#960112] text-white eng-btn-radius text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
-                      >
-                        <Save className="h-3.5 w-3.5" />
-                        حفظ نسخة الآن
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={busy || !filteredEvents.length}
-                        onClick={async () => {
-                          setBusy(true);
-                          try {
-                            const count = await clearAnalyticsBatchWithBackup(
-                              filteredEvents,
-                              actorLabel,
-                              isRoot ? 'root_admin' : 'super_admin'
-                            );
-                            await loadAnalytics();
-                            await loadGovernanceData();
-                            notify(
-                              'ok',
-                              `تم مسح ${toArabicDigits(count)} حدثاً بعد حفظ نسخة احتياطية تلقائية في خزنة المالك.`
-                            );
-                          } catch (e) {
-                            notify('err', e instanceof Error ? e.message : 'تعذر المسح.');
-                          } finally {
-                            setBusy(false);
-                          }
-                        }}
-                        className="min-h-[40px] px-3 py-1.5 bg-[#FFF0F1] border border-[#B40014]/30 text-[#B40014] eng-btn-radius text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        مسح دفعة (مع نسخة احتياطية)
-                      </button>
-                    </>
-                  )}
-                </div>
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+              <div className="text-gray-500 text-xs font-bold mb-1">استخدام الحاسبات</div>
+              <div className="text-xs space-y-1 mt-2 text-gray-700 font-bold">
+                <div>حاسبة المعدل: <span className="text-[#960112]">{analytics.calculatorUsage?.gpa || 0}</span></div>
+                <div>حاسبة المنح والقروض: <span className="text-[#960112]">{analytics.calculatorUsage?.loans || 0}</span></div>
               </div>
+            </div>
 
-              {period === 'custom' && (
-                <div className="flex flex-wrap items-center gap-3 pt-2 border-t border-[rgba(94,0,11,0.1)] text-xs">
-                  <label className="font-bold text-[#5E000B]">من تاريخ:</label>
-                  <input
-                    type="date"
-                    value={customFrom}
-                    onChange={(e) => setCustomFrom(e.target.value)}
-                    className="min-h-[38px] px-2.5 py-1 bg-white border border-[rgba(94,0,11,0.2)] rounded-lg"
-                  />
-                  <label className="font-bold text-[#5E000B]">إلى تاريخ:</label>
-                  <input
-                    type="date"
-                    value={customTo}
-                    onChange={(e) => setCustomTo(e.target.value)}
-                    className="min-h-[38px] px-2.5 py-1 bg-white border border-[rgba(94,0,11,0.2)] rounded-lg"
-                  />
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+              <div className="text-gray-500 text-xs font-bold mb-1">فتح الموارد والملفات</div>
+              <div className="text-3xl font-black text-[#FFA800]">{analytics.downloadsCount}</div>
+            </div>
+
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+              <div className="text-gray-500 text-xs font-bold mb-1">الأجهزة المستخدمة</div>
+              <div className="text-xs space-y-1 mt-2 text-gray-700 font-bold">
+                <div>هاتف: <span className="text-[#960112]">{analytics.deviceStats.mobile}</span></div>
+                <div>كمبيوتر: <span className="text-[#960112]">{analytics.deviceStats.desktop}</span></div>
+                <div>تابلت: <span className="text-[#960112]">{analytics.deviceStats.tablet}</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Category visits */}
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+              <h3 className="text-sm font-black text-[#5E000B] mb-3">الأقسام التي تم فتحها</h3>
+              {analytics.categoryVisits.length === 0 ? (
+                <p className="text-xs text-gray-400 py-4 text-center">لا توجد بيانات استخدام بعد</p>
+              ) : (
+                <div className="space-y-2">
+                  {[...analytics.categoryVisits]
+                    .sort((a, b) => b.count - a.count)
+                    .map(cv => {
+                      const catName = categories.find(c => c.id === cv.categoryId)?.name || cv.categoryId;
+                      return (
+                        <div key={cv.categoryId} className="flex items-center justify-between text-xs bg-[#FFF9EF] px-3 py-2 rounded-xl border border-[#EEDDBF]">
+                          <span className="font-bold text-[#5E000B] truncate">{catName}</span>
+                          <span className="font-black text-[#960112] shrink-0">{cv.count}</span>
+                        </div>
+                      );
+                    })}
                 </div>
               )}
+            </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-                {[
-                  { label: 'إجمالي الزيارات', val: summary.totalVisits },
-                  { label: 'محاولات حساب ناجحة', val: summary.calcSuccessCount },
-                  { label: 'محاولات حساب خاطئة', val: summary.calcErrorCount },
-                  { label: 'الطباعة والتنزيل', val: summary.printCount + summary.downloadCount },
-                ].map((k) => (
-                  <div key={k.label} className="eng-card-md p-3.5">
-                    <div className="text-xs text-[#5C3A3E]">{k.label}</div>
-                    <div className="mt-1 text-2xl font-extrabold tabular-nums-strict text-[#5E000B]">
-                      {toArabicDigits(k.val)}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="rounded-xl border border-[rgba(94,0,11,0.12)] bg-white p-4 space-y-2">
-                  <h3 className="text-sm font-bold text-[#5E000B]">الأجهزة المستخدمة</h3>
-                  <div className="text-xs space-y-1.5 tabular-nums-strict">
-                    <div className="flex justify-between">
-                      <span>هاتف محمول</span>
-                      <strong>{toArabicDigits(summary.mobileCount)}</strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>تابلت</span>
-                      <strong>{toArabicDigits(summary.tabletCount)}</strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>حاسوب</span>
-                      <strong>{toArabicDigits(summary.desktopCount)}</strong>
-                    </div>
-                  </div>
+            {/* Social clicks */}
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+              <h3 className="text-sm font-black text-[#5E000B] mb-3">نقرات الصفحات والجروبات</h3>
+              {!analytics.socialClicks || analytics.socialClicks.length === 0 ? (
+                <p className="text-xs text-gray-400 py-4 text-center">لا توجد نقرات مسجلة بعد</p>
+              ) : (
+                <div className="space-y-2">
+                  {[...analytics.socialClicks]
+                    .sort((a, b) => b.count - a.count)
+                    .map(sc => (
+                      <div key={sc.id} className="flex items-center justify-between text-xs bg-[#FFF9EF] px-3 py-2 rounded-xl border border-[#EEDDBF]">
+                        <span className="font-bold text-[#5E000B] truncate">{sc.title}</span>
+                        <span className="font-black text-[#960112] shrink-0">{sc.count}</span>
+                      </div>
+                    ))}
                 </div>
+              )}
+            </div>
 
-                <div className="rounded-xl border border-[rgba(94,0,11,0.12)] bg-white p-4 space-y-2">
-                  <h3 className="text-sm font-bold text-[#5E000B]">أكثر الجامعات اختياراً</h3>
-                  <div className="text-xs space-y-1.5 tabular-nums-strict">
-                    {summary.topUniversities.length ? (
-                      summary.topUniversities.map((u) => (
-                        <div key={u.label} className="flex justify-between gap-2">
-                          <span className="truncate">{getUniversityById(u.label).shortName}</span>
-                          <strong>{toArabicDigits(u.count)}</strong>
-                        </div>
-                      ))
-                    ) : (
-                      <span className="text-[#5C3A3E]">لا توجد بيانات كافية</span>
-                    )}
-                  </div>
+            {/* Popular resources */}
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+              <h3 className="text-sm font-black text-[#5E000B] mb-3">أفرع الأقسام الأكثر فتحاً</h3>
+              {analytics.popularItems.length === 0 ? (
+                <p className="text-xs text-gray-400 py-4 text-center">لا توجد عناصر مفتوحة بعد</p>
+              ) : (
+                <div className="space-y-2">
+                  {[...analytics.popularItems]
+                    .sort((a, b) => b.count - a.count)
+                    .map(pi => (
+                      <div key={pi.itemId} className="flex items-center justify-between text-xs bg-[#FFF9EF] px-3 py-2 rounded-xl border border-[#EEDDBF]">
+                        <span className="font-bold text-[#5E000B] truncate">{pi.title}</span>
+                        <span className="font-black text-[#960112] shrink-0">{pi.count}</span>
+                      </div>
+                    ))}
                 </div>
-
-                <div className="rounded-xl border border-[rgba(94,0,11,0.12)] bg-white p-4 space-y-2">
-                  <h3 className="text-sm font-bold text-[#5E000B]">أكثر البنود اختياراً</h3>
-                  <div className="text-xs space-y-1.5 tabular-nums-strict">
-                    {summary.topSelectedItems.length ? (
-                      summary.topSelectedItems.map((it) => (
-                        <div key={it.label} className="flex justify-between gap-2">
-                          <span className="truncate">{it.label}</span>
-                          <strong>{toArabicDigits(it.count)}</strong>
-                        </div>
-                      ))
-                    ) : (
-                      <span className="text-[#5C3A3E]">لا توجد بيانات كافية</span>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div>
-                <h3 className="text-sm font-bold text-[#5E000B] mb-2">سجل آخر العمليات</h3>
-                <div className="overflow-x-auto rounded-xl border border-[rgba(94,0,11,0.14)]">
-                  <table className="w-full text-xs text-right border-collapse">
-                    <thead>
-                      <tr className="bg-[#5E000B] text-white">
-                        <th className="py-2 px-3">الحدث</th>
-                        <th className="py-2 px-3">الجامعة</th>
-                        <th className="py-2 px-3">الجهاز</th>
-                        <th className="py-2 px-3">الوقت</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {summary.recentEvents.slice(0, 20).map((ev, i) => (
-                        <tr key={ev.id} className={i % 2 === 0 ? 'bg-white' : 'bg-[#FDF5E6]/60'}>
-                          <td className="py-2 px-3 font-bold text-[#960112]">{ev.eventType}</td>
-                          <td className="py-2 px-3">{getUniversityById(ev.universityId).shortName}</td>
-                          <td className="py-2 px-3">{ev.deviceType}</td>
-                          <td className="py-2 px-3 tabular-nums-strict">
-                            {formatDateArabic(ev.createdAtMs)}
-                          </td>
-                        </tr>
-                      ))}
-                      {!summary.recentEvents.length && (
-                        <tr>
-                          <td colSpan={4} className="py-4 text-center text-[#5C3A3E]">
-                            لا توجد عمليات مسجلة ضمن هذه الفترة.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+              )}
             </div>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* TAB 2: OFFICIAL LINKS */}
-        {activeTab === 'links' && isSuperOrRoot && (
-          <div className="eng-card-lg p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-base font-bold text-[#5E000B]">إدارة روابط الصفحات الرسمية</h2>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={handleAddLink}
-                  className="min-h-[40px] px-3.5 py-2 bg-[#FFF1D6] text-[#5E000B] border border-[#FFA800] eng-btn-radius text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Plus className="h-4 w-4" />
-                  إضافة رابط
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onPreviewDraft(buildCurrentDraft())}
-                  className="min-h-[40px] px-3.5 py-2 bg-white border border-[#960112] text-[#960112] eng-btn-radius text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <MonitorPlay className="h-4 w-4" />
-                  عرض تجريبي قبل التعميم
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    handleSaveConfig(
-                      buildCurrentDraft(),
-                      'تحديث الروابط الرسمية',
-                      'تعديل قائمة الروابط الرسمية'
-                    )
+      {/* TAB 2: CATEGORIES & RESOURCES */}
+      {activeTab === 'categories' && isSuper && (
+        <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-black text-[#5E000B]">إدارة الأقسام والمحتويات المتفرعة</h2>
+              <p className="text-xs text-gray-600">يمكنك تعديل الأقسام وترتيبها، والضغط على "محتويات القسم" لإضافة أو تعديل الروابط والملفات التي تظهر في القائمة المنسدلة.</p>
+            </div>
+
+            <button
+              onClick={() => {
+                setConfirmAction({
+                  title: 'إضافة قسم جديد',
+                  message: 'هل تريد إضافة قسم جديد إلى القائمة الجانبية؟',
+                  onConfirm: () => {
+                    const newCat: Category = {
+                      id: 'cat-' + Date.now(),
+                      name: 'قسم جديد',
+                      description: 'وصف القسم الجديد',
+                      iconName: 'Layers',
+                      color: '#5E000B',
+                      order: categories.length + 1,
+                      isActive: true
+                    };
+                    const updated = [...categories, newCat];
+                    setCategories(updated);
+                    const draftOnly = !isMaster;
+                    db.saveCategories(updated, username, draftOnly);
+                    syncAfterSave(draftOnly);
+                    showToast(draftOnly ? 'تمت إضافة القسم إلى المسودة' : 'تمت إضافة القسم الجديد بنجاح');
                   }
-                  className="min-h-[40px] px-4 py-2 bg-[#960112] text-white eng-btn-radius text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                });
+              }}
+              className="px-4 py-2 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow shrink-0"
+            >
+              <Plus className="w-4 h-4 text-[#FFA800]" />
+              <span>إضافة قسم جديد</span>
+            </button>
+          </div>
+
+          <div className="space-y-4">
+            {categories.map((cat, idx) => {
+              const catResources = resources.filter(r => r.categoryId === cat.id);
+              const isCatExpanded = expandedCatAdmin === cat.id;
+
+              return (
+                <div
+                  key={cat.id}
+                  className={`rounded-2xl border transition ${
+                    cat.isActive ? 'bg-[#FFF9EF] border-gray-200' : 'bg-gray-100 border-gray-300 opacity-80'
+                  }`}
                 >
-                  <Save className="h-4 w-4" />
-                  حفظ وتعميم
-                </button>
+                  <div className="p-4 flex flex-col md:flex-row items-center justify-between gap-3">
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => moveCategory(idx, 'up')}
+                        disabled={idx === 0}
+                        className="p-1.5 bg-white border border-gray-300 rounded-lg text-gray-600 disabled:opacity-30 hover:bg-gray-50"
+                        title="تحريك لأعلى"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => moveCategory(idx, 'down')}
+                        disabled={idx === categories.length - 1}
+                        className="p-1.5 bg-white border border-gray-300 rounded-lg text-gray-600 disabled:opacity-30 hover:bg-gray-50"
+                        title="تحريك لأسفل"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <input
+                      type="text"
+                      value={cat.name}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCategories(categories.map(c => c.id === cat.id ? { ...c, name: val } : c));
+                      }}
+                      className="font-bold text-sm bg-white px-3 py-2 rounded-xl border border-gray-300 w-full md:w-1/4"
+                      placeholder="اسم القسم"
+                    />
+
+                    <input
+                      type="text"
+                      value={cat.description}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCategories(categories.map(c => c.id === cat.id ? { ...c, description: val } : c));
+                      }}
+                      className="flex-1 px-3 py-2 bg-white rounded-xl text-xs border border-gray-300 w-full"
+                      placeholder="الوصف"
+                    />
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        onClick={() => setExpandedCatAdmin(isCatExpanded ? null : cat.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 border transition ${
+                          isCatExpanded ? 'bg-[#5E000B] text-[#FFA800] border-[#FFA800]' : 'bg-white text-[#5E000B] border-gray-300 hover:bg-gray-50'
+                        }`}
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>المحتويات ({catResources.length})</span>
+                        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isCatExpanded ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setConfirmAction({
+                            title: 'حفظ تعديلات القسم',
+                            message: `هل أنت متأكد من حفظ التعديلات على قسم "${cat.name}"؟`,
+                            onConfirm: () => {
+                              const draftOnly = !isMaster;
+                              db.saveCategories(categories, username, draftOnly);
+                              syncAfterSave(draftOnly);
+                              showToast(draftOnly ? 'تم الحفظ في المسودة' : 'تم حفظ التعديلات وتطبيقها على الموقع');
+                            }
+                          });
+                        }}
+                        className="px-3 py-1.5 bg-[#960112] text-white rounded-xl text-xs font-bold hover:bg-[#74000E]"
+                      >
+                        حفظ
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          const newStatus = !cat.isActive;
+                          setConfirmAction({
+                            title: newStatus ? 'إظهار القسم' : 'إخفاء القسم',
+                            message: `هل تريد ${newStatus ? 'إظهار' : 'إخفاء'} القسم "${cat.name}" من صفحة الطلاب؟`,
+                            onConfirm: () => {
+                              const updated = categories.map(c => c.id === cat.id ? { ...c, isActive: newStatus } : c);
+                              setCategories(updated);
+                              const draftOnly = !isMaster;
+                              db.saveCategories(updated, username, draftOnly);
+                              syncAfterSave(draftOnly);
+                              showToast(newStatus ? 'تم إظهار القسم' : 'تم إخفاء القسم');
+                            }
+                          });
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                          cat.isActive ? 'bg-green-100 text-green-800 hover:bg-green-200' : 'bg-gray-300 text-gray-700 hover:bg-gray-400'
+                        }`}
+                      >
+                        {cat.isActive ? 'ظاهر' : 'مخفي'}
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setConfirmAction({
+                            title: 'حذف القسم نهائياً',
+                            message: `هل أنت متأكد من حذف القسم "${cat.name}" بالكامل؟`,
+                            onConfirm: () => {
+                              const updated = categories.filter(c => c.id !== cat.id);
+                              setCategories(updated);
+                              const draftOnly = !isMaster;
+                              db.saveCategories(updated, username, draftOnly);
+                              syncAfterSave(draftOnly);
+                              showToast('تم حذف القسم');
+                            }
+                          });
+                        }}
+                        className="p-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl"
+                        title="حذف"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Nested Resources Manager */}
+                  {isCatExpanded && (
+                    <div className="mx-4 mb-4 p-4 rounded-2xl bg-[#F3E5CE] border-r-4 border-[#FFA800] space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-black text-[#5E000B]">الأفرع والمحتويات التابعة لقسم "{cat.name}"</span>
+                        <button
+                          onClick={() => {
+                            setConfirmAction({
+                              title: 'إضافة فرع جديد للقسم',
+                              message: `هل تريد إضافة عنصر أو رابط جديد داخل "${cat.name}"؟`,
+                              onConfirm: () => {
+                                const newRes: Resource = {
+                                  id: 'res-' + Date.now(),
+                                  categoryId: cat.id,
+                                  title: 'عنصر جديد',
+                                  description: 'وصف العنصر أو الرابط',
+                                  type: 'link',
+                                  url: 'https://',
+                                  isAvailable: true,
+                                  updatedAt: new Date().toISOString().split('T')[0]
+                                };
+                                const updatedRes = [...resources, newRes];
+                                setResources(updatedRes);
+                                const draftOnly = !isMaster;
+                                db.saveResources(updatedRes, username, draftOnly);
+                                syncAfterSave(draftOnly);
+                                showToast(draftOnly ? 'تمت الإضافة للمسودة' : 'تمت إضافة الفرع ونشره');
+                              }
+                            });
+                          }}
+                          className="px-3 py-1.5 bg-[#5E000B] hover:bg-[#74000E] text-[#FFA800] rounded-xl text-[11px] font-bold flex items-center gap-1"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>إضافة عنصر لهذا القسم</span>
+                        </button>
+                      </div>
+
+                      {catResources.length === 0 ? (
+                        <p className="text-xs text-[#5E000B]/70 text-center py-3">لا توجد عناصر داخل هذا القسم حتى الآن.</p>
+                      ) : (
+                        <div className="space-y-3">
+                          {catResources.map((res) => {
+                            const showAttach = expandedResAttach[res.id] || false;
+                            const atts = res.attachments || [];
+
+                            return (
+                              <div key={res.id} className="p-3 bg-white rounded-xl border border-[#DFC7A0] space-y-3">
+                                <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                                  <input
+                                    type="text"
+                                    value={res.title}
+                                    onChange={(e) => setResources(resources.map(r => r.id === res.id ? { ...r, title: e.target.value } : r))}
+                                    className="md:col-span-3 px-2.5 py-1.5 bg-[#FFF9EF] rounded-lg text-xs font-bold border border-gray-300"
+                                    placeholder="العنوان"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={res.description}
+                                    onChange={(e) => setResources(resources.map(r => r.id === res.id ? { ...r, description: e.target.value } : r))}
+                                    className="md:col-span-3 px-2.5 py-1.5 bg-[#FFF9EF] rounded-lg text-xs border border-gray-300"
+                                    placeholder="وصف مختصر"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={res.url}
+                                    onChange={(e) => setResources(resources.map(r => r.id === res.id ? { ...r, url: e.target.value } : r))}
+                                    className="md:col-span-2 px-2.5 py-1.5 bg-[#FFF9EF] rounded-lg text-xs border border-gray-300 font-mono"
+                                    placeholder="الرابط (اختياري للنص)"
+                                  />
+                                  <select
+                                    value={res.type}
+                                    onChange={(e) => setResources(resources.map(r => r.id === res.id ? { ...r, type: e.target.value as ResourceType } : r))}
+                                    className="md:col-span-2 px-2 py-1.5 bg-[#FFF9EF] rounded-lg text-[11px] font-bold border border-gray-300"
+                                  >
+                                    <option value="link">رابط</option>
+                                    <option value="text">نص ومحتوى</option>
+                                    <option value="pdf">ملف PDF</option>
+                                    <option value="word">ملف Word</option>
+                                    <option value="excel">ملف Excel</option>
+                                    <option value="docs">Google Docs</option>
+                                    <option value="drive">Google Drive</option>
+                                    <option value="form">نموذج Form</option>
+                                    <option value="image">صورة</option>
+                                    <option value="video">فيديو</option>
+                                    <option value="channel">قناة</option>
+                                    <option value="internal">محتوى داخلي</option>
+                                  </select>
+                                  <div className="md:col-span-2 flex items-center justify-end gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => setExpandedResAttach({ ...expandedResAttach, [res.id]: !showAttach })}
+                                      className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 border ${
+                                        showAttach ? 'bg-[#5E000B] text-[#FFA800] border-[#FFA800]' : 'bg-[#FFF9EF] text-[#5E000B] border-gray-300'
+                                      }`}
+                                      title="نصوص ومرفقات متعددة"
+                                    >
+                                      <Paperclip className="w-3.5 h-3.5" />
+                                      <span>({atts.length})</span>
+                                    </button>
+                                    <button
+                                      onClick={() => {
+                                        setConfirmAction({
+                                          title: 'حفظ تعديل العنصر',
+                                          message: `هل تريد حفظ التعديلات على "${res.title}"؟`,
+                                          onConfirm: () => {
+                                            const draftOnly = !isMaster;
+                                            db.saveResources(resources, username, draftOnly);
+                                            syncAfterSave(draftOnly);
+                                            showToast(draftOnly ? 'تم حفظ العنصر في المسودة' : 'تم حفظ العنصر على الموقع');
+                                          }
+                                        });
+                                      }}
+                                      className="px-2.5 py-1.5 bg-[#960112] text-white rounded-lg text-[11px] font-bold"
+                                    >
+                                      حفظ
+                                    </button>
+                                    <button
+                                      onClick={() => {
+                                        setConfirmAction({
+                                          title: 'حذف العنصر',
+                                          message: `هل أنت متأكد من حذف "${res.title}"؟`,
+                                          onConfirm: () => {
+                                            const updatedRes = resources.filter(r => r.id !== res.id);
+                                            setResources(updatedRes);
+                                            const draftOnly = !isMaster;
+                                            db.saveResources(updatedRes, username, draftOnly);
+                                            syncAfterSave(draftOnly);
+                                            showToast('تم حذف العنصر');
+                                          }
+                                        });
+                                      }}
+                                      className="p-1.5 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg"
+                                      title="حذف"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* Multi-type Text, File Upload & Multiple Attachments Panel */}
+                                {showAttach && (
+                                  <div className="p-3 bg-[#FFF9EF] rounded-xl border border-[#EEDDBF] space-y-3">
+                                    <div>
+                                      <label className="block text-[11px] font-bold text-[#5E000B] mb-1">نص أو محتوى مكتوب مباشر (اختياري):</label>
+                                      <textarea
+                                        rows={2}
+                                        value={res.textContent || ''}
+                                        onChange={(e) => setResources(resources.map(r => r.id === res.id ? { ...r, textContent: e.target.value } : r))}
+                                        placeholder="اكتب هنا أي شروحات أو نصوص تظهر مباشرة للطالب..."
+                                        className="w-full px-3 py-2 bg-white rounded-lg text-xs border border-gray-300"
+                                      />
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-2.5 rounded-lg border border-gray-200">
+                                      <div className="text-[11px] font-bold text-gray-700">
+                                        {res.fileName ? `ملف مرفق: ${res.fileName} (${res.fileSize || ''})` : 'إرفاق ملف مباشر (PDF, Word, Excel, صور - حد أقصى 250KB، وللملفات الأكبر استخدم رابط Drive):'}
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        <label className="cursor-pointer px-3 py-1 bg-[#5E000B] text-[#FFA800] rounded-lg text-[11px] font-bold flex items-center gap-1">
+                                          <Upload className="w-3 h-3" />
+                                          <span>اختيار ملف</span>
+                                          <input
+                                            type="file"
+                                            className="hidden"
+                                            accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.png,.jpg,.jpeg"
+                                            onChange={(e) => {
+                                              const file = e.target.files?.[0];
+                                              if (!file) return;
+                                              if (file.size > 250 * 1024) {
+                                                showToast('حجم الملف يتجاوز 250KB؛ يرجى رفعه على Google Drive وإلصاق الرابط');
+                                                return;
+                                              }
+                                              const reader = new FileReader();
+                                              reader.onload = () => {
+                                                const sizeKb = `${Math.max(1, Math.round(file.size / 1024))} KB`;
+                                                setResources(resources.map(r => r.id === res.id ? {
+                                                  ...r,
+                                                  fileDataUrl: String(reader.result || ''),
+                                                  fileName: file.name,
+                                                  fileSize: sizeKb
+                                                } : r));
+                                                showToast('تم إرفاق الملف، اضغط حفظ لتثبيته');
+                                              };
+                                              reader.readAsDataURL(file);
+                                            }}
+                                          />
+                                        </label>
+                                        {res.fileDataUrl && (
+                                          <button
+                                            type="button"
+                                            onClick={() => setResources(resources.map(r => r.id === res.id ? { ...r, fileDataUrl: undefined, fileName: undefined } : r))}
+                                            className="px-2 py-1 bg-red-100 text-red-700 rounded-lg text-[11px] font-bold"
+                                          >
+                                            إزالة الملف
+                                          </button>
+                                        )}
+                                      </div>
+                                    </div>
+
+                                    {/* Sub-attachments list */}
+                                    <div className="space-y-2 pt-1">
+                                      <div className="flex items-center justify-between">
+                                        <span className="text-[11px] font-black text-[#5E000B]">مرفقات متعددة داخل هذا العنصر ({atts.length}):</span>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            const newAtt: ResourceAttachment = {
+                                              id: 'att-' + Date.now(),
+                                              label: 'مرفق إضافي',
+                                              kind: 'link',
+                                              url: ''
+                                            };
+                                            setResources(resources.map(r => r.id === res.id ? { ...r, attachments: [...atts, newAtt] } : r));
+                                          }}
+                                          className="px-2.5 py-1 bg-[#960112] text-white rounded-lg text-[11px] font-bold flex items-center gap-1"
+                                        >
+                                          <Plus className="w-3 h-3 text-[#FFA800]" />
+                                          <span>إضافة مرفق (نص / ملف / رابط)</span>
+                                        </button>
+                                      </div>
+
+                                      {atts.map((att, aIdx) => (
+                                        <div key={att.id} className="p-2.5 bg-white rounded-lg border border-[#DFC7A0] space-y-2">
+                                          <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                                            <input
+                                              type="text"
+                                              value={att.label}
+                                              onChange={(e) => {
+                                                const updatedAtts = atts.map((a, i) => i === aIdx ? { ...a, label: e.target.value } : a);
+                                                setResources(resources.map(r => r.id === res.id ? { ...r, attachments: updatedAtts } : r));
+                                              }}
+                                              placeholder="عنوان المرفق"
+                                              className="md:col-span-3 px-2 py-1 bg-[#FFF9EF] rounded text-xs font-bold border border-gray-300"
+                                            />
+                                            <select
+                                              value={att.kind}
+                                              onChange={(e) => {
+                                                const updatedAtts = atts.map((a, i) => i === aIdx ? { ...a, kind: e.target.value as ResourceType } : a);
+                                                setResources(resources.map(r => r.id === res.id ? { ...r, attachments: updatedAtts } : r));
+                                              }}
+                                              className="md:col-span-2 px-2 py-1 bg-[#FFF9EF] rounded text-[11px] font-bold border border-gray-300"
+                                            >
+                                              <option value="text">نص</option>
+                                              <option value="pdf">PDF</option>
+                                              <option value="word">Word</option>
+                                              <option value="excel">Excel</option>
+                                              <option value="docs">Google Docs</option>
+                                              <option value="drive">Drive</option>
+                                              <option value="link">رابط</option>
+                                              <option value="form">نموذج</option>
+                                              <option value="image">صورة</option>
+                                              <option value="video">فيديو</option>
+                                            </select>
+                                            <input
+                                              type="text"
+                                              value={att.url || ''}
+                                              onChange={(e) => {
+                                                const updatedAtts = atts.map((a, i) => i === aIdx ? { ...a, url: e.target.value } : a);
+                                                setResources(resources.map(r => r.id === res.id ? { ...r, attachments: updatedAtts } : r));
+                                              }}
+                                              placeholder="رابط المرفق أو Drive/Docs (اختياري)"
+                                              className="md:col-span-4 px-2 py-1 bg-[#FFF9EF] rounded text-xs border border-gray-300 font-mono"
+                                            />
+                                            <div className="md:col-span-3 flex items-center justify-end gap-1">
+                                              <label className="cursor-pointer px-2 py-1 bg-[#F3E5CE] text-[#5E000B] rounded text-[10px] font-bold">
+                                                <span>{att.fileName ? 'تغيير ملف' : 'رفع ملف'}</span>
+                                                <input
+                                                  type="file"
+                                                  className="hidden"
+                                                  accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.png,.jpg,.jpeg"
+                                                  onChange={(e) => {
+                                                    const file = e.target.files?.[0];
+                                                    if (!file) return;
+                                                    if (file.size > 200 * 1024) {
+                                                      showToast('حجم المرفق يتجاوز 200KB؛ يفضل استخدام رابط Drive');
+                                                      return;
+                                                    }
+                                                    const reader = new FileReader();
+                                                    reader.onload = () => {
+                                                      const updatedAtts = atts.map((a, i) =>
+                                                        i === aIdx ? { ...a, fileDataUrl: String(reader.result || ''), fileName: file.name } : a
+                                                      );
+                                                      setResources(resources.map(r => r.id === res.id ? { ...r, attachments: updatedAtts } : r));
+                                                    };
+                                                    reader.readAsDataURL(file);
+                                                  }}
+                                                />
+                                              </label>
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  const updatedAtts = atts.filter((_, i) => i !== aIdx);
+                                                  setResources(resources.map(r => r.id === res.id ? { ...r, attachments: updatedAtts } : r));
+                                                }}
+                                                className="p-1 bg-red-100 text-red-700 rounded"
+                                                title="حذف المرفق"
+                                              >
+                                                <Trash2 className="w-3 h-3" />
+                                              </button>
+                                            </div>
+                                          </div>
+                                          <textarea
+                                            rows={2}
+                                            value={att.textContent || ''}
+                                            onChange={(e) => {
+                                              const updatedAtts = atts.map((a, i) => i === aIdx ? { ...a, textContent: e.target.value } : a);
+                                              setResources(resources.map(r => r.id === res.id ? { ...r, attachments: updatedAtts } : r));
+                                            }}
+                                            placeholder="محتوى نصي لهذا المرفق (اختياري)..."
+                                            className="w-full px-2 py-1 bg-[#FFF9EF] rounded text-xs border border-gray-300"
+                                          />
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: SOCIAL PAGES & GROUPS */}
+      {activeTab === 'social' && isSuper && (
+        <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+              <h2 className="text-xl font-black text-[#5E000B]">إدارة الصفحات والجروبات الرسمية</h2>
+              <p className="text-xs text-gray-600">يمكنك إضافة روابط صفحات أو مجموعات جديدة، إخفائها أو إعادة ترتيبها.</p>
+            </div>
+
+            <button
+              onClick={() => {
+                setConfirmAction({
+                  title: 'إضافة رابط جديد',
+                  message: 'هل تريد إضافة رابط صفحة أو جروب جديد؟',
+                  onConfirm: () => {
+                    const newLink: SocialLink = {
+                      id: 'soc-' + Date.now(),
+                      platform: 'facebook',
+                      title: 'رابط جديد',
+                      url: 'https://',
+                      icon: 'Facebook',
+                      order: socialLinks.length + 1,
+                      isActive: true
+                    };
+                    const updated = [...socialLinks, newLink];
+                    setSocialLinks(updated);
+                    const draftOnly = !isMaster;
+                    db.saveSocialLinks(updated, username, draftOnly);
+                    syncAfterSave(draftOnly);
+                    setOpenIconPickerId(newLink.id);
+                    showToast(draftOnly ? 'تمت الإضافة للمسودة' : 'تمت إضافة الرابط بنجاح');
+                  }
+                });
+              }}
+              className="px-4 py-2 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
+            >
+              <Plus className="w-4 h-4 text-[#FFA800]" />
+              <span>إضافة رابط جديد</span>
+            </button>
+          </div>
+
+          <div className="space-y-4">
+            {socialLinks.map((soc, idx) => {
+              const isIconPickerOpen = openIconPickerId === soc.id;
+              return (
+                <div
+                  key={soc.id}
+                  className={`p-4 rounded-2xl border transition space-y-3 ${
+                    soc.isActive !== false ? 'bg-[#FFF9EF] border-gray-200' : 'bg-gray-100 border-gray-300 opacity-70'
+                  }`}
+                >
+                  <div className="flex flex-col md:flex-row items-center gap-3">
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        onClick={() => moveSocialLink(idx, 'up')}
+                        disabled={idx === 0}
+                        className="p-1.5 bg-white border border-gray-300 rounded-lg text-gray-600 disabled:opacity-30 hover:bg-gray-50"
+                        title="تحريك للأعلى"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => moveSocialLink(idx, 'down')}
+                        disabled={idx === socialLinks.length - 1}
+                        className="p-1.5 bg-white border border-gray-300 rounded-lg text-gray-600 disabled:opacity-30 hover:bg-gray-50"
+                        title="تحريك للأسفل"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+
+                      {/* Visual Icon Picker Toggle */}
+                      <button
+                        type="button"
+                        onClick={() => setOpenIconPickerId(isIconPickerOpen ? null : soc.id)}
+                        className="px-2.5 py-1.5 bg-[#5E000B] hover:bg-[#74000E] text-white rounded-xl text-[11px] font-bold flex items-center gap-1.5 border border-[#FFA800]/60 shadow-xs shrink-0"
+                        title="اختيار أيقونة المنصة"
+                      >
+                        <span className="w-5 h-5 rounded-md bg-[#960112] flex items-center justify-center">
+                          {renderSocialIcon(soc.icon, 'w-3.5 h-3.5 text-[#FFA800]')}
+                        </span>
+                        <span className="hidden sm:inline">{getSocialIconLabel(soc.icon)}</span>
+                        <ChevronDown className={`w-3.5 h-3.5 text-[#FFA800] transition-transform ${isIconPickerOpen ? 'rotate-180' : ''}`} />
+                      </button>
+                    </div>
+
+                    <input
+                      type="text"
+                      value={soc.title}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSocialLinks(socialLinks.map(s => s.id === soc.id ? { ...s, title: val } : s));
+                      }}
+                      className="w-full md:w-1/3 px-3 py-2 bg-white rounded-xl text-sm font-bold border border-gray-300"
+                      placeholder="عنوان الصفحة أو الجروب"
+                    />
+
+                    <input
+                      type="text"
+                      value={soc.url}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSocialLinks(socialLinks.map(s => s.id === soc.id ? { ...s, url: val } : s));
+                      }}
+                      className="w-full md:flex-1 px-3 py-2 bg-white rounded-xl text-sm border border-gray-300 font-mono"
+                      placeholder="الرابط https://..."
+                    />
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={() => {
+                          setConfirmAction({
+                            title: 'حفظ التعديل',
+                            message: `هل تريد حفظ التعديلات على "${soc.title}"؟`,
+                            onConfirm: () => {
+                              const draftOnly = !isMaster;
+                              db.saveSocialLinks(socialLinks, username, draftOnly);
+                              syncAfterSave(draftOnly);
+                              setOpenIconPickerId(null);
+                              showToast(draftOnly ? 'تم حفظ التعديل في المسودة' : 'تم حفظ التعديل بنجاح');
+                            }
+                          });
+                        }}
+                        className="px-3 py-1.5 bg-[#960112] text-white rounded-xl text-xs font-bold hover:bg-[#74000E]"
+                      >
+                        حفظ
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          const newStatus = soc.isActive === false ? true : false;
+                          setConfirmAction({
+                            title: newStatus ? 'إظهار الرابط' : 'إخفاء الرابط',
+                            message: `هل تريد ${newStatus ? 'إظهار' : 'إخفاء'} الرابط "${soc.title}"؟`,
+                            onConfirm: () => {
+                              const updated = socialLinks.map(s => s.id === soc.id ? { ...s, isActive: newStatus } : s);
+                              setSocialLinks(updated);
+                              const draftOnly = !isMaster;
+                              db.saveSocialLinks(updated, username, draftOnly);
+                              syncAfterSave(draftOnly);
+                              showToast(newStatus ? 'تم إظهار الرابط' : 'تم إخفاء الرابط');
+                            }
+                          });
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                          soc.isActive !== false ? 'bg-green-100 text-green-800 hover:bg-green-200' : 'bg-gray-300 text-gray-700 hover:bg-gray-400'
+                        }`}
+                      >
+                        {soc.isActive !== false ? 'ظاهر' : 'مخفي'}
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setConfirmAction({
+                            title: 'حذف الرابط',
+                            message: `هل أنت متأكد من حذف الرابط "${soc.title}"؟`,
+                            onConfirm: () => {
+                              const updated = socialLinks.filter(s => s.id !== soc.id);
+                              setSocialLinks(updated);
+                              const draftOnly = !isMaster;
+                              db.saveSocialLinks(updated, username, draftOnly);
+                              syncAfterSave(draftOnly);
+                              showToast('تم الحذف بنجاح');
+                            }
+                          });
+                        }}
+                        className="p-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Expanded Visual Icon Picker Grid */}
+                  {isIconPickerOpen && (
+                    <div className="p-3 bg-white rounded-xl border border-[#DFC7A0] space-y-2 animate-fadeIn">
+                      <div className="text-[11px] font-black text-[#5E000B]">اختر أيقونة المنصة (اضغط "حفظ" بعد الاختيار لتثبيتها):</div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2">
+                        {SOCIAL_ICON_OPTIONS.map((opt) => {
+                          const isSelected =
+                            (soc.icon || '').toLowerCase() === opt.key.toLowerCase() ||
+                            (soc.icon || '').toLowerCase() === opt.platform.toLowerCase();
+                          return (
+                            <button
+                              key={opt.key}
+                              type="button"
+                              onClick={() => {
+                                setSocialLinks(
+                                  socialLinks.map((s) =>
+                                    s.id === soc.id ? { ...s, icon: opt.key, platform: opt.platform } : s
+                                  )
+                                );
+                              }}
+                              className={`p-2 rounded-xl border text-[11px] font-bold flex flex-col items-center gap-1.5 transition ${
+                                isSelected
+                                  ? 'bg-[#5E000B] text-[#FFA800] border-[#FFA800] shadow-sm'
+                                  : 'bg-[#FFF9EF] text-[#2D1517] border-[#EEDDBF] hover:bg-[#DFCEB4]/60'
+                              }`}
+                            >
+                              <span
+                                className={`w-7 h-7 rounded-lg flex items-center justify-center ${
+                                  isSelected ? 'bg-[#960112]' : 'bg-[#5E000B]'
+                                }`}
+                              >
+                                {renderSocialIcon(opt.key, 'w-4 h-4 text-white')}
+                              </span>
+                              <span className="truncate w-full text-center">{opt.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: LAYOUT & COLORS */}
+      {activeTab === 'layout' && isSuper && (
+        <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
+          <div>
+            <h2 className="text-xl font-black text-[#5E000B]">التحكم في الهيكلة، التنسيق والألوان</h2>
+            <p className="text-xs text-gray-600">يمكنك إخفاء أو إظهار أجزاء من الموقع والتحكم في الألوان العامة.</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#FFF9EF] p-6 rounded-2xl border border-gray-200">
+            <div>
+              <h3 className="text-sm font-black text-[#5E000B] mb-3">🎨 ألوان الموقع الأساسية</h3>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-gray-700">اللون الأساسي (الهيدر والأزرار):</label>
+                  <input
+                    type="color"
+                    value={config.primaryColor || '#5E000B'}
+                    onChange={(e) => setConfig({ ...config, primaryColor: e.target.value })}
+                    className="w-10 h-10 rounded-xl border border-gray-300 cursor-pointer"
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-gray-700">اللون التمييزي:</label>
+                  <input
+                    type="color"
+                    value={config.accentColor || '#FFA800'}
+                    onChange={(e) => setConfig({ ...config, accentColor: e.target.value })}
+                    className="w-10 h-10 rounded-xl border border-gray-300 cursor-pointer"
+                  />
+                </div>
               </div>
             </div>
 
-            <div className="space-y-3">
-              {draftConfig.officialLinks.map((lnk, idx) => (
-                <div
-                  key={lnk.id}
-                  className="eng-card-md p-4 grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
-                >
-                  <div className="md:col-span-3">
-                    <label className="block text-[11px] font-bold text-[#5C3A3E] mb-1">العنوان</label>
-                    <input
-                      type="text"
-                      value={lnk.title}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setDraftConfig((p) => ({
-                          ...p,
-                          officialLinks: p.officialLinks.map((o) =>
-                            o.id === lnk.id ? { ...o, title: val } : o
-                          ),
-                        }));
-                      }}
-                      className="w-full min-h-[40px] px-3 bg-white border border-[rgba(94,0,11,0.18)] rounded-lg text-sm"
-                    />
-                  </div>
+            <div>
+              <h3 className="text-sm font-black text-[#5E000B] mb-3">👁️ إظهار وإخفاء العناصر في الواجهة</h3>
+              <div className="space-y-3">
+                <label className="flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={config.showAnnouncement !== false}
+                    onChange={(e) => setConfig({ ...config, showAnnouncement: e.target.checked })}
+                    className="w-4 h-4 text-[#5E000B] rounded"
+                  />
+                  <span className="text-xs font-bold text-gray-800">إظهار شريط التنويه أسفل الهيدر</span>
+                </label>
 
-                  <div className="md:col-span-3">
-                    <label className="block text-[11px] font-bold text-[#5C3A3E] mb-1">
-                      الرابط (يُصحح تلقائياً)
-                    </label>
-                    <input
-                      type="text"
-                      value={lnk.url}
-                      onBlur={(e) => {
-                        const fixed = normalizeUrl(e.target.value);
-                        setDraftConfig((p) => ({
-                          ...p,
-                          officialLinks: p.officialLinks.map((o) =>
-                            o.id === lnk.id ? { ...o, url: fixed } : o
-                          ),
-                        }));
-                      }}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setDraftConfig((p) => ({
-                          ...p,
-                          officialLinks: p.officialLinks.map((o) =>
-                            o.id === lnk.id ? { ...o, url: val } : o
-                          ),
-                        }));
-                      }}
-                      className="w-full min-h-[40px] px-3 bg-white border border-[rgba(94,0,11,0.18)] rounded-lg text-sm"
-                      dir="ltr"
-                    />
-                  </div>
+                <label className="flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={config.showGpaCalculator !== false}
+                    onChange={(e) => setConfig({ ...config, showGpaCalculator: e.target.checked })}
+                    className="w-4 h-4 text-[#5E000B] rounded"
+                  />
+                  <span className="text-xs font-bold text-gray-800">إظهار حاسبة المعدل التراكمي</span>
+                </label>
 
-                  <div className="md:col-span-2">
-                    <label className="block text-[11px] font-bold text-[#5C3A3E] mb-1">المنصة</label>
-                    <select
-                      value={lnk.platform}
-                      onChange={(e) => {
-                        const val = e.target.value as OfficialLinkItem['platform'];
-                        setDraftConfig((p) => ({
-                          ...p,
-                          officialLinks: p.officialLinks.map((o) =>
-                            o.id === lnk.id ? { ...o, platform: val } : o
-                          ),
-                        }));
-                      }}
-                      className="w-full min-h-[40px] px-2.5 bg-white border border-[rgba(94,0,11,0.18)] rounded-lg text-xs font-bold"
-                    >
-                      <option value="website">موقع رسمي</option>
-                      <option value="facebook">Facebook</option>
-                      <option value="instagram">Instagram</option>
-                      <option value="telegram">Telegram</option>
-                      <option value="whatsapp">WhatsApp</option>
-                      <option value="youtube">YouTube</option>
-                      <option value="linkedin">LinkedIn</option>
-                    </select>
-                  </div>
+                <label className="flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={config.showLoansCalculator !== false}
+                    onChange={(e) => setConfig({ ...config, showLoansCalculator: e.target.checked })}
+                    className="w-4 h-4 text-[#5E000B] rounded"
+                  />
+                  <span className="text-xs font-bold text-gray-800">إظهار حاسبة المنح والقروض</span>
+                </label>
 
-                  <div className="md:col-span-2">
-                    <label className="block text-[11px] font-bold text-[#5C3A3E] mb-1">الشعار</label>
-                    <select
-                      value={normalizeBrandLogoUrl(lnk.logoUrl)}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setDraftConfig((p) => ({
-                          ...p,
-                          officialLinks: p.officialLinks.map((o) =>
-                            o.id === lnk.id ? { ...o, logoUrl: val } : o
-                          ),
-                        }));
-                      }}
-                      className="w-full min-h-[40px] px-2.5 bg-white border border-[rgba(94,0,11,0.18)] rounded-lg text-xs font-bold"
-                    >
-                      <option value={BRAND_LOGOS.engineering}>شعار لجنة الهندسة (PNG)</option>
-                      <option value={BRAND_LOGOS.tasharak}>شعار تشارك الجديد (PNG)</option>
-                      <option value="">أيقونة المنصة فقط</option>
-                    </select>
-                  </div>
-
-                  <div className="md:col-span-2 flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => handleMoveLink(idx, -1)}
-                      className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center bg-white border border-[rgba(94,0,11,0.16)] rounded-lg cursor-pointer"
-                    >
-                      <ArrowUp className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleMoveLink(idx, 1)}
-                      className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center bg-white border border-[rgba(94,0,11,0.16)] rounded-lg cursor-pointer"
-                    >
-                      <ArrowDown className="h-4 w-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setDraftConfig((p) => ({
-                          ...p,
-                          officialLinks: p.officialLinks.filter((o) => o.id !== lnk.id),
-                        }))
-                      }
-                      className="min-h-[40px] min-w-[36px] inline-flex items-center justify-center bg-white border border-[#B40014]/25 text-[#B40014] rounded-lg cursor-pointer"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-
-                  <div className="md:col-span-12">
-                    <input
-                      type="text"
-                      placeholder="وصف قصير يظهر تحت العنوان..."
-                      value={lnk.description}
-                      onChange={(e) => {
-                        const val = e.target.value;
-                        setDraftConfig((p) => ({
-                          ...p,
-                          officialLinks: p.officialLinks.map((o) =>
-                            o.id === lnk.id ? { ...o, description: val } : o
-                          ),
-                        }));
-                      }}
-                      className="w-full min-h-[38px] px-3 bg-white border border-[rgba(94,0,11,0.16)] rounded-lg text-xs"
-                    />
-                  </div>
-                </div>
-              ))}
+                <label className="flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={config.showSidebar !== false}
+                    onChange={(e) => setConfig({ ...config, showSidebar: e.target.checked })}
+                    className="w-4 h-4 text-[#5E000B] rounded"
+                  />
+                  <span className="text-xs font-bold text-gray-800">إظهار القائمة الجانبية (الأقسام والخطط)</span>
+                </label>
+              </div>
             </div>
           </div>
-        )}
 
-        {/* TAB 2B: DIGITAL PORTAL CONTROL (SUPER ADMIN + ROOT) */}
-        {activeTab === 'digital_portal' && isSuperOrRoot && (
-          <div className="space-y-5">
-            <div className="eng-card-lg p-5 space-y-5">
-              {/* Header + Instant Visibility Toggle */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[rgba(94,0,11,0.12)]">
-                <div>
-                  <h2 className="text-base font-extrabold text-[#5E000B]">
-                    إدارة البوابة الرقمية للجنة كلية الهندسة
-                  </h2>
-                  <p className="text-xs text-[#5C3A3E] mt-0.5">
-                    تحكم كامل بإظهار أو إخفاء البوابة، تعديل رابطها، نصوصها، موقعها، وطريقة عرضها على الموقع.
-                  </p>
-                </div>
+          <button
+            onClick={() => {
+              setConfirmAction({
+                title: 'تأكيد حفظ الهيكلة والألوان',
+                message: 'هل تريد حفظ التعديلات على هيكلة الموقع وألوانه؟',
+                onConfirm: () => {
+                  const draftOnly = !isMaster;
+                  db.saveConfig(config, username, draftOnly);
+                  syncAfterSave(draftOnly);
+                  showToast(draftOnly ? 'تم حفظ الهيكلة والألوان في المسودة' : 'تم حفظ الهيكلة والألوان وتطبيقها فوراً على الموقع');
+                }
+              });
+            }}
+            className="px-6 py-3 bg-[#960112] hover:bg-[#74000E] text-white font-bold rounded-xl shadow transition"
+          >
+            حفظ الهيكلة والألوان
+          </button>
+        </div>
+      )}
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDraftConfig((p) => ({
-                        ...p,
-                        sections: {
-                          ...p.sections,
-                          digitalPortal: {
-                            ...p.sections.digitalPortal,
-                            enabled: !p.sections.digitalPortal.enabled,
-                          },
-                        },
-                      }))
-                    }
-                    className={`min-h-[40px] px-4 rounded-lg text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer transition-colors ${
-                      draftConfig.sections.digitalPortal.enabled
-                        ? 'bg-[#B40014] hover:bg-[#8A000F] text-white'
-                        : 'bg-[#174E2B] hover:bg-[#1f6a3b] text-white'
-                    }`}
-                  >
-                    {draftConfig.sections.digitalPortal.enabled ? (
-                      <>
-                        <EyeOff className="h-4 w-4" />
-                        إخفاء البوابة عن الزوار
-                      </>
-                    ) : (
-                      <>
-                        <Eye className="h-4 w-4" />
-                        إظهار البوابة للزوار
-                      </>
-                    )}
-                  </button>
+      {/* TAB 5: TEXTS & ANNOUNCEMENTS */}
+      {activeTab === 'texts' && isSuper && (
+        <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-4">
+            <div>
+              <h2 className="text-xl font-black text-[#5E000B]">تعديل النصوص والعناوين</h2>
+              <p className="text-xs text-gray-500 mt-1">
+                {isMaster
+                  ? 'بصفتك الأدمن المخفي (المالك)، تمتلك الصلاحية المطلقة لتعديل جميع نصوص وبطاقات وعناوين الموقع وتطبيقها فوراً.'
+                  : 'بصفتك سوبر أدمن، يمكنك تعديل النصوص العامة المسموح بها وحفظها في المسودة.'}
+              </p>
+            </div>
+            <span className={`text-xs px-3 py-1 rounded-full font-bold self-start sm:self-auto ${
+              isMaster ? 'bg-[#5E000B] text-[#FFA800] border border-[#FFA800]/40' : 'bg-gray-100 text-gray-700'
+            }`}>
+              {isMaster ? '👑 صلاحيات شاملة (أدمن مخفي)' : 'صلاحيات قياسية (سوبر أدمن)'}
+            </span>
+          </div>
 
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDraftConfig((p) => ({
-                        ...p,
-                        sections: {
-                          ...p.sections,
-                          digitalPortal: { ...DEFAULT_DIGITAL_PORTAL_CONFIG },
-                        },
-                      }))
-                    }
-                    className="min-h-[40px] px-3 py-2 bg-white border border-[rgba(94,0,11,0.2)] text-[#5E000B] eng-btn-radius text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <RotateCcw className="h-3.5 w-3.5" />
-                    استعادة الافتراضي
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => onPreviewDraft(buildCurrentDraft())}
-                    className="min-h-[40px] px-3.5 py-2 bg-white border border-[#960112] text-[#960112] eng-btn-radius text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <MonitorPlay className="h-4 w-4" />
-                    عرض تجريبي قبل التعميم
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      handleSaveConfig(
-                        buildCurrentDraft(),
-                        'تحديث إعدادات البوابة الرقمية',
-                        `تعديل البوابة الرقمية (${draftConfig.sections.digitalPortal.enabled ? 'ظاهرة' : 'مخفية'} - نمط ${draftConfig.sections.digitalPortal.displayMode})`
-                      )
-                    }
-                    className="min-h-[40px] px-4 py-2 bg-[#960112] text-white eng-btn-radius text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Save className="h-4 w-4" />
-                    حفظ وتعميم للجميع
-                  </button>
-                </div>
+          <div className="space-y-6">
+            <div className="bg-[#FFF9EF] p-5 rounded-2xl border border-[#EEDDBF] space-y-4">
+              <h3 className="text-sm font-black text-[#5E000B]">📝 النصوص العامة للبوابة</h3>
+              <div>
+                <label className="block text-xs font-bold text-[#5E000B] mb-1">اسم الموقع الرئيسي (في الهيدر)</label>
+                <input
+                  type="text"
+                  value={config.siteTitle}
+                  onChange={(e) => setConfig({ ...config, siteTitle: e.target.value })}
+                  className="w-full px-4 py-2.5 bg-white rounded-xl text-sm font-bold border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                />
               </div>
+              <div>
+                <label className="block text-xs font-bold text-[#5E000B] mb-1">الوصف الفرعي للموقع</label>
+                <input
+                  type="text"
+                  value={config.siteSubtitle}
+                  onChange={(e) => setConfig({ ...config, siteSubtitle: e.target.value })}
+                  className="w-full px-4 py-2.5 bg-white rounded-xl text-sm font-bold border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                />
+              </div>
+            </div>
 
-              {/* Status Banner */}
-              <div
-                className={`rounded-xl p-3 text-xs font-bold flex items-center justify-between gap-2 border ${
-                  draftConfig.sections.digitalPortal.enabled
-                    ? 'bg-[#EDF8F1] text-[#174E2B] border-[#174E2B]/25'
-                    : 'bg-[#FFF5E5] text-[#8A5300] border-[#FFA800]/45'
-                }`}
-              >
-                <span>
-                  {draftConfig.sections.digitalPortal.enabled
-                    ? 'الحالة الحالية في المسودة: البوابة الرقمية ظاهرة ومفعّلة للزوار (اضغط «حفظ وتعميم» لاعتماد التعديلات).'
-                    : 'الحالة الحالية في المسودة: البوابة الرقمية مخفية عن الزوار (اضغط «حفظ وتعميم» لاعتماد الإخفاء).'}
+            {/* Calculator Cards & Links: Full edit permissions for BOTH Master Admin and Super Admin */}
+            <div className="bg-[#FFF9EF] p-5 rounded-2xl border-2 border-[#DFC7A0] space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-black text-[#5E000B]">🧮 روابط وعناوين وأوصاف الحاسبات (المعدل والقروض)</h3>
+                <span className="text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-md font-bold">
+                  متاح للأدمن المخفي والسوبر أدمن
                 </span>
               </div>
 
-              {/* Text & Link Fields */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                <div>
-                  <label className="block font-bold text-[#5E000B] mb-1">
-                    عنوان البوابة الرقمية
-                  </label>
-                  <input
-                    type="text"
-                    value={draftConfig.sections.digitalPortal.title}
-                    onChange={(e) =>
-                      setDraftConfig((p) => ({
-                        ...p,
-                        sections: {
-                          ...p.sections,
-                          digitalPortal: {
-                            ...p.sections.digitalPortal,
-                            title: e.target.value,
-                          },
-                        },
-                      }))
-                    }
-                    className="w-full min-h-[42px] px-3 bg-white border border-[rgba(94,0,11,0.2)] rounded-lg text-sm font-bold text-[#5E000B]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-[#5E000B] mb-1">
-                    رابط البوابة (يُصحح تلقائياً)
-                  </label>
-                  <input
-                    type="text"
-                    dir="ltr"
-                    value={draftConfig.sections.digitalPortal.url}
-                    onBlur={(e) => {
-                      const fixed = normalizeUrl(e.target.value);
-                      setDraftConfig((p) => ({
-                        ...p,
-                        sections: {
-                          ...p.sections,
-                          digitalPortal: {
-                            ...p.sections.digitalPortal,
-                            url: fixed,
-                          },
-                        },
-                      }));
-                    }}
-                    onChange={(e) =>
-                      setDraftConfig((p) => ({
-                        ...p,
-                        sections: {
-                          ...p.sections,
-                          digitalPortal: {
-                            ...p.sections.digitalPortal,
-                            url: e.target.value,
-                          },
-                        },
-                      }))
-                    }
-                    className="w-full min-h-[42px] px-3 bg-white border border-[rgba(94,0,11,0.2)] rounded-lg text-sm font-semibold text-left"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-[#5E000B] mb-1">
-                    نص زر فتح البوابة
-                  </label>
-                  <input
-                    type="text"
-                    value={draftConfig.sections.digitalPortal.buttonText}
-                    onChange={(e) =>
-                      setDraftConfig((p) => ({
-                        ...p,
-                        sections: {
-                          ...p.sections,
-                          digitalPortal: {
-                            ...p.sections.digitalPortal,
-                            buttonText: e.target.value,
-                          },
-                        },
-                      }))
-                    }
-                    className="w-full min-h-[42px] px-3 bg-white border border-[rgba(94,0,11,0.2)] rounded-lg text-sm font-bold"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-[#5E000B] mb-1">
-                      موقع الظهور في الصفحة
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* GPA Calculator Config Card */}
+                <div className="bg-white p-4 rounded-2xl border border-[#EEDDBF] space-y-3">
+                  <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+                    <span className="text-xs font-black text-[#5E000B]">1️⃣ حاسبة المعدل الجامعي</span>
+                    <label className="flex items-center gap-1.5 text-[11px] font-bold text-gray-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={config.showGpaCalculator !== false}
+                        onChange={(e) => setConfig({ ...config, showGpaCalculator: e.target.checked })}
+                        className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                      />
+                      <span>ظاهرة</span>
                     </label>
-                    <select
-                      value={draftConfig.sections.digitalPortal.placement}
-                      onChange={(e) =>
-                        setDraftConfig((p) => ({
-                          ...p,
-                          sections: {
-                            ...p.sections,
-                            digitalPortal: {
-                              ...p.sections.digitalPortal,
-                              placement: e.target.value as DigitalPortalPlacement,
-                            },
-                          },
-                        }))
-                      }
-                      className="w-full min-h-[42px] px-2.5 bg-white border border-[rgba(94,0,11,0.2)] rounded-lg text-xs font-bold text-[#5E000B]"
-                    >
-                      <option value="with_links">مع قسم القروض والمنح والروابط</option>
-                      <option value="above_calculator">أعلى الحاسبة (مباشرة تحت التنويه)</option>
-                      <option value="bottom_of_page">أسفل الصفحة قبل التذييل</option>
-                    </select>
                   </div>
-
                   <div>
-                    <label className="block font-bold text-[#5E000B] mb-1">
-                      الشعار المرافق للبطاقة
-                    </label>
-                    <select
-                      value={draftConfig.sections.digitalPortal.logoMode}
-                      onChange={(e) =>
-                        setDraftConfig((p) => ({
-                          ...p,
-                          sections: {
-                            ...p.sections,
-                            digitalPortal: {
-                              ...p.sections.digitalPortal,
-                              logoMode: e.target.value as DigitalPortalLogoMode,
-                            },
-                          },
-                        }))
-                      }
-                      className="w-full min-h-[42px] px-2.5 bg-white border border-[rgba(94,0,11,0.2)] rounded-lg text-xs font-bold text-[#5E000B]"
-                    >
-                      <option value="engineering">شعار لجنة الهندسة (PNG)</option>
-                      <option value="tasharak">شعار تشارك الجديد (PNG)</option>
-                      <option value="icon">أيقونة البوابة الرقمية فقط</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div className="md:col-span-2">
-                  <label className="block font-bold text-[#5E000B] mb-1">
-                    النص التوضيحي للبوابة
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={draftConfig.sections.digitalPortal.description}
-                    onChange={(e) =>
-                      setDraftConfig((p) => ({
-                        ...p,
-                        sections: {
-                          ...p.sections,
-                          digitalPortal: {
-                            ...p.sections.digitalPortal,
-                            description: e.target.value,
-                          },
-                        },
-                      }))
-                    }
-                    className="w-full p-3 bg-white border border-[rgba(94,0,11,0.2)] rounded-lg text-sm"
-                  />
-                </div>
-              </div>
-
-              {/* Display Mode Selector Cards */}
-              <div className="space-y-2">
-                <label className="block text-xs font-extrabold text-[#5E000B]">
-                  طريقة العرض البصرية للبوابة:
-                </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-                  {(
-                    [
-                      {
-                        id: 'banner_bottom_cta',
-                        title: 'بطاقة مميزة وزر سفلي',
-                        desc: 'خلفية خمرية فخمة بنص أفقي وزر ذهبي عريض أسفل البطاقة',
-                      },
-                      {
-                        id: 'banner_side_cta',
-                        title: 'شريط خمري بزر جانبي',
-                        desc: 'خلفية خمرية أفقية مع زر فتح ذهبي بارز على الطرف',
-                      },
-                      {
-                        id: 'soft_card',
-                        title: 'بطاقة هادئة متناسقة',
-                        desc: 'بطاقة عاجية متناسقة مع أقسام الحاسبة وشريط عنوان ناعم',
-                      },
-                      {
-                        id: 'minimal_strip',
-                        title: 'شريط مدمج وخفيف',
-                        desc: 'تصميم أفقي مضغوط ومرتب يأخذ مساحة أصغر في الصفحة',
-                      },
-                    ] as { id: DigitalPortalDisplayMode; title: string; desc: string }[]
-                  ).map((modeOpt) => {
-                    const selected =
-                      draftConfig.sections.digitalPortal.displayMode === modeOpt.id;
-                    return (
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-[11px] font-bold text-[#5E000B]">رابط الحاسبة:</label>
                       <button
-                        key={modeOpt.id}
                         type="button"
-                        onClick={() =>
-                          setDraftConfig((p) => ({
-                            ...p,
-                            sections: {
-                              ...p.sections,
-                              digitalPortal: {
-                                ...p.sections.digitalPortal,
-                                displayMode: modeOpt.id,
-                              },
-                            },
-                          }))
-                        }
-                        className={`text-right rounded-xl p-3 border transition-all cursor-pointer ${
-                          selected
-                            ? 'bg-[#FFF1D6] border-[#960112] ring-2 ring-[#960112]/20'
-                            : 'bg-[#FAF3F2] border-[rgba(94,0,11,0.14)] hover:border-[#960112]/45'
-                        }`}
+                        onClick={() => setConfig({ ...config, gpaCalculatorUrl: 'https://gpacalculator-blond.vercel.app/' })}
+                        className="text-[10px] font-bold text-[#960112] hover:underline"
                       >
-                        <div className="text-xs font-extrabold text-[#5E000B] flex items-center justify-between gap-2">
-                          <span>{modeOpt.title}</span>
-                          {selected && (
-                            <CheckCircle2 className="h-4 w-4 text-[#960112] shrink-0" />
-                          )}
-                        </div>
-                        <p className="mt-1 text-[11px] text-[#5C3A3E] leading-relaxed">
-                          {modeOpt.desc}
-                        </p>
+                        استعادة الافتراضي
                       </button>
-                    );
-                  })}
+                    </div>
+                    <input
+                      type="url"
+                      dir="ltr"
+                      value={config.gpaCalculatorUrl ?? 'https://gpacalculator-blond.vercel.app/'}
+                      onChange={(e) => setConfig({ ...config, gpaCalculatorUrl: e.target.value })}
+                      placeholder="https://gpacalculator-blond.vercel.app/"
+                      className="w-full px-3 py-2 bg-[#FFFDF8] rounded-xl text-xs font-mono text-left border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان البطاقة:</label>
+                    <input
+                      type="text"
+                      value={config.gpaCalculatorTitle || ''}
+                      onChange={(e) => setConfig({ ...config, gpaCalculatorTitle: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#FFFDF8] rounded-xl text-xs font-bold border border-gray-300"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#5E000B] mb-1">وصف البطاقة:</label>
+                    <input
+                      type="text"
+                      value={config.gpaCalculatorDesc || ''}
+                      onChange={(e) => setConfig({ ...config, gpaCalculatorDesc: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#FFFDF8] rounded-xl text-xs border border-gray-300"
+                    />
+                  </div>
                 </div>
-              </div>
 
-              {/* Live Visual Preview Box */}
-              <div className="space-y-2 pt-2 border-t border-[rgba(94,0,11,0.12)]">
-                <div className="flex items-center justify-between text-xs font-extrabold text-[#5E000B]">
-                  <span>معاينة مباشرة لشكل البوابة الرقمية الآن:</span>
-                  {!draftConfig.sections.digitalPortal.enabled && (
-                    <span className="text-[#B40014]">(ملاحظة: البوابة حالياً مخفية عن الزوار)</span>
-                  )}
-                </div>
-                <div className="rounded-2xl bg-[#F4E6E7]/70 p-3 sm:p-4 border border-[rgba(94,0,11,0.14)]">
-                  <DigitalPortalSection
-                    portal={normalizeDigitalPortal(draftConfig.sections.digitalPortal)}
-                    forceShowPreview
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 3: TEXTS & DISCLAIMERS */}
-        {activeTab === 'texts' && isSuperOrRoot && (
-          <div className="eng-card-lg p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-base font-bold text-[#5E000B]">
-                تعديل النصوص والتنويهات وعناوين الأقسام
-              </h2>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onPreviewDraft(buildCurrentDraft())}
-                  className="min-h-[40px] px-3.5 py-2 bg-white border border-[#960112] text-[#960112] eng-btn-radius text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <MonitorPlay className="h-4 w-4" />
-                  عرض تجريبي قبل التعميم
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    handleSaveConfig(
-                      buildCurrentDraft(),
-                      'تحديث النصوص والتنويهات',
-                      'تعديل العناوين ونص التنويه والتذييل'
-                    )
-                  }
-                  className="min-h-[40px] px-4 py-2 bg-[#960112] text-white eng-btn-radius text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Save className="h-4 w-4" />
-                  حفظ وتعميم للجميع
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-              <div>
-                <label className="block text-xs font-bold text-[#5E000B] mb-1">اسم الموقع</label>
-                <input
-                  type="text"
-                  value={draftConfig.siteName}
-                  onChange={(e) => setDraftConfig((p) => ({ ...p, siteName: e.target.value }))}
-                  className="w-full min-h-[42px] px-3 bg-white border border-[rgba(94,0,11,0.18)] rounded-lg"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#5E000B] mb-1">العنوان الفرعي</label>
-                <input
-                  type="text"
-                  value={draftConfig.subtitle}
-                  onChange={(e) => setDraftConfig((p) => ({ ...p, subtitle: e.target.value }))}
-                  className="w-full min-h-[42px] px-3 bg-white border border-[rgba(94,0,11,0.18)] rounded-lg"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#5E000B] mb-1">عنوان التنويه</label>
-                <input
-                  type="text"
-                  value={draftConfig.disclaimerTitle}
-                  onChange={(e) =>
-                    setDraftConfig((p) => ({ ...p, disclaimerTitle: e.target.value }))
-                  }
-                  className="w-full min-h-[42px] px-3 bg-white border border-[rgba(94,0,11,0.18)] rounded-lg"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#5E000B] mb-1">نص التذييل</label>
-                <input
-                  type="text"
-                  value={draftConfig.footerText}
-                  onChange={(e) => setDraftConfig((p) => ({ ...p, footerText: e.target.value }))}
-                  className="w-full min-h-[42px] px-3 bg-white border border-[rgba(94,0,11,0.18)] rounded-lg"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-[#5E000B] mb-1">
-                  نص التنويه الكامل
-                </label>
-                <textarea
-                  rows={3}
-                  value={draftConfig.disclaimerText}
-                  onChange={(e) =>
-                    setDraftConfig((p) => ({ ...p, disclaimerText: e.target.value }))
-                  }
-                  className="w-full p-3 bg-white border border-[rgba(94,0,11,0.18)] rounded-lg"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#5E000B] mb-1">
-                  عنوان قسم الحاسبة
-                </label>
-                <input
-                  type="text"
-                  value={draftConfig.sections.calculatorTitle}
-                  onChange={(e) =>
-                    setDraftConfig((p) => ({
-                      ...p,
-                      sections: { ...p.sections, calculatorTitle: e.target.value },
-                    }))
-                  }
-                  className="w-full min-h-[42px] px-3 bg-white border border-[rgba(94,0,11,0.18)] rounded-lg"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#5E000B] mb-1">
-                  عنوان بطاقة النتيجة
-                </label>
-                <input
-                  type="text"
-                  value={draftConfig.sections.resultTitle}
-                  onChange={(e) =>
-                    setDraftConfig((p) => ({
-                      ...p,
-                      sections: { ...p.sections, resultTitle: e.target.value },
-                    }))
-                  }
-                  className="w-full min-h-[42px] px-3 bg-white border border-[rgba(94,0,11,0.18)] rounded-lg"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#5E000B] mb-1">
-                  عنوان قسم الشروط والأهلية
-                </label>
-                <input
-                  type="text"
-                  value={draftConfig.sections.eligibilityTitle}
-                  onChange={(e) =>
-                    setDraftConfig((p) => ({
-                      ...p,
-                      sections: { ...p.sections, eligibilityTitle: e.target.value },
-                    }))
-                  }
-                  className="w-full min-h-[42px] px-3 bg-white border border-[rgba(94,0,11,0.18)] rounded-lg"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-[#5E000B] mb-1">
-                  عنوان قسم الروابط الرسمية
-                </label>
-                <input
-                  type="text"
-                  value={draftConfig.sections.linksTitle}
-                  onChange={(e) =>
-                    setDraftConfig((p) => ({
-                      ...p,
-                      sections: { ...p.sections, linksTitle: e.target.value },
-                    }))
-                  }
-                  className="w-full min-h-[42px] px-3 bg-white border border-[rgba(94,0,11,0.18)] rounded-lg"
-                />
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="block text-xs font-bold text-[#5E000B] mb-1">
-                  بنود الإرشادات العامة (سطر لكل بند)
-                </label>
-                <textarea
-                  rows={4}
-                  value={eligibilityText}
-                  onChange={(e) => setEligibilityText(e.target.value)}
-                  className="w-full p-3 bg-white border border-[rgba(94,0,11,0.18)] rounded-lg"
-                />
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 4: ADMIN AUDIT LOGS */}
-        {activeTab === 'audit_logs' && isSuperOrRoot && (
-          <div className="eng-card-lg p-5 space-y-3">
-            <h2 className="text-base font-bold text-[#5E000B]">
-              سجل تعديلات الإدارة (غير قابل للتعديل أو الحذف)
-            </h2>
-            <div className="overflow-x-auto rounded-xl border border-[rgba(94,0,11,0.14)]">
-              <table className="w-full text-xs text-right border-collapse">
-                <thead>
-                  <tr className="bg-[#5E000B] text-white">
-                    <th className="py-2.5 px-3">المنفّذ</th>
-                    <th className="py-2.5 px-3">الرتبة</th>
-                    <th className="py-2.5 px-3">الإجراء</th>
-                    <th className="py-2.5 px-3">التفاصيل</th>
-                    <th className="py-2.5 px-3">التوقيت</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {auditLogs.map((l, i) => (
-                    <tr key={l.id} className={i % 2 === 0 ? 'bg-white' : 'bg-[#FDF5E6]/60'}>
-                      <td className="py-2 px-3 font-bold">{l.actorEmail}</td>
-                      <td className="py-2 px-3">{l.actorRole}</td>
-                      <td className="py-2 px-3 font-bold text-[#960112]">{l.action}</td>
-                      <td className="py-2 px-3">{l.details}</td>
-                      <td className="py-2 px-3 tabular-nums-strict">
-                        {formatDateArabic(l.createdAtMs)}
-                      </td>
-                    </tr>
-                  ))}
-                  {!auditLogs.length && (
-                    <tr>
-                      <td colSpan={5} className="py-4 text-center text-[#5C3A3E]">
-                        لا توجد تعديلات مسجلة بعد.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 5: ACCESS LOGS (ADMIN + DEVICE ONLY, NO LOCATION) */}
-        {activeTab === 'access_logs' && isSuperOrRoot && (
-          <div className="eng-card-lg p-5 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-bold text-[#5E000B]">
-                  سجل دخول الإداريين والأجهزة المستخدمة
-                </h2>
-                <p className="text-xs text-[#5C3A3E]">
-                  يسجل اسم الإداري ونوع جهازه فقط دون أي بيانات موقع جغرافي
-                </p>
-              </div>
-              {isRoot && (
-                <button
-                  type="button"
-                  disabled={busy || !accessLogs.length}
-                  onClick={async () => {
-                    setBusy(true);
-                    try {
-                      const deletedCount = await purgeAllAccessLogs(actorLabel);
-                      await loadGovernanceData();
-                      notify(
-                        'ok',
-                        `تم حذف ${toArabicDigits(deletedCount)} سجل دخول وتنظيف أي سجلات موقع قديمة.`
-                      );
-                    } catch (e) {
-                      notify('err', e instanceof Error ? e.message : 'تعذر حذف السجلات.');
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                  className="min-h-[38px] px-3.5 py-1.5 bg-[#FFF0F1] border border-[#B40014]/25 text-[#B40014] eng-btn-radius text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                  حذف السجلات القديمة وتنظيفها
-                </button>
-              )}
-            </div>
-
-            <div className="overflow-x-auto rounded-xl border border-[rgba(94,0,11,0.14)]">
-              <table className="w-full text-xs text-right border-collapse">
-                <thead>
-                  <tr className="bg-[#5E000B] text-white">
-                    <th className="py-2.5 px-3">الإداري المسجل</th>
-                    <th className="py-2.5 px-3">البوابة</th>
-                    <th className="py-2.5 px-3">النتيجة</th>
-                    <th className="py-2.5 px-3">نوع الجهاز والنظام</th>
-                    <th className="py-2.5 px-3">التوقيت</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {accessLogs.map((a, i) => (
-                    <tr key={a.id} className={i % 2 === 0 ? 'bg-white' : 'bg-[#FDF5E6]/60'}>
-                      <td className="py-2 px-3 font-bold">
-                        {a.displayName} <span className="text-[#5C3A3E] font-normal">({a.username})</span>
-                      </td>
-                      <td className="py-2 px-3">
-                        {a.portal === 'root_vault' ? 'خزنة المالك' : 'لوحة الإدارة'}
-                      </td>
-                      <td className="py-2 px-3 font-bold text-[#960112]">{a.outcome}</td>
-                      <td className="py-2 px-3">
-                        {a.deviceType} · {a.os} · {a.browser} ({a.screenResolution})
-                      </td>
-                      <td className="py-2 px-3 tabular-nums-strict">
-                        {formatDateArabic(a.createdAtMs)}
-                      </td>
-                    </tr>
-                  ))}
-                  {!accessLogs.length && (
-                    <tr>
-                      <td colSpan={5} className="py-4 text-center text-[#5C3A3E]">
-                        لا توجد سجلات دخول حالياً.
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 6: CONFIG SNAPSHOTS & RESTORE */}
-        {activeTab === 'config_snapshots' && isSuperOrRoot && (
-          <div className="eng-card-lg p-5 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-bold text-[#5E000B]">
-                  النسخ الاحتياطية للإعدادات ونسخ ما قبل التعديل
-                </h2>
-                <p className="text-xs text-[#5C3A3E]">
-                  يتم حفظ نسخة ما قبل التعديل تلقائياً قبل أي تغيير من السوبر أدمن أو المالك، مع استعادة فورية لكل النسخ
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSnapshotFilter('all')}
-                  className={`min-h-[36px] px-3 py-1.5 eng-btn-radius text-xs font-bold cursor-pointer ${
-                    snapshotFilter === 'all'
-                      ? 'bg-[#5E000B] text-white'
-                      : 'bg-[#FDF5E6] text-[#5E000B] border border-[rgba(94,0,11,0.14)]'
-                  }`}
-                >
-                  جميع النسخ ({toArabicDigits(configSnapshots.length)})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSnapshotFilter('pre_edit')}
-                  className={`min-h-[36px] px-3 py-1.5 eng-btn-radius text-xs font-bold cursor-pointer ${
-                    snapshotFilter === 'pre_edit'
-                      ? 'bg-[#960112] text-white'
-                      : 'bg-[#FFF1D6] text-[#5E000B] border border-[#FFA800]'
-                  }`}
-                >
-                  نسخ ما قبل التعديل فقط
-                </button>
-              </div>
-            </div>
-
-            <div className="space-y-2.5">
-              {filteredConfigSnapshots.map((snap) => (
-                <div
-                  key={snap.id}
-                  className={`rounded-xl border p-3.5 flex flex-wrap items-center justify-between gap-3 ${
-                    snap.snapshotType === 'pre_edit'
-                      ? 'bg-[#FFF1D6]/75 border-[#FFA800]'
-                      : 'bg-[#FDF5E6] border-[rgba(94,0,11,0.14)]'
-                  }`}
-                >
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`text-[11px] font-extrabold px-2 py-0.5 rounded ${
-                          snap.snapshotType === 'pre_edit'
-                            ? 'bg-[#5E000B] text-[#FFA800]'
-                            : 'bg-white text-[#5E000B] border border-[rgba(94,0,11,0.18)]'
-                        }`}
+                {/* Loans & Grants Calculator Config Card */}
+                <div className="bg-white p-4 rounded-2xl border border-[#EEDDBF] space-y-3">
+                  <div className="flex items-center justify-between border-b border-gray-100 pb-2">
+                    <span className="text-xs font-black text-[#5E000B]">2️⃣ حاسبة نقاط القروض والمنح</span>
+                    <label className="flex items-center gap-1.5 text-[11px] font-bold text-gray-700 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={config.showLoansCalculator !== false}
+                        onChange={(e) => setConfig({ ...config, showLoansCalculator: e.target.checked })}
+                        className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                      />
+                      <span>ظاهرة</span>
+                    </label>
+                  </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-[11px] font-bold text-[#5E000B]">رابط الحاسبة:</label>
+                      <button
+                        type="button"
+                        onClick={() => setConfig({ ...config, loansCalculatorUrl: 'https://2-lajneh2.vercel.app/' })}
+                        className="text-[10px] font-bold text-[#960112] hover:underline"
                       >
-                        {snap.snapshotType === 'pre_edit' ? 'ما قبل التعديل' : 'نسخة محفوظة'}
-                      </span>
-                      <span className="text-sm font-bold text-[#5E000B]">{snap.label}</span>
+                        استعادة الافتراضي
+                      </button>
                     </div>
-                    <div className="text-xs text-[#5C3A3E] tabular-nums-strict">
-                      بواسطة {snap.createdBy} · {formatDateArabic(snap.createdAtMs)}
-                    </div>
+                    <input
+                      type="url"
+                      dir="ltr"
+                      value={config.loansCalculatorUrl ?? 'https://2-lajneh2.vercel.app/'}
+                      onChange={(e) => setConfig({ ...config, loansCalculatorUrl: e.target.value })}
+                      placeholder="https://2-lajneh2.vercel.app/"
+                      className="w-full px-3 py-2 bg-[#FFFDF8] rounded-xl text-xs font-mono text-left border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                    />
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onPreviewDraft(snap.config)}
-                      className="min-h-[38px] px-3 py-1.5 bg-white border border-[#960112] text-[#960112] eng-btn-radius text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <MonitorPlay className="h-3.5 w-3.5" />
-                      معاينة تجريبية
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() =>
-                        handleSaveConfig(
-                          snap.config,
-                          `استعادة نسخة: ${snap.label}`,
-                          `استعادة إعدادات من النسخة ${snap.id}`,
-                          'restore'
-                        )
-                      }
-                      className="min-h-[38px] px-3.5 py-1.5 bg-[#960112] text-white eng-btn-radius text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                    >
-                      <RotateCcw className="h-3.5 w-3.5" />
-                      استعادة هذه النسخة
-                    </button>
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان البطاقة:</label>
+                    <input
+                      type="text"
+                      value={config.loansCalculatorTitle || ''}
+                      onChange={(e) => setConfig({ ...config, loansCalculatorTitle: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#FFFDF8] rounded-xl text-xs font-bold border border-gray-300"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-[#5E000B] mb-1">وصف البطاقة:</label>
+                    <input
+                      type="text"
+                      value={config.loansCalculatorDesc || ''}
+                      onChange={(e) => setConfig({ ...config, loansCalculatorDesc: e.target.value })}
+                      className="w-full px-3 py-2 bg-[#FFFDF8] rounded-xl text-xs border border-gray-300"
+                    />
                   </div>
                 </div>
-              ))}
-              {!filteredConfigSnapshots.length && (
-                <p className="text-xs text-[#5C3A3E]">لا توجد نسخ محفوظة ضمن هذا التصنيف.</p>
-              )}
+              </div>
             </div>
-          </div>
-        )}
 
-        {/* TAB 7: ACCOUNTS (USERNAME + PASSWORD MANAGEMENT, FULL EDIT BY ROOT OWNER) */}
-        {activeTab === 'accounts' && isSuperOrRoot && (
-          <div className="eng-card-lg p-5 space-y-5">
+            {isMaster ? (
+              <>
+                <div className="bg-[#FFF9EF] p-5 rounded-2xl border border-[#EEDDBF] space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-black text-[#5E000B]">📢 نصوص المقدمة، التنويه، والتذييل</h3>
+                    <span className="text-[10px] bg-[#5E000B] text-[#FFA800] px-2 py-0.5 rounded-md font-bold">خاص بالأدمن المخفي</span>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[#5E000B] mb-1">النص التعريفي أعلى الحاسبات</label>
+                    <textarea
+                      rows={2}
+                      value={config.introText || ''}
+                      onChange={(e) => setConfig({ ...config, introText: e.target.value })}
+                      className="w-full px-4 py-2.5 bg-white rounded-xl text-xs font-medium border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[#5E000B] mb-1">نص شريط التنويه أسفل الهيدر</label>
+                    <input
+                      type="text"
+                      value={config.announcementText || ''}
+                      onChange={(e) => setConfig({ ...config, announcementText: e.target.value })}
+                      className="w-full px-4 py-2.5 bg-white rounded-xl text-xs font-medium border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[#5E000B] mb-1">نص تذييل الصفحة الموحد</label>
+                    <textarea
+                      rows={2}
+                      value={config.footerText || ''}
+                      onChange={(e) => setConfig({ ...config, footerText: e.target.value })}
+                      className="w-full px-4 py-2.5 bg-white rounded-xl text-xs font-medium border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                    />
+                  </div>
+                </div>
+
+                <div className="bg-[#FFF9EF] p-5 rounded-2xl border border-[#EEDDBF] space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-black text-[#5E000B]">📌 عنوان قسم الصفحات والجروبات الرسمية</h3>
+                    <span className="text-[10px] bg-[#5E000B] text-[#FFA800] px-2 py-0.5 rounded-md font-bold">خاص بالأدمن المخفي</span>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[#5E000B] mb-1">نص عنوان القسم في الصفحة الرئيسية</label>
+                    <input
+                      type="text"
+                      value={config.socialSectionTitle || ''}
+                      onChange={(e) => setConfig({ ...config, socialSectionTitle: e.target.value })}
+                      className="w-full px-4 py-2.5 bg-white rounded-xl text-xs border border-gray-300"
+                    />
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-800 flex items-center gap-2">
+                <span>🔒</span>
+                <span>تعديل نصوص المقدمة، شريط التنويه، التذييل، وعنوان قسم التواصل محصور بصلاحيات الأدمن المخفي (المالك الرئيسي).</span>
+              </div>
+            )}
+
+            <button
+              onClick={() => {
+                setConfirmAction({
+                  title: 'تأكيد الحفظ',
+                  message: isMaster
+                    ? 'هل تريد حفظ التعديلات وتطبيقها على الموقع مباشرة؟'
+                    : 'هل تريد حفظ التعديلات على النصوص في المسودة؟',
+                  onConfirm: () => {
+                    const draftOnly = !isMaster;
+                    db.saveConfig(config, username, draftOnly);
+                    syncAfterSave(draftOnly);
+                    showToast(draftOnly ? 'تم حفظ التعديلات في المسودة!' : 'تم حفظ التعديلات وتطبيقها على الموقع مباشرة!');
+                  }
+                });
+              }}
+              className="px-6 py-3 bg-[#960112] hover:bg-[#74000E] text-white font-bold rounded-xl shadow transition"
+            >
+              حفظ التعديلات
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 6: SNAPSHOTS & RESTORE */}
+      {activeTab === 'backups' && isSuper && (
+        <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-base font-bold text-[#5E000B]">
-                إدارة حسابات الأدمن والسوبر أدمن (اسم المستخدم وكلمة المرور)
-              </h2>
-              <p className="text-xs text-[#5C3A3E] mt-0.5">
-                {isRoot
-                  ? 'يمتلك المالك صلاحية إنشاء وتعديل أسماء المستخدمين وكلمات المرور والرتب لجميع حسابات الأدمن والسوبر أدمن.'
-                  : 'يمكنك إنشاء وإدارة حسابات الأدمن العاديين.'}
+              <h2 className="text-xl font-black text-[#5E000B]">سجل النسخ السابقة والنسخ المعتمدة</h2>
+              <p className="text-xs text-gray-600">
+                تُحفظ النسخ العادية لمدة 24 ساعة وتُحذف تلقائياً، بينما النسخ ذات "الاعتماد الدائم" تبقى محفوظة للأبد ولا تُحذف.
               </p>
             </div>
 
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                setBusy(true);
-                try {
-                  await createStaffAdminAccount({
-                    username: newAdminUsername,
-                    displayName: newAdminName,
-                    role: isRoot ? newAdminRole : 'admin',
-                    password: newAdminPass,
-                    actorLabel,
-                    actorRole: isRoot ? 'root_admin' : 'super_admin',
-                  });
-                  setNewAdminUsername('');
-                  setNewAdminName('');
-                  setNewAdminPass('');
-                  await loadGovernanceData();
-                  notify('ok', 'تم إنشاء الحساب الإداري وتفعيل دخوله باسم المستخدم وكلمة المرور بنجاح.');
-                } catch (err) {
-                  notify('err', err instanceof Error ? err.message : 'تعذر إنشاء الحساب.');
-                } finally {
-                  setBusy(false);
-                }
+            <button
+              onClick={() => {
+                setConfirmAction({
+                  title: 'أخذ نسخة احتياطية',
+                  message: 'هل تريد أخذ نسخة احتياطية جديدة للوضع الحالي؟',
+                  onConfirm: () => {
+                    db.createSnapshot(`نسخة يدوية بواسطة ${username}`, false);
+                    setSnapshots(db.getSnapshots());
+                    showToast('تم أخذ نسخة احتياطية جديدة بنجاح!');
+                  }
+                });
               }}
-              className="eng-card-md p-4 grid grid-cols-1 sm:grid-cols-5 gap-3 items-end"
+              className="px-4 py-2 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold flex items-center gap-2 shrink-0"
             >
-              <div>
-                <label className="block text-[11px] font-bold mb-1">اسم المستخدم (إنجليزي)</label>
-                <input
-                  type="text"
-                  required
-                  dir="ltr"
-                  value={newAdminUsername}
-                  onChange={(e) => setNewAdminUsername(e.target.value)}
-                  placeholder="ahmad_eng"
-                  className="w-full min-h-[40px] px-3 bg-white border border-[rgba(94,0,11,0.18)] rounded-lg text-xs text-left"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold mb-1">الاسم الظاهر</label>
-                <input
-                  type="text"
-                  required
-                  value={newAdminName}
-                  onChange={(e) => setNewAdminName(e.target.value)}
-                  placeholder="أحمد محمد"
-                  className="w-full min-h-[40px] px-3 bg-white border border-[rgba(94,0,11,0.18)] rounded-lg text-xs"
-                />
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold mb-1">الرتبة</label>
-                <select
-                  value={isRoot ? newAdminRole : 'admin'}
-                  disabled={!isRoot}
-                  onChange={(e) => setNewAdminRole(e.target.value as 'admin' | 'super_admin')}
-                  className="w-full min-h-[40px] px-2.5 bg-white border border-[rgba(94,0,11,0.18)] rounded-lg text-xs font-bold disabled:opacity-60"
+              <Save className="w-4 h-4 text-[#FFA800]" />
+              <span>أخذ نسخة احتياطية الآن</span>
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            {snapshots.length === 0 ? (
+              <p className="text-xs text-gray-500 py-6 text-center">لا توجد نسخ سابقة حتى الآن. يتم إنشاء نسخة تلقائياً مع كل تعديل.</p>
+            ) : (
+              snapshots.map((snap) => (
+                <div
+                  key={snap.id}
+                  className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
+                    snap.isPermanent ? 'bg-emerald-50 border-emerald-300' : 'bg-[#FFF9EF] border-gray-200'
+                  }`}
                 >
-                  <option value="admin">أدمن عادي</option>
-                  {isRoot && <option value="super_admin">سوبر أدمن</option>}
-                </select>
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold mb-1">كلمة المرور (6+ خانات)</label>
-                <PasswordInput
-                  required
-                  value={newAdminPass}
-                  onChange={setNewAdminPass}
-                  placeholder="6+ خانات"
-                  className="min-h-[40px] text-xs"
-                />
-              </div>
-              <button
-                type="submit"
-                disabled={busy}
-                className="min-h-[40px] px-4 bg-[#960112] text-white eng-btn-radius text-xs font-bold cursor-pointer"
-              >
-                إضافة حساب جديد
-              </button>
-            </form>
-
-            <div className="space-y-3">
-              {adminsList.map((adm) => {
-                const canManageThis = isRoot || adm.role === 'admin';
-                const isEditingThis = editingUid === adm.uid;
-
-                return (
-                  <div
-                    key={adm.uid}
-                    className="rounded-xl border border-[rgba(94,0,11,0.16)] bg-white p-4 space-y-3 text-xs"
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <div className="font-bold text-sm text-[#5E000B]">
-                          {adm.displayName} · <span dir="ltr" className="text-[#960112]">{adm.username}</span>
-                        </div>
-                        <div className="text-[#5C3A3E] mt-0.5">
-                          الرتبة: <strong>{adm.role === 'super_admin' ? 'سوبر أدمن' : 'أدمن'}</strong> · الحالة:{' '}
-                          <strong>{adm.status === 'active' ? 'نشط' : 'مجمد'}</strong> · نسخة الجلسة:{' '}
-                          {toArabicDigits(adm.sessionVersion)}
-                        </div>
-                      </div>
-
-                      {canManageThis && (
-                        <div className="flex flex-wrap gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              isEditingThis ? setEditingUid(null) : handleStartEditAdmin(adm)
-                            }
-                            className="px-3 py-1.5 bg-[#5E000B] text-white rounded-lg font-bold inline-flex items-center gap-1 cursor-pointer"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                            {isEditingThis ? 'إغلاق التعديل' : 'تعديل اليوزر وكلمة المرور'}
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              const nextStatus = adm.status === 'frozen' ? 'active' : 'frozen';
-                              await updateStaffAdminAccount(
-                                adm,
-                                { status: nextStatus },
-                                actorLabel,
-                                isRoot ? 'root_admin' : 'super_admin',
-                                nextStatus === 'frozen' ? 'تجميد حساب' : 'تفعيل حساب'
-                              );
-                              await loadGovernanceData();
-                            }}
-                            className="px-2.5 py-1.5 bg-[#FFF1D6] text-[#5E000B] rounded-lg font-bold cursor-pointer"
-                          >
-                            {adm.status === 'frozen' ? 'إعادة تفعيل' : 'تجميد'}
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={async () => {
-                              await deleteStaffAdminAccount(
-                                adm,
-                                actorLabel,
-                                isRoot ? 'root_admin' : 'super_admin'
-                              );
-                              await loadGovernanceData();
-                            }}
-                            className="px-2.5 py-1.5 bg-[#FFF0F1] text-[#B40014] rounded-lg font-bold cursor-pointer"
-                          >
-                            حذف
-                          </button>
-                        </div>
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-sm text-[#5E000B]">{snap.label}</span>
+                      {snap.isPermanent ? (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-700 text-white font-bold">
+                          معتمدة دائماً - لا تُحذف
+                        </span>
+                      ) : (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">
+                          مؤقتة (تُحذف خلال 24 ساعة)
+                        </span>
                       )}
                     </div>
+                    <div className="text-xs text-gray-500 font-mono mt-1">{snap.timestamp}</div>
+                  </div>
 
-                    {isEditingThis && canManageThis && (
-                      <div className="eng-reveal pt-3 border-t border-[rgba(94,0,11,0.12)] grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end bg-[#FDF5E6]/60 p-3 rounded-xl">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      onClick={() => {
+                        setConfirmAction({
+                          title: snap.isPermanent ? 'إلغاء الاعتماد الدائم' : 'اعتماد دائم للنسخة',
+                          message: snap.isPermanent
+                            ? `هل تريد إلغاء الاعتماد الدائم عن "${snap.label}"؟`
+                            : `هل تريد اعتماد "${snap.label}" بشكل دائم بحيث لا تُحذف تلقائياً؟`,
+                          onConfirm: () => {
+                            db.togglePermanentSnapshot(snap.id);
+                            setSnapshots(db.getSnapshots());
+                            showToast(snap.isPermanent ? 'تم إلغاء الاعتماد الدائم' : 'تم اعتماد النسخة بشكل دائم');
+                          }
+                        });
+                      }}
+                      className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1 border transition ${
+                        snap.isPermanent
+                          ? 'bg-white border-emerald-400 text-emerald-800 hover:bg-emerald-100'
+                          : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100'
+                      }`}
+                    >
+                      <Star className={`w-3.5 h-3.5 ${snap.isPermanent ? 'fill-emerald-600 text-emerald-600' : 'text-[#FFA800]'}`} />
+                      <span>{snap.isPermanent ? 'معتمدة' : 'اعتماد دائم'}</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setConfirmAction({
+                          title: 'تأكيد الاستعادة والتراجع',
+                          message: `هل أنت متأكد من استعادة النسخة المؤرخة في (${snap.timestamp})؟ سيتم استبدال البيانات الحالية فوراً.`,
+                          onConfirm: () => {
+                            const success = db.restoreSnapshot(snap.id, username);
+                            if (success) {
+                              reloadWorkingFromLive();
+                              onDataUpdated?.();
+                              showToast('تمت استعادة النسخة السابقة بنجاح!');
+                            } else {
+                              showToast('حدث خطأ أثناء الاستعادة');
+                            }
+                          }
+                        });
+                      }}
+                      className="px-4 py-2 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] rounded-xl text-xs font-black shadow flex items-center gap-1.5"
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                      <span>استعادة</span>
+                    </button>
+
+                    {isMaster && (
+                      <button
+                        onClick={() => {
+                          setConfirmAction({
+                            title: 'حذف النسخة الاحتياطية',
+                            message: `هل أنت متأكد من حذف النسخة "${snap.label}" نهائياً؟`,
+                            onConfirm: () => {
+                              db.deleteSnapshot(snap.id);
+                              setSnapshots(db.getSnapshots());
+                              showToast('تم حذف النسخة');
+                            }
+                          });
+                        }}
+                        className="p-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl"
+                        title="حذف النسخة"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 7: USERS & PASSWORDS */}
+      {activeTab === 'users' && isSuper && (
+        <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
+          <div>
+            <h2 className="text-xl font-black text-[#5E000B]">
+              {isMaster ? 'إدارة حسابات الأدمنز وأسماء المستخدمين وكلمات السر' : 'قائمة المشرفين والمسؤولين (عرض فقط)'}
+            </h2>
+            <p className="text-xs text-gray-600 mt-1">
+              {isMaster
+                ? 'يمكنك تعديل اسم المستخدم وكلمة المرور والصلاحية لأي حساب أدمن، أو إضافة أو حذف حسابات جديدة.'
+                : 'تظهر هنا حسابات السوبر أدمن والأدمن العادي للعرض فقط دون صلاحية التعديل أو الاطلاع على كلمات المرور.'}
+            </p>
+          </div>
+
+          {!isMaster ? (
+            /* Super Admin read-only view: only admin & super_admin, NEVER master_owner */
+            <div className="space-y-3">
+              {users
+                .filter(u => u.role !== 'master_owner')
+                .map((usr) => (
+                  <div key={usr.id || usr.username} className="p-4 bg-[#FFF9EF] rounded-2xl border border-gray-200 flex items-center justify-between gap-4">
+                    <div>
+                      <div className="font-bold text-sm text-[#5E000B]">{usr.fullName}</div>
+                      <div className="text-xs text-gray-600 mt-0.5">اسم المستخدم: <span className="font-mono font-bold">{usr.username}</span></div>
+                    </div>
+                    <span className="bg-[#960112] text-[#FFA800] text-[11px] font-black px-3 py-1 rounded-full">
+                      {roleLabel(usr.role)}
+                    </span>
+                  </div>
+                ))}
+            </div>
+          ) : (
+            /* Master Admin full CRUD over ALL admins including username, password, promote/demote, and account backups */
+            <>
+              {hasUnsavedUserEdits && (
+                <div className="p-4 bg-amber-50 border-2 border-[#FFA800] rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                  <div className="text-xs font-black text-[#5E000B]">
+                    يوجد تعديلات غير محفوظة على حسابات الأدمنز — اضغط حفظ لاعتمادها في الموقع والسحابة.
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUsers(db.getUsers());
+                        setHasUnsavedUserEdits(false);
+                        showToast('تم تجاهل التعديلات غير المحفوظة');
+                      }}
+                      className="px-3 py-2 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 rounded-xl text-xs font-bold"
+                    >
+                      تراجع
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const seen = new Set<string>();
+                        for (const u of users) {
+                          const t = u.username.trim();
+                          if (!t || !u.passwordHash) {
+                            showToast('تأكد من أن جميع الحسابات تحتوي على اسم مستخدم وكلمة مرور');
+                            return;
+                          }
+                          const low = t.toLowerCase();
+                          if (seen.has(low)) {
+                            showToast(`اسم المستخدم "${t}" مكرر في أكثر من حساب`);
+                            return;
+                          }
+                          seen.add(low);
+                        }
+                        setConfirmAction({
+                          title: 'حفظ جميع تعديلات الحسابات',
+                          message: 'هل تريد حفظ جميع تعديلات الأسماء وكلمات المرور لجميع الأدمنز الآن؟',
+                          onConfirm: () => {
+                            const cleaned = users.map(u => ({
+                              ...u,
+                              username: u.username.trim(),
+                              plainPassword: u.passwordHash,
+                            }));
+                            setUsers(cleaned);
+                            setHasUnsavedUserEdits(false);
+                            db.saveUsers(cleaned, 'نسخة تلقائية قبل حفظ جميع تعديلات الحسابات');
+                            setUserBackups(db.getUserBackups());
+                            db.logAction(username, 'تعديل حسابات المسؤولين', 'تم حفظ جميع تعديلات الحسابات وكلمات المرور');
+                            showToast('تم حفظ جميع الحسابات ومزامنتها بنجاح');
+                          }
+                        });
+                      }}
+                      className="px-4 py-2 bg-[#5E000B] hover:bg-[#74000E] text-[#FFA800] rounded-xl text-xs font-black flex items-center gap-1.5 shadow"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>حفظ جميع التعديلات</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-4">
+                {users.map((usr, index) => {
+                  const key = usr.id || `user-${index}`;
+                  const isVis = showPasswordMap[key] || false;
+                  const masterCount = users.filter(u => u.role === 'master_owner').length;
+                  const isCurrentSelf = usr.username.trim().toLowerCase() === username.trim().toLowerCase();
+                  const canDelete = !(usr.role === 'master_owner' && masterCount <= 1) && !isCurrentSelf;
+
+                  const nextPromoteRole: UserAccount['role'] | null =
+                    usr.role === 'admin' ? 'super_admin' : usr.role === 'super_admin' ? 'master_owner' : null;
+                  const nextDemoteRole: UserAccount['role'] | null =
+                    usr.role === 'super_admin'
+                      ? 'admin'
+                      : usr.role === 'master_owner' && masterCount > 1 && !isCurrentSelf
+                      ? 'super_admin'
+                      : null;
+
+                  const generateStrongPass = () => {
+                    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#$';
+                    let gen = '';
+                    for (let k = 0; k < 10; k++) {
+                      gen += chars[Math.floor(Math.random() * chars.length)];
+                    }
+                    setUsers(users.map((u, i) => (i === index ? { ...u, passwordHash: gen, plainPassword: gen } : u)));
+                    setHasUnsavedUserEdits(true);
+                    setShowPasswordMap({ ...showPasswordMap, [key]: true });
+                  };
+
+                  return (
+                    <div key={key} className="p-4 bg-[#FFF9EF] rounded-2xl border border-[#EEDDBF] space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-block bg-[#5E000B] text-[#FFA800] text-[11px] font-black px-3 py-1 rounded-full">
+                            {roleLabel(usr.role)}
+                          </span>
+                          {isCurrentSelf && (
+                            <span className="inline-block bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-black px-2.5 py-0.5 rounded-full">
+                              حسابك الحالي
+                            </span>
+                          )}
+                        </div>
+                        {usr.lastLogin && (
+                          <span className="text-[11px] text-gray-500 font-mono">آخر دخول: {usr.lastLogin}</span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
                         <div>
-                          <label className="block text-[11px] font-bold mb-1">اسم المستخدم (اليوزر)</label>
+                          <label className="block text-[11px] font-bold text-gray-700 mb-1">الاسم الظاهر:</label>
+                          <input
+                            type="text"
+                            value={usr.fullName}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setUsers(users.map((u, i) => i === index ? { ...u, fullName: val } : u));
+                              setHasUnsavedUserEdits(true);
+                            }}
+                            className="w-full px-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-gray-700 mb-1">اسم المستخدم (اليوزر):</label>
                           <input
                             type="text"
                             dir="ltr"
-                            value={editUsername}
-                            onChange={(e) => setEditUsername(e.target.value)}
-                            className="w-full min-h-[38px] px-2.5 bg-white border border-[rgba(94,0,11,0.2)] rounded-lg text-xs text-left"
+                            value={usr.username}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setUsers(users.map((u, i) => i === index ? { ...u, username: val } : u));
+                              setHasUnsavedUserEdits(true);
+                            }}
+                            className="w-full px-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300 font-mono text-left"
                           />
                         </div>
+
                         <div>
-                          <label className="block text-[11px] font-bold mb-1">الاسم الظاهر</label>
-                          <input
-                            type="text"
-                            value={editDisplayName}
-                            onChange={(e) => setEditDisplayName(e.target.value)}
-                            className="w-full min-h-[38px] px-2.5 bg-white border border-[rgba(94,0,11,0.2)] rounded-lg text-xs"
-                          />
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="text-[11px] font-bold text-gray-700">كلمة المرور:</label>
+                            <button
+                              type="button"
+                              onClick={generateStrongPass}
+                              className="text-[10px] font-bold text-[#960112] hover:underline flex items-center gap-0.5"
+                            >
+                              <KeyRound className="w-3 h-3" />
+                              <span>توليد عشوائية</span>
+                            </button>
+                          </div>
+                          <div className="relative">
+                            <input
+                              type={isVis ? 'text' : 'password'}
+                              dir="ltr"
+                              value={usr.passwordHash}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setUsers(users.map((u, i) => i === index ? { ...u, passwordHash: val, plainPassword: val } : u));
+                                setHasUnsavedUserEdits(true);
+                              }}
+                              className="w-full pl-9 pr-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300 font-mono text-left"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPasswordMap({ ...showPasswordMap, [key]: !isVis })}
+                              className="absolute inset-y-0 left-0 pl-2.5 flex items-center text-gray-500 hover:text-[#5E000B]"
+                            >
+                              {isVis ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                            </button>
+                          </div>
                         </div>
-                        <div>
-                          <label className="block text-[11px] font-bold mb-1">الرتبة</label>
-                          <select
-                            value={isRoot ? editRole : adm.role}
-                            disabled={!isRoot}
-                            onChange={(e) => setEditRole(e.target.value as 'admin' | 'super_admin')}
-                            className="w-full min-h-[38px] px-2.5 bg-white border border-[rgba(94,0,11,0.2)] rounded-lg text-xs font-bold disabled:opacity-60"
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => {
+                              const trimmed = usr.username.trim();
+                              if (!trimmed || !usr.passwordHash) {
+                                showToast('اسم المستخدم وكلمة المرور مطلوبان');
+                                return;
+                              }
+                              const duplicate = users.some((other, oi) => oi !== index && other.username.trim().toLowerCase() === trimmed.toLowerCase());
+                              if (duplicate) {
+                                showToast('اسم المستخدم مستخدم بالفعل لحساب آخر');
+                                return;
+                              }
+                              setConfirmAction({
+                                title: 'تأكيد تعديل بيانات الحساب',
+                                message: `هل أنت متأكد من حفظ التعديلات على حساب "${trimmed}" (اليوزر وكلمة السر)؟ سيتم أخذ نسخة احتياطية تلقائية قبل الحفظ.`,
+                                onConfirm: () => {
+                                  const cleaned = users.map((u, i) =>
+                                    i === index
+                                      ? { ...u, username: trimmed, plainPassword: u.passwordHash }
+                                      : { ...u, username: u.username.trim(), plainPassword: u.passwordHash }
+                                  );
+                                  setUsers(cleaned);
+                                  setHasUnsavedUserEdits(false);
+                                  db.saveUsers(cleaned, `نسخة تلقائية قبل تعديل حساب ${trimmed}`);
+                                  setUserBackups(db.getUserBackups());
+                                  db.logAction(username, 'تعديل حساب مسؤول', `تم تعديل بيانات حساب ${trimmed}`);
+                                  showToast('تم حفظ بيانات الحساب مع أخذ نسخة احتياطية');
+                                }
+                              });
+                            }}
+                            className="flex-1 px-4 py-2 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1"
                           >
-                            <option value="admin">أدمن عادي</option>
-                            {isRoot && <option value="super_admin">سوبر أدمن</option>}
-                          </select>
+                            <Save className="w-3.5 h-3.5" />
+                            <span>حفظ التعديل</span>
+                          </button>
+
+                          {canDelete && (
+                            <button
+                              onClick={() => {
+                                setConfirmAction({
+                                  title: 'حذف حساب مسؤول',
+                                  message: `هل أنت متأكد من حذف حساب "${usr.username}"؟ سيتم أخذ نسخة احتياطية قبل الحذف.`,
+                                  onConfirm: () => {
+                                    const updated = users.filter((_, i) => i !== index);
+                                    setUsers(updated);
+                                    setHasUnsavedUserEdits(false);
+                                    db.saveUsers(updated, `نسخة تلقائية قبل حذف حساب ${usr.username}`);
+                                    setUserBackups(db.getUserBackups());
+                                    db.logAction(username, 'حذف حساب مسؤول', `تم حذف حساب ${usr.username}`);
+                                    showToast('تم حذف الحساب مع حفظ نسخة احتياطية');
+                                  }
+                                });
+                              }}
+                              className="p-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl"
+                              title="حذف الحساب"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
                         </div>
-                        <div>
-                          <label className="block text-[11px] font-bold mb-1">
-                            كلمة مرور جديدة (اختياري)
-                          </label>
-                          <PasswordInput
-                            value={editPassword}
-                            onChange={setEditPassword}
-                            placeholder="اتركه فارغاً للإبقاء"
-                            className="min-h-[38px] text-xs"
-                          />
-                        </div>
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => handleSaveEditAdmin(adm)}
-                          className="min-h-[38px] px-3.5 bg-[#174E2B] text-white rounded-lg font-bold cursor-pointer inline-flex items-center justify-center gap-1.5"
-                        >
-                          <Save className="h-3.5 w-3.5" />
-                          حفظ التعديل
-                        </button>
                       </div>
-                    )}
-                  </div>
-                );
-              })}
 
-              {!adminsList.length && (
-                <p className="text-xs text-[#5C3A3E]">
-                  لا توجد حسابات إدارية مسجلة حالياً؛ يمكنك إنشاء أول حساب أدمن أو سوبر أدمن من النموذج أعلاه.
-                </p>
-              )}
-            </div>
-          </div>
-        )}
+                      {/* Promote / Demote Controls Row */}
+                      <div className="pt-2 border-t border-[#EEDDBF] flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-gray-600">تعديل الرتبة والصلاحيات:</span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {nextPromoteRole && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const targetLabel = roleLabel(nextPromoteRole);
+                                setConfirmAction({
+                                  title: 'ترقية صلاحية الحساب',
+                                  message: `هل أنت متأكد من ترقية "${usr.username}" من (${roleLabel(usr.role)}) إلى (${targetLabel})؟`,
+                                  onConfirm: () => {
+                                    const updated = users.map((u, i) =>
+                                      i === index ? { ...u, role: nextPromoteRole } : u
+                                    );
+                                    setUsers(updated);
+                                    setHasUnsavedUserEdits(false);
+                                    db.saveUsers(updated, `نسخة تلقائية قبل ترقية ${usr.username} إلى ${targetLabel}`);
+                                    setUserBackups(db.getUserBackups());
+                                    db.logAction(username, 'ترقية حساب مسؤول', `تمت ترقية ${usr.username} إلى ${targetLabel}`);
+                                    showToast(`تمت ترقية ${usr.username} إلى ${targetLabel}`);
+                                  }
+                                });
+                              }}
+                              className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-[11px] font-bold flex items-center gap-1.5 shadow-xs"
+                            >
+                              <ArrowUpCircle className="w-3.5 h-3.5 text-[#FFA800]" />
+                              <span>ترقية إلى {nextPromoteRole === 'super_admin' ? 'سوبر أدمن' : 'أدمن رئيسي'}</span>
+                            </button>
+                          )}
 
-        {/* TAB 8: BACKUP & SELF PASSWORD */}
-        {activeTab === 'backup_self' && isSuperOrRoot && (
-          <div className="eng-card-lg p-5 space-y-5">
-            <h2 className="text-base font-bold text-[#5E000B]">تغيير كلمة المرور والنسخ الاحتياطي</h2>
+                          {nextDemoteRole && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const targetLabel = roleLabel(nextDemoteRole);
+                                setConfirmAction({
+                                  title: 'خفض صلاحية الحساب',
+                                  message: `هل أنت متأكد من خفض رتبة "${usr.username}" من (${roleLabel(usr.role)}) إلى (${targetLabel})؟`,
+                                  onConfirm: () => {
+                                    const updated = users.map((u, i) =>
+                                      i === index ? { ...u, role: nextDemoteRole } : u
+                                    );
+                                    setUsers(updated);
+                                    setHasUnsavedUserEdits(false);
+                                    db.saveUsers(updated, `نسخة تلقائية قبل خفض ${usr.username} إلى ${targetLabel}`);
+                                    setUserBackups(db.getUserBackups());
+                                    db.logAction(username, 'خفض حساب مسؤول', `تم خفض رتبة ${usr.username} إلى ${targetLabel}`);
+                                    showToast(`تم خفض ${usr.username} إلى ${targetLabel}`);
+                                  }
+                                });
+                              }}
+                              className="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-[#5E000B] border border-amber-300 rounded-xl text-[11px] font-bold flex items-center gap-1.5"
+                            >
+                              <ArrowDownCircle className="w-3.5 h-3.5 text-[#960112]" />
+                              <span>خفض إلى {nextDemoteRole === 'admin' ? 'أدمن تحليلات' : 'سوبر أدمن'}</span>
+                            </button>
+                          )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  if (!myCurrentPassword) {
-                    notify('err', 'يرجى إدخال كلمة المرور الحالية.');
-                    return;
-                  }
-                  if (myNewPassword.trim().length < 6) {
-                    notify('err', 'كلمة المرور الجديدة يجب أن تكون 6 خانات على الأقل.');
-                    return;
-                  }
-                  setBusy(true);
-                  try {
-                    await changeCurrentUserPassword(myCurrentPassword, myNewPassword.trim());
-                    if (isRoot) {
-                      await logRootPasswordChange(actorLabel);
-                    } else {
-                      await writeAuditLog('admin_audit_logs', {
-                        actorEmail: actorLabel,
-                        actorRole: 'super_admin',
-                        action: 'تغيير كلمة المرور الشخصية',
-                        target: actorLabel,
-                        details: 'تم تحديث كلمة المرور الشخصية بنجاح.',
-                      });
-                    }
-                    setMyCurrentPassword('');
-                    setMyNewPassword('');
-                    notify('ok', 'تم تحديث كلمة المرور بنجاح.');
-                  } catch (err) {
-                    notify(
-                      'err',
-                      err instanceof Error ? err.message : 'تعذر التحديث، تحقق من كلمة المرور الحالية.'
-                    );
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-                className="eng-card-md p-4 space-y-3"
-              >
-                <h3 className="text-sm font-bold text-[#5E000B]">تغيير كلمة مرورك الحالية</h3>
-                <PasswordInput
-                  required
-                  value={myCurrentPassword}
-                  onChange={setMyCurrentPassword}
-                  placeholder="كلمة المرور الحالية"
-                  className="min-h-[42px]"
-                />
-                <PasswordInput
-                  required
-                  value={myNewPassword}
-                  onChange={setMyNewPassword}
-                  placeholder="كلمة مرور جديدة (6+ خانات)"
-                  className="min-h-[42px]"
-                />
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="min-h-[40px] px-4 bg-[#960112] text-white eng-btn-radius text-xs font-bold cursor-pointer"
-                >
-                  حفظ كلمة المرور
-                </button>
-              </form>
-
-              <div className="eng-card-md p-4 space-y-3">
-                <h3 className="text-sm font-bold text-[#5E000B]">تصدير واستعادة الإعدادات</h3>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={downloadDataJs}
-                    className="min-h-[40px] px-3.5 bg-white border border-[rgba(94,0,11,0.2)] text-[#5E000B] eng-btn-radius text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Download className="h-4 w-4" />
-                    تصدير كملف data.js
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() =>
-                      handleSaveConfig(
-                        DEFAULT_CALCULATOR_CONFIG,
-                        'استعادة الإعدادات الافتراضية',
-                        'إرجاع كافة النصوص والروابط للإعدادات الافتراضية',
-                        'restore'
-                      )
-                    }
-                    className="min-h-[40px] px-3.5 bg-[#FFF0F1] border border-[#B40014]/25 text-[#B40014] eng-btn-radius text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <RotateCcw className="h-4 w-4" />
-                    استعادة الإعدادات الافتراضية
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 9 (ROOT ONLY): EMERGENCY CONTROLS */}
-        {activeTab === 'root_emergency' && isRoot && (
-          <div className="eng-card-lg p-5 space-y-5">
-            <h2 className="text-base font-bold text-[#5E000B]">التحكم الطارئ والحماية القصوى</h2>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="eng-card-md p-4 space-y-3">
-                <h3 className="text-sm font-bold text-[#5E000B]">تجميد الإداريين وإيقاف الجلسات</h3>
-                <p className="text-xs text-[#5C3A3E]">
-                  الحالة الحالية:{' '}
-                  <strong>{emergency.adminsFrozen ? 'جميع الإداريين مجمدون' : 'الوضع طبيعي'}</strong>
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={async () => {
-                      const next = !emergency.adminsFrozen;
-                      await saveEmergencyState(
-                        { adminsFrozen: next },
-                        actorLabel,
-                        next ? 'تجميد كافة حسابات الأدمن والسوبر أدمن' : 'فك تجميد حسابات الإدارة'
-                      );
-                      await loadGovernanceData();
-                      notify('ok', next ? 'تم تجميد كافة الحسابات فوراً.' : 'تم إلغاء التجميد.');
-                    }}
-                    className="min-h-[40px] px-3.5 bg-[#960112] text-white eng-btn-radius text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    {emergency.adminsFrozen ? (
-                      <Unlock className="h-4 w-4" />
-                    ) : (
-                      <Lock className="h-4 w-4" />
-                    )}
-                    {emergency.adminsFrozen ? 'إلغاء تجميد الإدارة' : 'تجميد جميع الأدمن فوراً'}
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={async () => {
-                      const cutoff = Date.now();
-                      await saveEmergencyState(
-                        { globalSessionCutoff: cutoff },
-                        actorLabel,
-                        'إيقاف جميع الجلسات النشطة وإجبار إعادة الدخول'
-                      );
-                      await loadGovernanceData();
-                      notify('ok', 'تم إيقاف كافة جلسات الإداريين النشطة فوراً.');
-                    }}
-                    className="min-h-[40px] px-3.5 bg-[#FFF0F1] border border-[#B40014]/30 text-[#B40014] eng-btn-radius text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <PowerOff className="h-4 w-4" />
-                    إيقاف جميع الجلسات النشطة
-                  </button>
-                </div>
-              </div>
-
-              <div className="eng-card-md p-4 space-y-3">
-                <h3 className="text-sm font-bold text-[#5E000B]">وضع الصيانة العام للزوار</h3>
-                <textarea
-                  rows={2}
-                  value={emergency.maintenanceMessage}
-                  onChange={(e) =>
-                    setEmergency((p) => ({ ...p, maintenanceMessage: e.target.value }))
-                  }
-                  placeholder="رسالة التحديث الطارئ للزوار..."
-                  className="w-full p-2.5 bg-white border border-[rgba(94,0,11,0.18)] rounded-lg text-xs"
-                />
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={async () => {
-                    const next = !emergency.maintenanceMode;
-                    await saveEmergencyState(
-                      {
-                        maintenanceMode: next,
-                        maintenanceMessage: emergency.maintenanceMessage,
-                      },
-                      actorLabel,
-                      next ? 'تفعيل وضع الصيانة العام' : 'إيقاف وضع الصيانة العام'
-                    );
-                    await loadGovernanceData();
-                    notify('ok', next ? 'تم تفعيل وضع الصيانة.' : 'عاد الموقع للعمل للزوار.');
-                  }}
-                  className="min-h-[40px] px-3.5 bg-[#5E000B] text-white eng-btn-radius text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Wrench className="h-4 w-4" />
-                  {emergency.maintenanceMode ? 'إيقاف وضع الصيانة' : 'تفعيل وضع الصيانة الآن'}
-                </button>
-              </div>
-
-              <div className="eng-card-md p-4 space-y-3 md:col-span-2">
-                <h3 className="text-sm font-bold text-[#5E000B]">
-                  نسخة شاملة للنظام وإدارة أمان المالك
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5 items-center">
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await backupAnalyticsSnapshot(
-                        events,
-                        actorLabel,
-                        'نسخة شاملة يدوية من خزنة المالك',
-                        'نسخة نظام يدوية'
-                      );
-                      downloadJson(`full-system-backup-${Date.now()}.json`, {
-                        config: buildCurrentDraft(),
-                        emergency,
-                        admins: adminsList,
-                        events,
-                        auditLogs,
-                        accessLogs,
-                        rootAuditLogs,
-                      });
-                      await loadGovernanceData();
-                      notify('ok', 'تم حفظ نسخة احتياطية وتنزيل النسخة الشاملة JSON.');
-                    }}
-                    className="min-h-[40px] px-3.5 bg-[#FFF1D6] border border-[#FFA800] text-[#5E000B] eng-btn-radius text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Download className="h-4 w-4" />
-                    نسخة شاملة JSON الآن
-                  </button>
-
-                  <PasswordInput
-                    value={rootCurrentPassword}
-                    onChange={setRootCurrentPassword}
-                    placeholder="كلمة المرور الحالية"
-                    className="min-h-[40px] text-xs"
-                  />
-
-                  <PasswordInput
-                    value={rootNewPassword}
-                    onChange={setRootNewPassword}
-                    placeholder="كلمة مرور جديدة للمالك (6+ خانات)"
-                    className="min-h-[40px] text-xs"
-                  />
-
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={async () => {
-                        if (!rootCurrentPassword) {
-                          notify('err', 'يرجى إدخال كلمة المرور الحالية أولاً.');
-                          return;
-                        }
-                        if (rootNewPassword.trim().length < 6) {
-                          notify('err', 'كلمة المرور الجديدة يجب أن تكون 6 خانات على الأقل.');
-                          return;
-                        }
-                        setBusy(true);
-                        try {
-                          await changeCurrentUserPassword(rootCurrentPassword, rootNewPassword.trim());
-                          await logRootPasswordChange(actorLabel);
-                          setRootCurrentPassword('');
-                          setRootNewPassword('');
-                          await loadGovernanceData();
-                          notify('ok', 'تم تحديث كلمة مرور المالك بنجاح.');
-                        } catch (err) {
-                          notify(
-                            'err',
-                            err instanceof Error
-                              ? err.message
-                              : 'تعذر التحديث؛ تأكد من صحة كلمة المرور الحالية.'
-                          );
-                        } finally {
-                          setBusy(false);
-                        }
-                      }}
-                      className="flex-1 min-h-[40px] px-3 bg-[#960112] text-white eng-btn-radius text-xs font-bold cursor-pointer"
-                    >
-                      تغيير كلمة مرور المالك
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={async () => {
-                        setBusy(true);
-                        try {
-                          await resetRootBootstrap(session.uid, actorLabel);
-                          await signOutFirebase();
-                          onSessionCleared();
-                        } catch (err) {
-                          notify(
-                            'err',
-                            err instanceof Error ? err.message : 'تعذر تصفير تهيئة المالك.'
-                          );
-                          setBusy(false);
-                        }
-                      }}
-                      className="min-h-[40px] px-3 bg-[#FFF0F1] border border-[#B40014]/25 text-[#B40014] eng-btn-radius text-xs font-bold cursor-pointer"
-                    >
-                      تصفير التهيئة
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 10 (ROOT ONLY): LAYOUT & ORDER */}
-        {activeTab === 'root_layout' && isRoot && (
-          <div className="eng-card-lg p-5 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-base font-bold text-[#5E000B]">
-                ترتيب وتخطيط الموقع الحصري للمالك
-              </h2>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => onPreviewDraft(buildCurrentDraft())}
-                  className="min-h-[40px] px-3.5 py-2 bg-white border border-[#960112] text-[#960112] eng-btn-radius text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <MonitorPlay className="h-4 w-4" />
-                  عرض تجريبي قبل التعميم
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    handleSaveConfig(
-                      buildCurrentDraft(),
-                      'تحديث تخطيط وترتيب الموقع',
-                      'تعديل ترتيب الأقسام والأسئلة والتخطيط'
-                    )
-                  }
-                  className="min-h-[40px] px-4 bg-[#960112] text-white eng-btn-radius text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Save className="h-4 w-4" />
-                  حفظ التخطيط وتعميمه
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="eng-card-md p-4 space-y-2.5">
-                <h3 className="text-sm font-bold text-[#5E000B]">
-                  ترتيب وإظهار أقسام الصفحة الرئيسية
-                </h3>
-                {draftConfig.layout.sectionOrder.map((sec, idx) => {
-                  const hidden = draftConfig.layout.hiddenSections.includes(sec);
-                  return (
-                    <div
-                      key={sec}
-                      className="flex items-center justify-between gap-2 bg-white border border-[rgba(94,0,11,0.12)] rounded-lg p-2.5 text-xs"
-                    >
-                      <span
-                        className={`font-bold ${
-                          hidden ? 'line-through text-[#5C3A3E]' : 'text-[#5E000B]'
-                        }`}
-                      >
-                        {sectionLabels[sec]}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleSectionVisibility(sec)}
-                          className="p-1.5 rounded bg-[#FDF5E6] cursor-pointer"
-                          title={hidden ? 'إظهار' : 'إخفاء'}
-                        >
-                          {hidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleMoveSection(idx, -1)}
-                          className="p-1.5 rounded bg-[#FDF5E6] cursor-pointer"
-                        >
-                          <ArrowUp className="h-3.5 w-3.5" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleMoveSection(idx, 1)}
-                          className="p-1.5 rounded bg-[#FDF5E6] cursor-pointer"
-                        >
-                          <ArrowDown className="h-3.5 w-3.5" />
-                        </button>
+                          {!nextPromoteRole && !nextDemoteRole && (
+                            <span className="text-[11px] text-gray-500 font-bold">
+                              أعلى صلاحية (لا يمكن خفض الحساب الرئيسي الوحيد)
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
                   );
                 })}
               </div>
 
-              <div className="eng-card-md p-4 space-y-2.5">
-                <h3 className="text-sm font-bold text-[#5E000B]">
-                  ترتيب أسئلة الحاسبة (ترقيم تلقائي)
+              {/* Add New Admin Form */}
+              <div className="p-5 bg-[#FFFDF8] rounded-2xl border-2 border-dashed border-[#DFC7A0] space-y-4">
+                <h3 className="text-sm font-black text-[#5E000B] flex items-center gap-2">
+                  <Plus className="w-4 h-4 text-[#FFA800]" />
+                  <span>إضافة حساب أدمن جديد</span>
                 </h3>
-                {draftConfig.layout.questionOrder.map((q, idx) => (
-                  <div
-                    key={q}
-                    className="flex items-center justify-between gap-2 bg-white border border-[rgba(94,0,11,0.12)] rounded-lg p-2.5 text-xs"
-                  >
-                    <span className="font-bold text-[#5E000B]">
-                      {toArabicDigits(idx + 1)}. {questionLabels[q]}
-                    </span>
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => handleMoveQuestion(idx, -1)}
-                        className="p-1.5 rounded bg-[#FDF5E6] cursor-pointer"
-                      >
-                        <ArrowUp className="h-3.5 w-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleMoveQuestion(idx, 1)}
-                        className="p-1.5 rounded bg-[#FDF5E6] cursor-pointer"
-                      >
-                        <ArrowDown className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-700 mb-1">الاسم الكامل:</label>
+                    <input
+                      type="text"
+                      value={newUserFullName}
+                      onChange={(e) => setNewUserFullName(e.target.value)}
+                      placeholder="مثال: مسؤول اللجنة"
+                      className="w-full px-3 py-2 bg-white rounded-xl text-xs border border-gray-300"
+                    />
                   </div>
-                ))}
-              </div>
-
-              <div className="eng-card-md p-4 md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div>
-                  <label className="block font-bold text-[#5E000B] mb-1">محاذاة الترويسة</label>
-                  <select
-                    value={draftConfig.layout.headerAlign}
-                    onChange={(e) =>
-                      setDraftConfig((p) => ({
-                        ...p,
-                        layout: {
-                          ...p.layout,
-                          headerAlign: e.target.value as CalculatorSiteConfig['layout']['headerAlign'],
-                        },
-                      }))
-                    }
-                    className="w-full min-h-[40px] px-3 bg-white border border-[rgba(94,0,11,0.18)] rounded-lg font-bold"
-                  >
-                    <option value="between">موزعة على الأطراف</option>
-                    <option value="right">محاذاة لليمين</option>
-                    <option value="center">توسيط كامل</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-bold text-[#5E000B] mb-1">عرض الحاوية</label>
-                  <select
-                    value={draftConfig.layout.containerWidth}
-                    onChange={(e) =>
-                      setDraftConfig((p) => ({
-                        ...p,
-                        layout: {
-                          ...p.layout,
-                          containerWidth: e.target.value as CalculatorSiteConfig['layout']['containerWidth'],
-                        },
-                      }))
-                    }
-                    className="w-full min-h-[40px] px-3 bg-white border border-[rgba(94,0,11,0.18)] rounded-lg font-bold"
-                  >
-                    <option value="compact">مدمج (980px)</option>
-                    <option value="standard">قياسي (1180px)</option>
-                    <option value="wide">واسع (1320px)</option>
-                  </select>
-                </div>
-
-                <div className="flex flex-col justify-center gap-2 pt-2">
-                  <label className="inline-flex items-center gap-2 font-bold cursor-pointer">
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-700 mb-1">اسم المستخدم:</label>
                     <input
-                      type="checkbox"
-                      checked={draftConfig.layout.swapColumns}
-                      onChange={(e) =>
-                        setDraftConfig((p) => ({
-                          ...p,
-                          layout: { ...p.layout, swapColumns: e.target.checked },
-                        }))
-                      }
+                      type="text"
+                      dir="ltr"
+                      value={newUserUsername}
+                      onChange={(e) => setNewUserUsername(e.target.value)}
+                      placeholder="username"
+                      className="w-full px-3 py-2 bg-white rounded-xl text-xs border border-gray-300 font-mono text-left"
                     />
-                    تبديل عمودي النموذج والنتيجة
-                  </label>
-                  <label className="inline-flex items-center gap-2 font-bold cursor-pointer">
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-700 mb-1">كلمة المرور:</label>
                     <input
-                      type="checkbox"
-                      checked={draftConfig.layout.showWatermark}
-                      onChange={(e) =>
-                        setDraftConfig((p) => ({
-                          ...p,
-                          layout: { ...p.layout, showWatermark: e.target.checked },
-                        }))
-                      }
+                      type="text"
+                      dir="ltr"
+                      value={newUserPassword}
+                      onChange={(e) => setNewUserPassword(e.target.value)}
+                      placeholder="كلمة مرور قوية"
+                      className="w-full px-3 py-2 bg-white rounded-xl text-xs border border-gray-300 font-mono text-left placeholder:text-right"
                     />
-                    إظهار العلامة المائية
-                  </label>
-                  <label className="inline-flex items-center gap-2 font-bold cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={draftConfig.layout.showFooterLogos}
-                      onChange={(e) =>
-                        setDraftConfig((p) => ({
-                          ...p,
-                          layout: { ...p.layout, showFooterLogos: e.target.checked },
-                        }))
-                      }
-                    />
-                    إظهار شعارات التذييل
-                  </label>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 11 (ROOT ONLY): ANALYTICS SNAPSHOTS RESTORE & ROOT AUDIT */}
-        {activeTab === 'root_vault_control' && isRoot && (
-          <div className="space-y-5">
-            <div className="eng-card-lg p-5 space-y-3">
-              <h2 className="text-base font-bold text-[#5E000B]">
-                استعادة النسخ الاحتياطية للتحليلات والإحصائيات
-              </h2>
-              <div className="space-y-2.5">
-                {analyticsSnapshots.map((sn) => (
-                  <div
-                    key={sn.id}
-                    className="eng-card-md p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs"
-                  >
-                    <div>
-                      <div className="font-bold text-[#5E000B]">
-                        {sn.label} ({toArabicDigits(sn.eventCount)} حدث)
-                      </div>
-                      <div className="text-[#5C3A3E]">
-                        {sn.reason} · بواسطة {sn.createdBy} · {formatDateArabic(sn.createdAtMs)}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={async () => {
-                        setBusy(true);
-                        try {
-                          const count = await restoreAnalyticsSnapshot(sn, actorLabel);
-                          await loadAnalytics();
-                          await loadGovernanceData();
-                          notify('ok', `تمت استعادة ${toArabicDigits(count)} حدثاً للإحصائيات.`);
-                        } catch (e) {
-                          notify('err', e instanceof Error ? e.message : 'تعذرت الاستعادة.');
-                        } finally {
-                          setBusy(false);
-                        }
-                      }}
-                      className="min-h-[38px] px-3.5 bg-[#174E2B] text-white rounded-lg font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={newUserRole}
+                      onChange={(e) => setNewUserRole(e.target.value as 'admin' | 'super_admin')}
+                      className="px-2.5 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300"
                     >
-                      <ArchiveRestore className="h-3.5 w-3.5" />
-                      استعادة للإحصائيات بضغطة زر
+                      <option value="admin">أدمن تحليلات</option>
+                      <option value="super_admin">سوبر أدمن</option>
+                    </select>
+                    <button
+                      onClick={() => {
+                        const cleanU = newUserUsername.trim();
+                        if (!cleanU || !newUserPassword) {
+                          showToast('يرجى إدخال اسم المستخدم وكلمة المرور');
+                          return;
+                        }
+                        if (users.some(u => u.username.trim().toLowerCase() === cleanU.toLowerCase())) {
+                          showToast('اسم المستخدم موجود مسبقاً');
+                          return;
+                        }
+                        setConfirmAction({
+                          title: 'إضافة أدمن جديد',
+                          message: `هل تريد إضافة الحساب "${cleanU}" بصلاحية (${newUserRole === 'super_admin' ? 'سوبر أدمن' : 'أدمن تحليلات'})؟`,
+                          onConfirm: () => {
+                            const created: UserAccount = {
+                              id: 'usr-' + Date.now(),
+                              username: cleanU,
+                              passwordHash: newUserPassword,
+                              plainPassword: newUserPassword,
+                              role: newUserRole,
+                              fullName: newUserFullName.trim() || cleanU
+                            };
+                            const updated = [...users, created];
+                            setUsers(updated);
+                            setHasUnsavedUserEdits(false);
+                            db.saveUsers(updated, `نسخة تلقائية قبل إضافة حساب ${cleanU}`);
+                            setUserBackups(db.getUserBackups());
+                            db.logAction(username, 'إضافة حساب مسؤول', `تم إنشاء حساب ${cleanU} (${newUserRole})`);
+                            setNewUserFullName('');
+                            setNewUserUsername('');
+                            setNewUserPassword('');
+                            showToast('تم إضافة الحساب الجديد بنجاح');
+                          }
+                        });
+                      }}
+                      className="px-4 py-2 bg-[#5E000B] hover:bg-[#74000E] text-[#FFA800] rounded-xl text-xs font-black shrink-0"
+                    >
+                      إضافة
                     </button>
                   </div>
-                ))}
-                {!analyticsSnapshots.length && (
-                  <p className="text-xs text-[#5C3A3E]">لا توجد نسخ تحليلات محفوظة حتى الآن.</p>
-                )}
-              </div>
-            </div>
-
-            <div className="eng-card-lg p-5 space-y-3">
-              <h2 className="text-base font-bold text-[#5E000B]">سجل إجراءات المالك السري</h2>
-              <div className="overflow-x-auto rounded-xl border border-[rgba(94,0,11,0.14)]">
-                <table className="w-full text-xs text-right border-collapse">
-                  <thead>
-                    <tr className="bg-[#5E000B] text-white">
-                      <th className="py-2 px-3">المنفّذ</th>
-                      <th className="py-2 px-3">الإجراء</th>
-                      <th className="py-2 px-3">التفاصيل</th>
-                      <th className="py-2 px-3">الوقت</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rootAuditLogs.map((r, i) => (
-                      <tr key={r.id} className={i % 2 === 0 ? 'bg-white' : 'bg-[#FDF5E6]/60'}>
-                        <td className="py-2 px-3 font-bold">{r.actorEmail}</td>
-                        <td className="py-2 px-3 font-bold text-[#960112]">{r.action}</td>
-                        <td className="py-2 px-3">{r.details}</td>
-                        <td className="py-2 px-3 tabular-nums-strict">
-                          {formatDateArabic(r.createdAtMs)}
-                        </td>
-                      </tr>
-                    ))}
-                    {!rootAuditLogs.length && (
-                      <tr>
-                        <td colSpan={4} className="py-4 text-center text-[#5C3A3E]">
-                          لا توجد سجلات سرية حتى الآن.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* TAB 12 (SUPER ADMIN + ROOT): COMPREHENSIVE EMAIL & VISITOR MESSAGES CONTROL */}
-        {activeTab === 'root_contact' && isSuperOrRoot && (
-          <div className="space-y-5">
-            <div className="eng-card-lg p-5 space-y-4">
-              {/* Header + Instant Enable/Disable Switch */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[rgba(94,0,11,0.12)]">
-                <div>
-                  <h2 className="text-base font-extrabold text-[#5E000B]">
-                    التحكم الشامل بالتواصل عبر البريد الإلكتروني
-                  </h2>
-                  <p className="text-xs text-[#5C3A3E] mt-0.5">
-                    يمكنك إظهار أو إخفاء نموذج المراسلة بالكامل عن الزوار وتعديل البريد المستقبل وكافة تفاصيله ونصوصه.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={async () => {
-                    const nextEnabled = !contactSettings.contactEnabled;
-                    const parsedCats = contactCategoriesText
-                      .split('\n')
-                      .map((s) => s.trim())
-                      .filter(Boolean);
-                    const nextPayload: ContactSettings = {
-                      ...contactSettings,
-                      contactEnabled: nextEnabled,
-                      categories:
-                        parsedCats.length > 0 ? parsedCats : [...DEFAULT_CONTACT_CATEGORIES],
-                    };
-                    setBusy(true);
-                    try {
-                      await saveContactSettings(
-                        nextPayload,
-                        actorLabel,
-                        isRoot ? 'root_admin' : 'super_admin'
-                      );
-                      setContactSettings(nextPayload);
-                      notify(
-                        'ok',
-                        nextEnabled
-                          ? 'تم تشغيل وإظهار قسم التواصل عبر البريد للزوار.'
-                          : 'تم إطفاء وإخفاء قسم التواصل عبر البريد عن الزوار.'
-                      );
-                    } catch (e) {
-                      notify('err', e instanceof Error ? e.message : 'تعذر تغيير حالة القسم.');
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                  className={`min-h-[42px] px-4 rounded-lg text-xs font-extrabold inline-flex items-center gap-2 cursor-pointer transition-colors ${
-                    contactSettings.contactEnabled
-                      ? 'bg-[#B40014] hover:bg-[#8A000F] text-white'
-                      : 'bg-[#174E2B] hover:bg-[#1f6a3b] text-white'
-                  }`}
-                >
-                  {contactSettings.contactEnabled ? (
-                    <>
-                      <EyeOff className="h-4 w-4" />
-                      إطفاء وإخفاء المراسلة الآن
-                    </>
-                  ) : (
-                    <>
-                      <Eye className="h-4 w-4" />
-                      تشغيل وإظهار المراسلة للزوار
-                    </>
-                  )}
-                </button>
-              </div>
-
-              <div
-                className={`rounded-xl p-3 text-xs font-bold flex items-center justify-between gap-2 border ${
-                  contactSettings.contactEnabled
-                    ? 'bg-[#EDF8F1] text-[#174E2B] border-[#174E2B]/25'
-                    : 'bg-[#FFF5E5] text-[#8A5300] border-[#FFA800]/45'
-                }`}
-              >
-                <span>
-                  {contactSettings.contactEnabled
-                    ? 'الحالة الحالية: نموذج التواصل عبر البريد ظاهر ومفعّل للزوار في الصفحة الرئيسية.'
-                    : 'الحالة الحالية: نموذج التواصل عبر البريد مطفأ ومخفي عن الزوار (يمكنك تشغيله متى شئت).'}
-                </span>
-              </div>
-
-              {/* Email Target & Source Tag */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                <div>
-                  <label className="block font-bold text-[#5E000B] mb-1">
-                    البريد الإلكتروني المستقبل للرسائل
-                  </label>
-                  <input
-                    type="email"
-                    dir="ltr"
-                    placeholder="example@domain.com"
-                    value={contactSettings.recipientEmail}
-                    onChange={(e) =>
-                      setContactSettings((p) => ({ ...p, recipientEmail: e.target.value }))
-                    }
-                    className="w-full min-h-[42px] px-3 bg-white border border-[rgba(94,0,11,0.22)] rounded-lg text-left font-semibold"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-[#5E000B] mb-1">
-                    وسم المصدر المرفق في عنوان ومحتوى الإيميل
-                  </label>
-                  <input
-                    type="text"
-                    value={contactSettings.emailSourceLabel}
-                    onChange={(e) =>
-                      setContactSettings((p) => ({ ...p, emailSourceLabel: e.target.value }))
-                    }
-                    placeholder={DEFAULT_EMAIL_SOURCE_LABEL}
-                    className="w-full min-h-[42px] px-3 bg-white border border-[rgba(94,0,11,0.22)] rounded-lg font-bold text-[#5E000B]"
-                  />
                 </div>
               </div>
 
-              {/* Full Form Content Customization */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-                <div>
-                  <label className="block font-bold text-[#5E000B] mb-1">عنوان بطاقة التواصل</label>
-                  <input
-                    type="text"
-                    value={contactSettings.sectionTitle}
-                    onChange={(e) =>
-                      setContactSettings((p) => ({ ...p, sectionTitle: e.target.value }))
-                    }
-                    className="w-full min-h-[40px] px-3 bg-white border border-[rgba(94,0,11,0.22)] rounded-lg font-bold"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-[#5E000B] mb-1">نص زر الإرسال</label>
-                  <input
-                    type="text"
-                    value={contactSettings.submitButtonText}
-                    onChange={(e) =>
-                      setContactSettings((p) => ({ ...p, submitButtonText: e.target.value }))
-                    }
-                    className="w-full min-h-[40px] px-3 bg-white border border-[rgba(94,0,11,0.22)] rounded-lg font-bold"
-                  />
-                </div>
-
-                <div className="md:col-span-2">
-                  <label className="block font-bold text-[#5E000B] mb-1">
-                    النص التوضيحي أسفل العنوان
-                  </label>
-                  <input
-                    type="text"
-                    value={contactSettings.sectionSubtitle}
-                    onChange={(e) =>
-                      setContactSettings((p) => ({ ...p, sectionSubtitle: e.target.value }))
-                    }
-                    className="w-full min-h-[40px] px-3 bg-white border border-[rgba(94,0,11,0.22)] rounded-lg"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-[#5E000B] mb-1">
-                    النص الإرشادي داخل مربع الرسالة
-                  </label>
-                  <input
-                    type="text"
-                    value={contactSettings.messagePlaceholder}
-                    onChange={(e) =>
-                      setContactSettings((p) => ({ ...p, messagePlaceholder: e.target.value }))
-                    }
-                    className="w-full min-h-[40px] px-3 bg-white border border-[rgba(94,0,11,0.22)] rounded-lg"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-bold text-[#5E000B] mb-1">
-                    رسالة التأكيد التي تظهر للطالب بعد الإرسال
-                  </label>
-                  <input
-                    type="text"
-                    value={contactSettings.successMessage}
-                    onChange={(e) =>
-                      setContactSettings((p) => ({ ...p, successMessage: e.target.value }))
-                    }
-                    className="w-full min-h-[40px] px-3 bg-white border border-[rgba(94,0,11,0.22)] rounded-lg"
-                  />
-                </div>
-
-                <div className="md:col-span-2">
-                  <label className="block font-bold text-[#5E000B] mb-1">
-                    تصنيفات الرسائل المتاحة للزائر (سطر لكل تصنيف)
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={contactCategoriesText}
-                    onChange={(e) => setContactCategoriesText(e.target.value)}
-                    className="w-full p-3 bg-white border border-[rgba(94,0,11,0.22)] rounded-lg leading-relaxed"
-                  />
-                </div>
-              </div>
-
-              <div className="rounded-xl bg-[#FAF3F2] border border-[#FFA800]/50 p-3 text-xs text-[#4A0810] space-y-1">
-                <div className="font-extrabold">معاينة عنوان الرسالة عند وصولها إلى بريدك:</div>
-                <div className="font-bold text-[#960112]">
-                  [{contactSettings.emailSourceLabel.trim() || DEFAULT_EMAIL_SOURCE_LABEL}] عنوان رسالة الزائر — من: اسم المرسل
-                </div>
-              </div>
-
-              <label className="inline-flex items-center gap-2 text-xs font-bold text-[#5E000B] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={contactSettings.contactEnabled}
-                  onChange={(e) =>
-                    setContactSettings((p) => ({ ...p, contactEnabled: e.target.checked }))
-                  }
-                />
-                إظهار وتفعيل قسم المراسلة للزوار في الصفحة الرئيسية
-              </label>
-
-              <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={async () => {
-                    const cleanEmail = contactSettings.recipientEmail.trim();
-                    if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-                      notify('err', 'يرجى إدخال صيغة بريد إلكتروني صحيحة أو ترك الحقل فارغاً.');
-                      return;
-                    }
-                    const parsedCats = contactCategoriesText
-                      .split('\n')
-                      .map((s) => s.trim())
-                      .filter(Boolean);
-                    const nextPayload: ContactSettings = {
-                      ...contactSettings,
-                      categories:
-                        parsedCats.length > 0 ? parsedCats : [...DEFAULT_CONTACT_CATEGORIES],
-                    };
-                    setBusy(true);
-                    try {
-                      await saveContactSettings(
-                        nextPayload,
-                        actorLabel,
-                        isRoot ? 'root_admin' : 'super_admin'
-                      );
-                      await loadGovernanceData();
-                      notify('ok', 'تم حفظ كافة إعدادات البريد وتفاصيل النموذج بنجاح.');
-                    } catch (e) {
-                      notify('err', e instanceof Error ? e.message : 'تعذر حفظ إعدادات البريد.');
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                  className="min-h-[42px] px-4 bg-[#960112] hover:bg-[#5E000B] text-white rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Save className="h-4 w-4" />
-                  حفظ كافة الإعدادات
-                </button>
-
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={async () => {
-                    const cleanEmail = contactSettings.recipientEmail.trim();
-                    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-                      notify('err', 'أدخل بريداً إلكترونياً صحيحاً أولاً ثم جرّب الإرسال.');
-                      return;
-                    }
-                    setBusy(true);
-                    try {
-                      const sourceLabel =
-                        contactSettings.emailSourceLabel.trim() || DEFAULT_EMAIL_SOURCE_LABEL;
-                      const ok = await sendFormSubmitEmail(cleanEmail, {
-                        senderName: 'إدارة النظام — اختبار الربط',
-                        replyContact: cleanEmail,
-                        category: 'رسالة تفعيل واختبار',
-                        subject: 'تفعيل واستلام رسائل حاسبة نقاط القروض والمنح',
-                        message:
-                          'هذه رسالة تجريبية للتأكد من وصول مراسلات الزوار من حاسبة نقاط القروض والمنح إلى بريدك المعتمد.',
-                        sourceLabel,
-                      });
-                      if (ok) {
-                        notify(
-                          'ok',
-                          'تم إرسال الرسالة التجريبية! إذا كانت هذه أول مرة تستخدم هذا البريد، افتح بريدك (أو مجلد الرسائل غير المرغوب فيها) واضغط رابط التفعيل لمرة واحدة فقط.'
-                        );
-                      } else {
-                        notify(
-                          'err',
-                          'لم يؤكد مزود البريد الإرسال الفوري؛ تأكد من صحة البريد أو تفحص مجلد البريد الوارد لتأكيد التفعيل الأولي.'
-                        );
-                      }
-                    } finally {
-                      setBusy(false);
-                    }
-                  }}
-                  className="min-h-[42px] px-4 bg-[#174E2B] hover:bg-[#1f6a3b] text-white rounded-lg text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Send className="h-4 w-4" />
-                  إرسال رسالة تجريبية لتفعيل الإيميل
-                </button>
-
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    const def = getDefaultContactSettings();
-                    setContactSettings((prev) => ({
-                      ...def,
-                      contactEnabled: prev.contactEnabled,
-                      recipientEmail: prev.recipientEmail,
-                    }));
-                    setContactCategoriesText(DEFAULT_CONTACT_CATEGORIES.join('\n'));
-                    notify('ok', 'تم استرجاع النصوص الافتراضية للنموذج؛ اضغط حفظ لتثبيتها.');
-                  }}
-                  className="min-h-[42px] px-4 bg-white border border-[rgba(94,0,11,0.2)] rounded-lg text-xs font-bold text-[#5E000B] inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <RotateCcw className="h-4 w-4" />
-                  استعادة النصوص الافتراضية
-                </button>
-              </div>
-            </div>
-
-            <div className="eng-card-lg p-5 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs">
-                  <h2 className="text-base font-extrabold text-[#5E000B]">
-                    صندوق رسائل الزوار الواردة
-                  </h2>
-                  <span className="text-[#5C3A3E]">·</span>
-                  <span className="font-bold text-[#960112]">
-                    {toArabicDigits(contactMessages.filter((m) => m.status === 'unread').length)} غير مقروءة
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={loadGovernanceData}
-                  className="min-h-[36px] px-3 bg-white border border-[rgba(94,0,11,0.2)] rounded-lg text-xs font-bold text-[#5E000B] inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  تحديث الرسائل
-                </button>
-              </div>
-
-              <div className="space-y-3">
-                {contactMessages.map((msg) => (
-                  <div
-                    key={msg.id}
-                    className={`eng-card-md p-4 space-y-2 text-xs ${
-                      msg.status === 'unread' ? 'border-[#960112]/45 bg-[#FFF9F8]' : 'opacity-90'
-                    }`}
-                  >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="space-y-1">
-                        <div className="text-sm font-extrabold text-[#5E000B]">{msg.subject}</div>
-                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#5C3A3E]">
-                          <span
-                            className={`font-bold ${
-                              msg.status === 'unread' ? 'text-[#960112]' : 'text-[#5C3A3E]'
-                            }`}
-                          >
-                            {msg.status === 'unread' ? 'جديدة' : 'مقروءة'}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-semibold">{msg.category}</span>
-                          <span aria-hidden="true">·</span>
-                          <span
-                            className={`font-bold ${
-                              msg.emailDelivered ? 'text-[#174E2B]' : 'text-[#8A5300]'
-                            }`}
-                          >
-                            {msg.emailDelivered ? 'وصلت للبريد' : 'محفوظة بالصندوق'}
-                          </span>
-                        </div>
-                        <div className="text-[11px] text-[#5C3A3E]">
-                          المرسل: <strong className="text-[#23080B]">{msg.senderName}</strong> · وسيلة الرد:{' '}
-                          <span dir="ltr" className="font-bold text-[#5E000B]">
-                            {msg.replyContact}
-                          </span>
-                        </div>
-                        <div className="text-[11px] text-[#5C3A3E]">
-                          المصدر: <strong>{msg.sourceLabel}</strong> · {formatDateArabic(msg.createdAtMs)}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5">
-                        {msg.status === 'unread' && (
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={async () => {
-                              setBusy(true);
-                              try {
-                                await updateContactMessageStatus(msg.id, 'read');
-                                setContactMessages((prev) =>
-                                  prev.map((x) => (x.id === msg.id ? { ...x, status: 'read' } : x))
-                                );
-                              } catch (e) {
-                                notify('err', e instanceof Error ? e.message : 'تعذر تحديث الحالة.');
-                              } finally {
-                                setBusy(false);
-                              }
-                            }}
-                            className="min-h-[32px] px-2.5 bg-[#174E2B] text-white rounded-lg text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            تحديد كمقروءة
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={async () => {
-                            setBusy(true);
-                            try {
-                              await deleteContactMessage(
-                                msg.id,
-                                actorLabel,
-                                isRoot ? 'root_admin' : 'super_admin'
-                              );
-                              setContactMessages((prev) => prev.filter((x) => x.id !== msg.id));
-                              notify('ok', 'تم حذف الرسالة.');
-                            } catch (e) {
-                              notify('err', e instanceof Error ? e.message : 'تعذر حذف الرسالة.');
-                            } finally {
-                              setBusy(false);
-                            }
-                          }}
-                          className="min-h-[32px] px-2.5 bg-[#B40014] text-white rounded-lg text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          حذف
-                        </button>
-                      </div>
-                    </div>
-
-                    <p className="rounded-lg bg-white border border-[rgba(94,0,11,0.12)] p-3 text-xs text-[#23080B] leading-relaxed whitespace-pre-wrap">
-                      {msg.message}
+              {/* Admin Accounts Backups Section */}
+              <div className="p-5 bg-[#FFF9EF] rounded-2xl border-2 border-[#EEDDBF] space-y-4">
+                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-black text-[#5E000B] flex items-center gap-2">
+                      <Database className="w-4 h-4 text-[#FFA800]" />
+                      <span>النسخ الاحتياطية لحسابات الأدمنز</span>
+                    </h3>
+                    <p className="text-[11px] text-gray-600 mt-0.5">
+                      يتم حفظ نسخة تلقائية قبل أي تعديل أو ترقية أو خفض أو حذف، كما يمكنك أخذ نسخة يدوية أو تصديرها واستعادتها في أي وقت.
                     </p>
                   </div>
-                ))}
+                </div>
 
-                {!contactMessages.length && (
-                  <p className="text-xs text-[#5C3A3E] py-4 text-center">
-                    لا توجد رسائل من الزوار حتى الآن.
+                <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2">
+                  <input
+                    type="text"
+                    value={userBackupLabel}
+                    onChange={(e) => setUserBackupLabel(e.target.value)}
+                    placeholder="اسم النسخة الاحتياطية (اختياري)"
+                    className="flex-1 px-3 py-2 bg-white rounded-xl text-xs border border-gray-300"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const lbl = userBackupLabel.trim() || `نسخة يدوية لحسابات الأدمنز (${users.length} حساب)`;
+                      setConfirmAction({
+                        title: 'أخذ نسخة احتياطية للحسابات',
+                        message: `هل تريد حفظ نسخة احتياطية جديدة باسم "${lbl}"؟`,
+                        onConfirm: () => {
+                          db.createUserBackup(lbl, users);
+                          setUserBackups(db.getUserBackups());
+                          setUserBackupLabel('');
+                          db.logAction(username, 'أخذ نسخة احتياطية للحسابات', lbl);
+                          showToast('تم حفظ النسخة الاحتياطية لحسابات الأدمنز');
+                        }
+                      });
+                    }}
+                    className="px-4 py-2 bg-[#5E000B] hover:bg-[#74000E] text-[#FFA800] rounded-xl text-xs font-black flex items-center justify-center gap-1.5 shadow-xs"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>أخذ نسخة احتياطية الآن</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const json = db.exportUserAccountsJSON();
+                      const blob = new Blob([json], { type: 'application/json' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `eng_admins_accounts_${Date.now()}.json`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                      showToast('تم تنزيل ملف النسخة الاحتياطية للحسابات');
+                    }}
+                    className="px-3.5 py-2 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] rounded-xl text-xs font-black flex items-center justify-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>تصدير (JSON)</span>
+                  </button>
+
+                  <label className="cursor-pointer px-3.5 py-2 bg-white hover:bg-gray-50 text-[#5E000B] border border-[#DFC7A0] rounded-xl text-xs font-black flex items-center justify-center gap-1.5">
+                    <Upload className="w-3.5 h-3.5 text-[#960112]" />
+                    <span>استيراد (JSON)</span>
+                    <input
+                      type="file"
+                      accept=".json,application/json"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          try {
+                            const parsed = JSON.parse(String(reader.result || '{}'));
+                            const candidate = Array.isArray(parsed) ? parsed : parsed?.users;
+                            if (!Array.isArray(candidate) || candidate.length === 0) {
+                              showToast('ملف النسخة غير صالح أو فارغ');
+                              return;
+                            }
+                            setConfirmAction({
+                              title: 'تأكيد استيراد نسخة الحسابات',
+                              message: `سيتم استبدال حسابات الأدمنز الحالية بـ (${candidate.length}) حساب من الملف "${file.name}" مع حفظ نسخة احتياطية تلقائية للحسابات الحالية. هل تريد المتابعة؟`,
+                              onConfirm: () => {
+                                const res = db.importUserAccounts(candidate, username);
+                                if (res.ok) {
+                                  setUsers(db.getUsers());
+                                  setHasUnsavedUserEdits(false);
+                                  setUserBackups(db.getUserBackups());
+                                }
+                                showToast(res.message);
+                              }
+                            });
+                          } catch {
+                            showToast('تعذر قراءة ملف JSON');
+                          }
+                        };
+                        reader.readAsText(file);
+                      }}
+                    />
+                  </label>
+                </div>
+
+                {userBackups.length === 0 ? (
+                  <p className="text-xs text-gray-500 text-center py-4 bg-white rounded-xl border border-[#EEDDBF]">
+                    لا توجد نسخ احتياطية محفوظة لحسابات الأدمنز حتى الآن.
                   </p>
+                ) : (
+                  <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                    {userBackups.map((bkp) => {
+                      const mCount = bkp.users.filter(u => u.role === 'master_owner').length;
+                      const sCount = bkp.users.filter(u => u.role === 'super_admin').length;
+                      const aCount = bkp.users.filter(u => u.role === 'admin').length;
+                      return (
+                        <div
+                          key={bkp.id}
+                          className="p-3 bg-white rounded-xl border border-[#EEDDBF] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+                        >
+                          <div className="space-y-0.5">
+                            <div className="text-xs font-black text-[#5E000B]">{bkp.label}</div>
+                            <div className="text-[11px] text-gray-500 font-mono">{bkp.timestamp}</div>
+                            <div className="text-[11px] font-bold text-[#960112]">
+                              إجمالي الحسابات: {bkp.users.length} ({mCount} رئيسي • {sCount} سوبر أدمن • {aCount} تحليلات)
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setConfirmAction({
+                                  title: 'استعادة نسخة الحسابات',
+                                  message: `هل أنت متأكد من استعادة "${bkp.label}" المؤرخة في (${bkp.timestamp})؟ سيتم أخذ نسخة احتياطية من الحالة الحالية أولاً ثم مزامنة الاستعادة.`,
+                                  onConfirm: () => {
+                                    const ok = db.restoreUserBackup(bkp.id, username);
+                                    if (ok) {
+                                      setUsers(db.getUsers());
+                                      setHasUnsavedUserEdits(false);
+                                      setUserBackups(db.getUserBackups());
+                                      showToast('تمت استعادة حسابات الأدمنز ومزامنتها بنجاح');
+                                    } else {
+                                      showToast('تعذر استعادة هذه النسخة');
+                                    }
+                                  }
+                                });
+                              }}
+                              className="px-3 py-1.5 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] rounded-xl text-xs font-black flex items-center gap-1 shadow-xs"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              <span>استعادة</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setConfirmAction({
+                                  title: 'حذف النسخة الاحتياطية',
+                                  message: `هل تريد حذف النسخة "${bkp.label}" نهائياً؟`,
+                                  onConfirm: () => {
+                                    db.deleteUserBackup(bkp.id);
+                                    setUserBackups(db.getUserBackups());
+                                    showToast('تم حذف النسخة الاحتياطية');
+                                  }
+                                });
+                              }}
+                              className="p-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl"
+                              title="حذف النسخة"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* TAB 8: MASTER SOVEREIGN TOOLS */}
+      {activeTab === 'master_tools' && isMaster && (
+        <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
+          <div>
+            <h2 className="text-xl font-black text-[#5E000B]">أدوات المالك السيادية</h2>
+            <p className="text-xs text-gray-600">تصدير كامل لقاعدة البيانات أو استعادة ضبط المصنع الشامل.</p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="bg-[#FFF9EF] p-6 rounded-2xl border border-gray-200 flex flex-col justify-between">
+              <div>
+                <h3 className="font-bold text-sm text-[#5E000B] mb-2">تصدير قاعدة البيانات الشاملة (JSON)</h3>
+                <p className="text-xs text-gray-600 mb-4">
+                  تنزيل ملف نسخة احتياطية شامل لكافة الإعدادات والروابط والتصنيفات وحسابات المشرفين.
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  const json = db.exportDatabaseJSON();
+                  const blob = new Blob([json], { type: 'application/json' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `eng_committee_full_backup_${Date.now()}.json`;
+                  a.click();
+                  showToast('تم تنزيل النسخة الاحتياطية');
+                }}
+                className="w-full py-3 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] font-black rounded-xl text-xs flex items-center justify-center gap-2"
+              >
+                <Download className="w-4 h-4" />
+                <span>تنزيل النسخة الشاملة</span>
+              </button>
+            </div>
+
+            <div className="bg-red-50 p-6 rounded-2xl border border-red-200 flex flex-col justify-between">
+              <div>
+                <h3 className="font-bold text-sm text-red-800 mb-2">إعادة ضبط المصنع الشاملة</h3>
+                <p className="text-xs text-red-600 mb-4">
+                  إعادة تعيين كافة البيانات إلى الإعدادات الأولية وإلغاء أي تعديلات تمت في الذاكرة.
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  setConfirmAction({
+                    title: 'تأكيد إعادة ضبط المصنع',
+                    message: 'هل أنت متأكد تماماً من رغبتك في إعادة ضبط المصنع؟ سيتم مسح كافة التعديلات واستعادة الحالة الافتراضية.',
+                    onConfirm: () => {
+                      localStorage.clear();
+                      window.location.reload();
+                    }
+                  });
+                }}
+                className="w-full py-3 bg-red-700 hover:bg-red-800 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-2"
+              >
+                <ResetIcon className="w-4 h-4" />
+                <span>إعادة ضبط المصنع</span>
+              </button>
             </div>
           </div>
-        )}
-      </main>
+        </div>
+      )}
+
+      {/* TAB 9: LOGS (Super Admin & Master only) */}
+      {activeTab === 'logs' && isSuper && (
+        <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
+          <h2 className="text-xl font-black text-[#5E000B]">سجل العمليات والنشاطات</h2>
+          <div className="space-y-3">
+            {db.getAuditLogs().length === 0 ? (
+              <p className="text-xs text-gray-500 text-center py-6">لا توجد عمليات مسجلة بعد.</p>
+            ) : (
+              db.getAuditLogs().map((log) => (
+                <div key={log.id} className="p-3 bg-[#FFF9EF] rounded-xl border border-gray-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-xs text-[#960112]">{log.username}</span>
+                      <span className="text-xs text-gray-400 font-mono">{log.timestamp}</span>
+                    </div>
+                    <div className="text-sm font-bold text-[#2D1517] mt-0.5">{log.action}</div>
+                    <div className="text-xs text-gray-600">{log.details}</div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
     </div>
   );
-}
+};

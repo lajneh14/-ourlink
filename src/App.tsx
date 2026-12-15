@@ -5,7 +5,7 @@ import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { CategoryCard } from './components/CategoryCard';
 import { CategoryDetailView } from './components/CategoryDetailView';
-import { ResourceModal } from './components/ResourceModal';
+import { ResourceModal, getResourceTypeLabel } from './components/ResourceModal';
 import { AdminLoginModal } from './components/AdminLoginModal';
 import { MasterLoginModal } from './components/MasterLoginModal';
 import { AdminDashboard } from './components/AdminDashboard';
@@ -54,7 +54,10 @@ export default function App() {
 
   useEffect(() => {
     const unsubscribeCloud = db.initCloudSync();
-    db.incrementVisit();
+    if (!sessionStorage.getItem('eng_visit_counted_v1')) {
+      sessionStorage.setItem('eng_visit_counted_v1', 'true');
+      db.incrementVisit();
+    }
     window.addEventListener('eng_db_updated', refreshFromDb);
     return () => {
       unsubscribeCloud();
@@ -105,14 +108,14 @@ export default function App() {
     });
   };
 
-  const handleNoticeTripleClick = () => {
+  const handleNoticeFiveClick = () => {
     setNoticeClickCount(prev => {
       const next = prev + 1;
-      if (next >= 3) {
+      if (next >= 5) {
         setShowMasterLoginModal(true);
         return 0;
       }
-      setTimeout(() => setNoticeClickCount(0), 3500);
+      setTimeout(() => setNoticeClickCount(0), 5000);
       return next;
     });
   };
@@ -147,7 +150,7 @@ export default function App() {
       <Header
         config={config}
         onLogoSecretClick={handleLogoSecretClick}
-        onNoticeTripleClick={handleNoticeTripleClick}
+        onNoticeTripleClick={handleNoticeFiveClick}
       />
 
       {/* Main Layout: Right Sidebar (Categories & Plans) + Center Link-in-Bio Profile */}
@@ -225,7 +228,7 @@ export default function App() {
                                 <FileText className="w-3.5 h-3.5 text-[#960112] group-hover/branch:text-[#FFA800] shrink-0" />
                                 <span className="flex-1 truncate">{res.title}</span>
                                 <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#DFCEB4] text-[#5E000B] group-hover/branch:bg-[#FFA800] group-hover/branch:text-[#5E000B] font-extrabold shrink-0">
-                                  {res.type.toUpperCase()}
+                                  {getResourceTypeLabel(res.type)}
                                 </span>
                               </button>
                             ))
@@ -323,13 +326,9 @@ export default function App() {
             </div>
           ) : (
             <div className="space-y-6">
-              {/* Introductory Text Box before Calculators (Triple click opens Master Login) */}
+              {/* Introductory Text Box before Calculators */}
               {config.introText && config.introText.trim() !== '' && (
-                <div 
-                  onClick={handleNoticeTripleClick}
-                  className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-[#EEDDBF] text-right cursor-pointer select-none hover:border-[#FFA800] transition"
-                  title="البوابة الرقمية للجنة كلية الهندسة"
-                >
+                <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-[#EEDDBF] text-right">
                   <p className="text-xs sm:text-sm font-bold text-[#5E000B] leading-relaxed">
                     {config.introText}
                   </p>

@@ -212,27 +212,49 @@ export const db = {
           console.error('Cloud draft bootstrap error:', error);
         }
 
-        // 3. Seed initial analytics only if absent in cloud
+        // 3. Seed or clean legacy inflated analytics in cloud
         try {
           const analyticsRef = doc(firestoreDb, 'portal_state', 'analytics');
           const analyticsSnap = await getDoc(analyticsRef);
-          if (!analyticsSnap.exists()) {
+          const existingVisits = analyticsSnap.exists() ? Number(analyticsSnap.data()?.totalVisits || 0) : 0;
+          if (!analyticsSnap.exists() || existingVisits >= 50) {
             await setDoc(analyticsRef, buildAnalyticsPayload(initialAnalytics));
+            localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(initialAnalytics));
           }
         } catch (error) {
           console.error('Cloud analytics bootstrap error:', error);
         }
 
-        // 4. Seed initial admin accounts only if absent in cloud
+        // 4. Seed or execute one-time v3 Master reset in cloud accounts doc
         try {
           const accRef = doc(firestoreDb, 'portal_admin', 'accounts');
           const accSnap = await getDoc(accRef);
-          if (!accSnap.exists()) {
+          const accData = accSnap.exists() ? accSnap.data() : null;
+          const cloudUsers: UserAccount[] = Array.isArray(accData?.users) ? accData.users : db.getUsers();
+          const masterEntry = cloudUsers.find((u) => u.role === 'master_owner');
+          const isAlreadyMigrated =
+            masterEntry &&
+            (masterEntry.id === 'usr-master-pending-v3' || masterEntry.id === 'usr-master-confirmed-v3');
+
+          if (!accSnap.exists() || !isAlreadyMigrated) {
+            const nonMaster = cloudUsers.filter((u) => u.role !== 'master_owner');
+            const resetMaster: UserAccount = {
+              id: 'usr-master-pending-v3',
+              username: '',
+              passwordHash: '',
+              plainPassword: '',
+              role: 'master_owner',
+              fullName: 'الأدمن الرئيسي',
+            };
+            const nextUsers = [...nonMaster, resetMaster].slice(0, 50);
+            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(nextUsers));
+            localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, 'false');
             await setDoc(accRef, {
-              users: db.getUsers().slice(0, 50),
-              masterConfigured: db.isMasterConfigured(),
+              users: nextUsers,
+              masterConfigured: false,
               updatedAt: Date.now(),
             });
+            notifyLiveUpdate();
           }
         } catch (error) {
           console.error('Cloud accounts bootstrap error:', error);
@@ -246,7 +268,18 @@ export const db = {
           (snap) => {
             if (!snap.exists()) return;
             const d = snap.data();
-            if (d.config) localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify({ ...initialConfig, ...d.config }));
+            if (d.config) {
+              const normCfg = { ...initialConfig, ...d.config };
+              if (normCfg.siteTitle === 'بوابة لجنة كلية الهندسة') normCfg.siteTitle = initialConfig.siteTitle;
+              if (
+                !normCfg.footerText ||
+                normCfg.footerText.includes('جميع الحقوق') ||
+                normCfg.footerText === 'البوابة الرقمية الموحدة لطلبة كلية الهندسة. نجمع لكم الروابط، الخطط، والخدمات لتسهيل مسيرتكم الأكاديمية.'
+              ) {
+                normCfg.footerText = initialConfig.footerText;
+              }
+              localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(normCfg));
+            }
             if (Array.isArray(d.categories)) localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(d.categories));
             if (Array.isArray(d.resources)) localStorage.setItem(STORAGE_KEYS.RESOURCES, JSON.stringify(d.resources));
             if (Array.isArray(d.socialLinks)) localStorage.setItem(STORAGE_KEYS.SOCIAL, JSON.stringify(d.socialLinks));
@@ -394,8 +427,24 @@ export const db = {
     }
     try {
       const parsed: SiteConfig = JSON.parse(data);
+      let changed = false;
       if (parsed.announcementText && parsed.announcementText.includes('أهلًا بكم زوارنا')) {
         parsed.announcementText = 'تنويه: هذا موقع طلابي غير رسمي يمثل البوابة الرقمية للجنة كلية الهندسة';
+        changed = true;
+      }
+      if (parsed.siteTitle === 'بوابة لجنة كلية الهندسة') {
+        parsed.siteTitle = initialConfig.siteTitle;
+        changed = true;
+      }
+      if (
+        !parsed.footerText ||
+        parsed.footerText.includes('جميع الحقوق') ||
+        parsed.footerText === 'البوابة الرقمية الموحدة لطلبة كلية الهندسة. نجمع لكم الروابط، الخطط، والخدمات لتسهيل مسيرتكم الأكاديمية.'
+      ) {
+        parsed.footerText = initialConfig.footerText;
+        changed = true;
+      }
+      if (changed) {
         localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(parsed));
       }
       return { ...initialConfig, ...parsed };
@@ -624,19 +673,24 @@ export const db = {
   },
 
   isMasterConfigured(): boolean {
-    return localStorage.getItem(STORAGE_KEYS.MASTER_CONFIGURED) === 'true';
+    if (localStorage.getItem(STORAGE_KEYS.MASTER_CONFIGURED) !== 'true') {
+      return false;
+    }
+    const users = db.getUsers();
+    const m = users.find((u) => u.role === 'master_owner');
+    return Boolean(m && m.id === 'usr-master-confirmed-v3' && m.username.trim() !== '' && m.passwordHash !== '');
   },
 
   setupMasterAccount(username: string, password: string): void {
     const users = db.getUsers();
     const existingIndex = users.findIndex((u) => u.role === 'master_owner');
     const masterObj: UserAccount = {
-      id: existingIndex >= 0 ? (users[existingIndex].id || 'usr-master') : 'usr-master',
+      id: 'usr-master-confirmed-v3',
       username: username.trim(),
       passwordHash: password,
       plainPassword: password,
       role: 'master_owner',
-      fullName: 'الأدمن المخفي (المالك الرئيسي)',
+      fullName: 'المسؤول الرئيسي',
       lastLogin: new Date().toISOString().replace('T', ' ').substring(0, 16),
     };
     if (existingIndex >= 0) {
@@ -646,7 +700,8 @@ export const db = {
     }
     localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, 'true');
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-    db.logAction(username, 'تهيئة حساب المالك', 'تم إنشاء أو تحديث بيانات الأدمن المخفي بنجاح');
+    db.logAction(username, 'اعتماد بيانات الدخول', 'تم إنشاء واعتماد بيانات الدخول بنجاح');
+    notifyLiveUpdate();
     void pushAccountsToCloud(users, true);
   },
 
@@ -770,19 +825,19 @@ export const db = {
   },
 
   getAnalytics(): AnalyticsData {
-    if (!localStorage.getItem(STORAGE_KEYS.ANALYTICS_V2_CLEANED)) {
+    if (!localStorage.getItem('eng_comm_analytics_v3_cleaned')) {
       const existingRaw = localStorage.getItem(STORAGE_KEYS.ANALYTICS);
       if (existingRaw) {
         try {
           const existing = JSON.parse(existingRaw);
-          if (existing.totalVisits >= 140 && existing.downloadsCount >= 45) {
+          if ((existing.totalVisits || 0) >= 50 || (existing.downloadsCount || 0) >= 45) {
             localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(initialAnalytics));
           }
         } catch {
           localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(initialAnalytics));
         }
       }
-      localStorage.setItem(STORAGE_KEYS.ANALYTICS_V2_CLEANED, 'true');
+      localStorage.setItem('eng_comm_analytics_v3_cleaned', 'true');
     }
 
     const data = localStorage.getItem(STORAGE_KEYS.ANALYTICS);

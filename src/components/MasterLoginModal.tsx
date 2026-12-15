@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, KeyRound, Eye, EyeOff, Lock, User } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, KeyRound, Eye, EyeOff, Lock, User, Check } from 'lucide-react';
 import { db } from '../services/db';
 
 interface MasterLoginModalProps {
@@ -8,10 +8,20 @@ interface MasterLoginModalProps {
 }
 
 export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onLoginSuccess }) => {
+  const [isConfigured, setIsConfigured] = useState<boolean>(db.isMasterConfigured());
+
+  useEffect(() => {
+    const syncState = () => setIsConfigured(db.isMasterConfigured());
+    window.addEventListener('eng_db_updated', syncState);
+    return () => window.removeEventListener('eng_db_updated', syncState);
+  }, []);
+
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,13 +34,37 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
 
     if (user) {
       db.trackLoginAttempt(true);
-      db.logAction(user.username, 'تسجيل دخول المالك', 'تم الدخول بنجاح لبوابة الأدمن المخفي');
+      db.logAction(user.username, 'تسجيل دخول', 'تم الدخول بنجاح');
       onLoginSuccess('master_owner', user.username);
     } else {
       db.trackLoginAttempt(false);
       setError('اسم المستخدم أو كلمة المرور غير صحيحة');
-      db.logAction(username.trim() || 'unknown', 'فشل دخول المالك', 'محاولة فاشلة للدخول لبوابة الأدمن المخفي');
+      db.logAction(username.trim() || 'unknown', 'محاولة دخول فاشلة', 'بيانات غير صحيحة');
     }
+  };
+
+  const handleSetup = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+
+    if (!username.trim()) {
+      setError('يرجى إدخال اسم المستخدم');
+      return;
+    }
+    if (password.length < 4) {
+      setError('كلمة المرور يجب أن لا تقل عن 4 خانات');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('كلمة المرور وتأكيدها غير متطابقين');
+      return;
+    }
+
+    db.setupMasterAccount(username.trim(), password);
+    setSuccessMsg('تم الاعتماد بنجاح');
+    setTimeout(() => {
+      onLoginSuccess('master_owner', username.trim());
+    }, 500);
   };
 
   return (
@@ -46,13 +80,12 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
         </button>
 
         <div className="text-center mb-6">
-          <div className="w-16 h-16 bg-[#FFA800] text-[#5E000B] rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg border-2 border-white">
-            <KeyRound className="w-8 h-8" />
+          <div className="w-14 h-14 bg-[#FFA800] text-[#5E000B] rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg border-2 border-white">
+            <KeyRound className="w-7 h-7" />
           </div>
-          <h2 className="text-2xl font-black text-[#FFA800]">بوابة الأدمن المخفي (المالك)</h2>
-          <p className="text-xs text-[#FBF2E3]/80 mt-1">
-            صلاحيات كاملة شاملة للتحكم بكافة تفاصيل الموقع والمسؤولين
-          </p>
+          <h2 className="text-xl font-black text-[#FFA800]">
+            {isConfigured ? 'تسجيل الدخول' : 'إنشاء بيانات الدخول'}
+          </h2>
         </div>
 
         {error && (
@@ -61,7 +94,14 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
           </div>
         )}
 
-        <form onSubmit={handleLogin} className="space-y-4">
+        {successMsg && (
+          <div className="bg-emerald-900/90 border border-emerald-500 text-emerald-200 px-4 py-3 rounded-xl text-xs mb-4 font-bold text-center flex items-center justify-center gap-2">
+            <Check className="w-4 h-4 text-emerald-300" />
+            <span>{successMsg}</span>
+          </div>
+        )}
+
+        <form onSubmit={isConfigured ? handleLogin : handleSetup} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-[#FFA800] mb-1">اسم المستخدم</label>
             <div className="relative">
@@ -92,7 +132,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="أدخل كلمة المرور"
-                autoComplete="current-password"
+                autoComplete={isConfigured ? 'current-password' : 'new-password'}
                 className="w-full pr-10 pl-12 py-2.5 bg-[#480007] text-white rounded-xl text-xs sm:text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
               />
               <button
@@ -105,6 +145,26 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
               </button>
             </div>
           </div>
+
+          {!isConfigured && (
+            <div>
+              <label className="block text-xs font-bold text-[#FFA800] mb-1">تأكيد كلمة المرور</label>
+              <div className="relative">
+                <span className="absolute inset-y-0 right-0 flex items-center pr-3 text-[#FFA800]">
+                  <Lock className="w-4 h-4" />
+                </span>
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  placeholder="أعد إدخال كلمة المرور"
+                  autoComplete="new-password"
+                  className="w-full pr-10 pl-4 py-2.5 bg-[#480007] text-white rounded-xl text-xs sm:text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
+                />
+              </div>
+            </div>
+          )}
 
           <div className="flex gap-3 pt-2">
             <button
@@ -119,7 +179,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
               className="flex-1 py-3 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] font-black rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 text-xs active:scale-95"
             >
               <KeyRound className="w-4 h-4" />
-              <span>دخول</span>
+              <span>{isConfigured ? 'دخول' : 'اعتماد ودخول'}</span>
             </button>
           </div>
         </form>

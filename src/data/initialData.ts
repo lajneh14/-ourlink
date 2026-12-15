@@ -1,12 +1,12 @@
 import { Category, Resource, SiteConfig, SocialLink, UserAccount, AuditLog, AnalyticsData } from '../types';
 
 export const initialConfig: SiteConfig = {
-  siteTitle: 'بوابة لجنة كلية الهندسة',
+  siteTitle: 'البوابة الرقمية للجنة كلية الهندسة',
   siteSubtitle: 'البوابة الرقمية الموحدة لطلبة كلية الهندسة - جميع الروابط، الخطط، والأدلة في مكان واحد',
   announcementText: 'تنويه: هذا موقع طلابي غير رسمي يمثل البوابة الرقمية للجنة كلية الهندسة',
   showAnnouncement: true,
   logoUrl: '/assets/committee_logo.jpeg',
-  footerText: 'البوابة الرقمية الموحدة لطلبة كلية الهندسة. نجمع لكم الروابط، الخطط، والخدمات لتسهيل مسيرتكم الأكاديمية.',
+  footerText: 'البوابة الرقمية للجنة كلية الهندسة، منصة طلابية موحدة تهدف إلى خدمة طلبة الكلية وتسهيل مسيرتهم الأكاديمية، من خلال جمع أهم الروابط الرسمية، والخطط الدراسية والاسترشادية، والأدلة الإرشادية، والحاسبات الأكاديمية، ومختلف المصادر والخدمات الطلابية في مكان واحد منظم وسهل الوصول.',
   primaryColor: '#5E000B',
   accentColor: '#FFA800',
   showGpaCalculator: true,

@@ -1,4 +1,27 @@
-export type ResourceType = 'link' | 'pdf' | 'drive' | 'form' | 'image' | 'video' | 'channel' | 'internal';
+export type ResourceType =
+  | 'link'
+  | 'text'
+  | 'pdf'
+  | 'word'
+  | 'excel'
+  | 'docs'
+  | 'drive'
+  | 'form'
+  | 'image'
+  | 'video'
+  | 'channel'
+  | 'internal';
+
+export interface ResourceAttachment {
+  id: string;
+  label: string;
+  kind: ResourceType;
+  url?: string;
+  textContent?: string;
+  fileDataUrl?: string;
+  fileName?: string;
+  fileSize?: string;
+}
 
 export interface Resource {
   id: string;
@@ -7,6 +30,10 @@ export interface Resource {
   description: string;
   type: ResourceType;
   url: string;
+  textContent?: string;
+  fileDataUrl?: string;
+  fileName?: string;
+  attachments?: ResourceAttachment[];
   fileSize?: string;
   icon?: string;
   isAvailable: boolean;

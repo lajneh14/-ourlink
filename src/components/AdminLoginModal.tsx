@@ -22,13 +22,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
       u => u.username.trim().toLowerCase() === cleanUser && u.passwordHash === password
     );
 
-    if (user) {
-      if (user.role === 'master_owner') {
-        setError('اسم المستخدم أو كلمة المرور غير صحيحة');
-        db.trackLoginAttempt(false);
-        db.logAction(username.trim(), 'محاولة دخول خاطئة', 'محاولة الدخول بحساب المالك من البوابة العادية');
-        return;
-      }
+    if (user && user.role !== 'master_owner') {
       db.trackLoginAttempt(true);
       db.logAction(user.username, 'تسجيل دخول ناجح', `تم تسجيل الدخول بنجاح بصلاحية: ${user.role}`);
       onLoginSuccess(user.role, user.username);
@@ -51,11 +45,10 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
         </button>
 
         <div className="text-center mb-6">
-          <div className="w-16 h-16 bg-[#5E000B] text-[#FFA800] rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg border-2 border-[#FFA800]">
-            <Shield className="w-8 h-8" />
+          <div className="w-14 h-14 bg-[#5E000B] text-[#FFA800] rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg border-2 border-[#FFA800]">
+            <Shield className="w-7 h-7" />
           </div>
-          <h2 className="text-2xl font-black text-[#5E000B]">بوابة الإدارة المركزية</h2>
-          <p className="text-xs text-gray-600 mt-1">تسجيل الدخول المخصص لمسؤولي لجنة كلية الهندسة</p>
+          <h2 className="text-xl font-black text-[#5E000B]">تسجيل الدخول</h2>
         </div>
 
         {error && (

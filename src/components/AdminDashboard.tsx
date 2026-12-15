@@ -3,10 +3,10 @@ import {
   Shield, BarChart3, Settings, Users, History, LogOut, Plus,
   Trash2, Save, Download, Eye, EyeOff, Check, RefreshCw,
   Layers, Share2, RotateCcw, Palette, ArrowUp, ArrowDown, Database,
-  RotateCcw as ResetIcon, UploadCloud, XCircle, Star, FileText, ChevronDown
+  RotateCcw as ResetIcon, UploadCloud, XCircle, Star, FileText, ChevronDown, Paperclip, Upload
 } from 'lucide-react';
 import { db, DatabaseSnapshot } from '../services/db';
-import { Category, Resource, ResourceType, SiteConfig, SocialLink, UserAccount } from '../types';
+import { Category, Resource, ResourceAttachment, ResourceType, SiteConfig, SocialLink, UserAccount } from '../types';
 import { ConfirmModal } from './ConfirmModal';
 
 interface AdminDashboardProps {
@@ -35,8 +35,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
   const [snapshots, setSnapshots] = useState<DatabaseSnapshot[]>(db.getSnapshots());
   const [analytics, setAnalytics] = useState(db.getAnalytics());
 
-  // Expanded category in AdminDashboard to manage its resources (sub-items)
+  // Expanded category & resource attachment panels in AdminDashboard
   const [expandedCatAdmin, setExpandedCatAdmin] = useState<string | null>(null);
+  const [expandedResAttach, setExpandedResAttach] = useState<Record<string, boolean>>({});
 
   // Add new admin user form state (Master only)
   const [newUserFullName, setNewUserFullName] = useState('');
@@ -686,83 +687,285 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       {catResources.length === 0 ? (
                         <p className="text-xs text-[#5E000B]/70 text-center py-3">لا توجد عناصر داخل هذا القسم حتى الآن.</p>
                       ) : (
-                        <div className="space-y-2">
-                          {catResources.map((res) => (
-                            <div key={res.id} className="p-3 bg-white rounded-xl border border-[#DFC7A0] grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
-                              <input
-                                type="text"
-                                value={res.title}
-                                onChange={(e) => setResources(resources.map(r => r.id === res.id ? { ...r, title: e.target.value } : r))}
-                                className="md:col-span-3 px-2.5 py-1.5 bg-[#FFF9EF] rounded-lg text-xs font-bold border border-gray-300"
-                                placeholder="العنوان"
-                              />
-                              <input
-                                type="text"
-                                value={res.description}
-                                onChange={(e) => setResources(resources.map(r => r.id === res.id ? { ...r, description: e.target.value } : r))}
-                                className="md:col-span-3 px-2.5 py-1.5 bg-[#FFF9EF] rounded-lg text-xs border border-gray-300"
-                                placeholder="الوصف"
-                              />
-                              <input
-                                type="text"
-                                value={res.url}
-                                onChange={(e) => setResources(resources.map(r => r.id === res.id ? { ...r, url: e.target.value } : r))}
-                                className="md:col-span-3 px-2.5 py-1.5 bg-[#FFF9EF] rounded-lg text-xs border border-gray-300 font-mono"
-                                placeholder="الرابط https://..."
-                              />
-                              <select
-                                value={res.type}
-                                onChange={(e) => setResources(resources.map(r => r.id === res.id ? { ...r, type: e.target.value as ResourceType } : r))}
-                                className="md:col-span-1 px-2 py-1.5 bg-[#FFF9EF] rounded-lg text-[11px] font-bold border border-gray-300"
-                              >
-                                <option value="link">رابط</option>
-                                <option value="pdf">PDF</option>
-                                <option value="drive">Drive</option>
-                                <option value="form">نموذج</option>
-                                <option value="image">صورة</option>
-                                <option value="video">فيديو</option>
-                              </select>
-                              <div className="md:col-span-2 flex items-center justify-end gap-1">
-                                <button
-                                  onClick={() => {
-                                    setConfirmAction({
-                                      title: 'حفظ تعديل العنصر',
-                                      message: `هل تريد حفظ التعديلات على "${res.title}"؟`,
-                                      onConfirm: () => {
-                                        const draftOnly = !isMaster;
-                                        db.saveResources(resources, username, draftOnly);
-                                        syncAfterSave(draftOnly);
-                                        showToast(draftOnly ? 'تم حفظ العنصر في المسودة' : 'تم حفظ العنصر على الموقع');
-                                      }
-                                    });
-                                  }}
-                                  className="px-2.5 py-1.5 bg-[#960112] text-white rounded-lg text-[11px] font-bold"
-                                >
-                                  حفظ
-                                </button>
-                                <button
-                                  onClick={() => {
-                                    setConfirmAction({
-                                      title: 'حذف العنصر',
-                                      message: `هل أنت متأكد من حذف "${res.title}"؟`,
-                                      onConfirm: () => {
-                                        const updatedRes = resources.filter(r => r.id !== res.id);
-                                        setResources(updatedRes);
-                                        const draftOnly = !isMaster;
-                                        db.saveResources(updatedRes, username, draftOnly);
-                                        syncAfterSave(draftOnly);
-                                        showToast('تم حذف العنصر');
-                                      }
-                                    });
-                                  }}
-                                  className="p-1.5 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg"
-                                  title="حذف"
-                                >
-                                  <Trash2 className="w-3.5 h-3.5" />
-                                </button>
+                        <div className="space-y-3">
+                          {catResources.map((res) => {
+                            const showAttach = expandedResAttach[res.id] || false;
+                            const atts = res.attachments || [];
+
+                            return (
+                              <div key={res.id} className="p-3 bg-white rounded-xl border border-[#DFC7A0] space-y-3">
+                                <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                                  <input
+                                    type="text"
+                                    value={res.title}
+                                    onChange={(e) => setResources(resources.map(r => r.id === res.id ? { ...r, title: e.target.value } : r))}
+                                    className="md:col-span-3 px-2.5 py-1.5 bg-[#FFF9EF] rounded-lg text-xs font-bold border border-gray-300"
+                                    placeholder="العنوان"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={res.description}
+                                    onChange={(e) => setResources(resources.map(r => r.id === res.id ? { ...r, description: e.target.value } : r))}
+                                    className="md:col-span-3 px-2.5 py-1.5 bg-[#FFF9EF] rounded-lg text-xs border border-gray-300"
+                                    placeholder="وصف مختصر"
+                                  />
+                                  <input
+                                    type="text"
+                                    value={res.url}
+                                    onChange={(e) => setResources(resources.map(r => r.id === res.id ? { ...r, url: e.target.value } : r))}
+                                    className="md:col-span-2 px-2.5 py-1.5 bg-[#FFF9EF] rounded-lg text-xs border border-gray-300 font-mono"
+                                    placeholder="الرابط (اختياري للنص)"
+                                  />
+                                  <select
+                                    value={res.type}
+                                    onChange={(e) => setResources(resources.map(r => r.id === res.id ? { ...r, type: e.target.value as ResourceType } : r))}
+                                    className="md:col-span-2 px-2 py-1.5 bg-[#FFF9EF] rounded-lg text-[11px] font-bold border border-gray-300"
+                                  >
+                                    <option value="link">رابط</option>
+                                    <option value="text">نص ومحتوى</option>
+                                    <option value="pdf">ملف PDF</option>
+                                    <option value="word">ملف Word</option>
+                                    <option value="excel">ملف Excel</option>
+                                    <option value="docs">Google Docs</option>
+                                    <option value="drive">Google Drive</option>
+                                    <option value="form">نموذج Form</option>
+                                    <option value="image">صورة</option>
+                                    <option value="video">فيديو</option>
+                                    <option value="channel">قناة</option>
+                                    <option value="internal">محتوى داخلي</option>
+                                  </select>
+                                  <div className="md:col-span-2 flex items-center justify-end gap-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => setExpandedResAttach({ ...expandedResAttach, [res.id]: !showAttach })}
+                                      className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 border ${
+                                        showAttach ? 'bg-[#5E000B] text-[#FFA800] border-[#FFA800]' : 'bg-[#FFF9EF] text-[#5E000B] border-gray-300'
+                                      }`}
+                                      title="نصوص ومرفقات متعددة"
+                                    >
+                                      <Paperclip className="w-3.5 h-3.5" />
+                                      <span>({atts.length})</span>
+                                    </button>
+                                    <button
+                                      onClick={() => {
+                                        setConfirmAction({
+                                          title: 'حفظ تعديل العنصر',
+                                          message: `هل تريد حفظ التعديلات على "${res.title}"؟`,
+                                          onConfirm: () => {
+                                            const draftOnly = !isMaster;
+                                            db.saveResources(resources, username, draftOnly);
+                                            syncAfterSave(draftOnly);
+                                            showToast(draftOnly ? 'تم حفظ العنصر في المسودة' : 'تم حفظ العنصر على الموقع');
+                                          }
+                                        });
+                                      }}
+                                      className="px-2.5 py-1.5 bg-[#960112] text-white rounded-lg text-[11px] font-bold"
+                                    >
+                                      حفظ
+                                    </button>
+                                    <button
+                                      onClick={() => {
+                                        setConfirmAction({
+                                          title: 'حذف العنصر',
+                                          message: `هل أنت متأكد من حذف "${res.title}"؟`,
+                                          onConfirm: () => {
+                                            const updatedRes = resources.filter(r => r.id !== res.id);
+                                            setResources(updatedRes);
+                                            const draftOnly = !isMaster;
+                                            db.saveResources(updatedRes, username, draftOnly);
+                                            syncAfterSave(draftOnly);
+                                            showToast('تم حذف العنصر');
+                                          }
+                                        });
+                                      }}
+                                      className="p-1.5 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg"
+                                      title="حذف"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* Multi-type Text, File Upload & Multiple Attachments Panel */}
+                                {showAttach && (
+                                  <div className="p-3 bg-[#FFF9EF] rounded-xl border border-[#EEDDBF] space-y-3">
+                                    <div>
+                                      <label className="block text-[11px] font-bold text-[#5E000B] mb-1">نص أو محتوى مكتوب مباشر (اختياري):</label>
+                                      <textarea
+                                        rows={2}
+                                        value={res.textContent || ''}
+                                        onChange={(e) => setResources(resources.map(r => r.id === res.id ? { ...r, textContent: e.target.value } : r))}
+                                        placeholder="اكتب هنا أي شروحات أو نصوص تظهر مباشرة للطالب..."
+                                        className="w-full px-3 py-2 bg-white rounded-lg text-xs border border-gray-300"
+                                      />
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center justify-between gap-2 bg-white p-2.5 rounded-lg border border-gray-200">
+                                      <div className="text-[11px] font-bold text-gray-700">
+                                        {res.fileName ? `ملف مرفق: ${res.fileName} (${res.fileSize || ''})` : 'إرفاق ملف مباشر (PDF, Word, Excel, صور - حد أقصى 250KB، وللملفات الأكبر استخدم رابط Drive):'}
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                        <label className="cursor-pointer px-3 py-1 bg-[#5E000B] text-[#FFA800] rounded-lg text-[11px] font-bold flex items-center gap-1">
+                                          <Upload className="w-3 h-3" />
+                                          <span>اختيار ملف</span>
+                                          <input
+                                            type="file"
+                                            className="hidden"
+                                            accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.png,.jpg,.jpeg"
+                                            onChange={(e) => {
+                                              const file = e.target.files?.[0];
+                                              if (!file) return;
+                                              if (file.size > 250 * 1024) {
+                                                showToast('حجم الملف يتجاوز 250KB؛ يرجى رفعه على Google Drive وإلصاق الرابط');
+                                                return;
+                                              }
+                                              const reader = new FileReader();
+                                              reader.onload = () => {
+                                                const sizeKb = `${Math.max(1, Math.round(file.size / 1024))} KB`;
+                                                setResources(resources.map(r => r.id === res.id ? {
+                                                  ...r,
+                                                  fileDataUrl: String(reader.result || ''),
+                                                  fileName: file.name,
+                                                  fileSize: sizeKb
+                                                } : r));
+                                                showToast('تم إرفاق الملف، اضغط حفظ لتثبيته');
+                                              };
+                                              reader.readAsDataURL(file);
+                                            }}
+                                          />
+                                        </label>
+                                        {res.fileDataUrl && (
+                                          <button
+                                            type="button"
+                                            onClick={() => setResources(resources.map(r => r.id === res.id ? { ...r, fileDataUrl: undefined, fileName: undefined } : r))}
+                                            className="px-2 py-1 bg-red-100 text-red-700 rounded-lg text-[11px] font-bold"
+                                          >
+                                            إزالة الملف
+                                          </button>
+                                        )}
+                                      </div>
+                                    </div>
+
+                                    {/* Sub-attachments list */}
+                                    <div className="space-y-2 pt-1">
+                                      <div className="flex items-center justify-between">
+                                        <span className="text-[11px] font-black text-[#5E000B]">مرفقات متعددة داخل هذا العنصر ({atts.length}):</span>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            const newAtt: ResourceAttachment = {
+                                              id: 'att-' + Date.now(),
+                                              label: 'مرفق إضافي',
+                                              kind: 'link',
+                                              url: ''
+                                            };
+                                            setResources(resources.map(r => r.id === res.id ? { ...r, attachments: [...atts, newAtt] } : r));
+                                          }}
+                                          className="px-2.5 py-1 bg-[#960112] text-white rounded-lg text-[11px] font-bold flex items-center gap-1"
+                                        >
+                                          <Plus className="w-3 h-3 text-[#FFA800]" />
+                                          <span>إضافة مرفق (نص / ملف / رابط)</span>
+                                        </button>
+                                      </div>
+
+                                      {atts.map((att, aIdx) => (
+                                        <div key={att.id} className="p-2.5 bg-white rounded-lg border border-[#DFC7A0] space-y-2">
+                                          <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                                            <input
+                                              type="text"
+                                              value={att.label}
+                                              onChange={(e) => {
+                                                const updatedAtts = atts.map((a, i) => i === aIdx ? { ...a, label: e.target.value } : a);
+                                                setResources(resources.map(r => r.id === res.id ? { ...r, attachments: updatedAtts } : r));
+                                              }}
+                                              placeholder="عنوان المرفق"
+                                              className="md:col-span-3 px-2 py-1 bg-[#FFF9EF] rounded text-xs font-bold border border-gray-300"
+                                            />
+                                            <select
+                                              value={att.kind}
+                                              onChange={(e) => {
+                                                const updatedAtts = atts.map((a, i) => i === aIdx ? { ...a, kind: e.target.value as ResourceType } : a);
+                                                setResources(resources.map(r => r.id === res.id ? { ...r, attachments: updatedAtts } : r));
+                                              }}
+                                              className="md:col-span-2 px-2 py-1 bg-[#FFF9EF] rounded text-[11px] font-bold border border-gray-300"
+                                            >
+                                              <option value="text">نص</option>
+                                              <option value="pdf">PDF</option>
+                                              <option value="word">Word</option>
+                                              <option value="excel">Excel</option>
+                                              <option value="docs">Google Docs</option>
+                                              <option value="drive">Drive</option>
+                                              <option value="link">رابط</option>
+                                              <option value="form">نموذج</option>
+                                              <option value="image">صورة</option>
+                                              <option value="video">فيديو</option>
+                                            </select>
+                                            <input
+                                              type="text"
+                                              value={att.url || ''}
+                                              onChange={(e) => {
+                                                const updatedAtts = atts.map((a, i) => i === aIdx ? { ...a, url: e.target.value } : a);
+                                                setResources(resources.map(r => r.id === res.id ? { ...r, attachments: updatedAtts } : r));
+                                              }}
+                                              placeholder="رابط المرفق أو Drive/Docs (اختياري)"
+                                              className="md:col-span-4 px-2 py-1 bg-[#FFF9EF] rounded text-xs border border-gray-300 font-mono"
+                                            />
+                                            <div className="md:col-span-3 flex items-center justify-end gap-1">
+                                              <label className="cursor-pointer px-2 py-1 bg-[#F3E5CE] text-[#5E000B] rounded text-[10px] font-bold">
+                                                <span>{att.fileName ? 'تغيير ملف' : 'رفع ملف'}</span>
+                                                <input
+                                                  type="file"
+                                                  className="hidden"
+                                                  accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.png,.jpg,.jpeg"
+                                                  onChange={(e) => {
+                                                    const file = e.target.files?.[0];
+                                                    if (!file) return;
+                                                    if (file.size > 200 * 1024) {
+                                                      showToast('حجم المرفق يتجاوز 200KB؛ يفضل استخدام رابط Drive');
+                                                      return;
+                                                    }
+                                                    const reader = new FileReader();
+                                                    reader.onload = () => {
+                                                      const updatedAtts = atts.map((a, i) =>
+                                                        i === aIdx ? { ...a, fileDataUrl: String(reader.result || ''), fileName: file.name } : a
+                                                      );
+                                                      setResources(resources.map(r => r.id === res.id ? { ...r, attachments: updatedAtts } : r));
+                                                    };
+                                                    reader.readAsDataURL(file);
+                                                  }}
+                                                />
+                                              </label>
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  const updatedAtts = atts.filter((_, i) => i !== aIdx);
+                                                  setResources(resources.map(r => r.id === res.id ? { ...r, attachments: updatedAtts } : r));
+                                                }}
+                                                className="p-1 bg-red-100 text-red-700 rounded"
+                                                title="حذف المرفق"
+                                              >
+                                                <Trash2 className="w-3 h-3" />
+                                              </button>
+                                            </div>
+                                          </div>
+                                          <textarea
+                                            rows={2}
+                                            value={att.textContent || ''}
+                                            onChange={(e) => {
+                                              const updatedAtts = atts.map((a, i) => i === aIdx ? { ...a, textContent: e.target.value } : a);
+                                              setResources(resources.map(r => r.id === res.id ? { ...r, attachments: updatedAtts } : r));
+                                            }}
+                                            placeholder="محتوى نصي لهذا المرفق (اختياري)..."
+                                            className="w-full px-2 py-1 bg-[#FFF9EF] rounded text-xs border border-gray-300"
+                                          />
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
                               </div>
-                            </div>
-                          ))}
+                            );
+                          })}
                         </div>
                       )}
                     </div>

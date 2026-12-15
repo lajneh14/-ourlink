@@ -43,10 +43,19 @@ const STORAGE_KEYS = {
   ANALYTICS_V2_CLEANED: 'eng_comm_analytics_v2_cleaned',
   FAVOURITES: 'eng_comm_favs_v1',
   SNAPSHOTS: 'eng_comm_snapshots_v1',
+  USER_BACKUPS: 'eng_comm_user_backups_v1',
   DRAFT: 'eng_comm_draft_data_v1',
   DRAFT_PENDING: 'eng_comm_draft_pending_v1',
   MASTER_CONFIGURED: 'eng_comm_master_configured_v1',
 };
+
+export interface UserAccountsBackup {
+  id: string;
+  timestamp: string;
+  createdAt: number;
+  label: string;
+  users: UserAccount[];
+}
 
 export interface DatabaseSnapshot {
   id: string;
@@ -106,6 +115,7 @@ const buildAnalyticsPayload = (a: AnalyticsData) => ({
   popularItems: (a.popularItems || []).slice(0, 300),
   categoryVisits: (a.categoryVisits || []).slice(0, 100),
   updatedAt: Date.now(),
+  analyticsVersion: 4,
 });
 
 const pushLiveToCloud = async (username: string) => {
@@ -118,6 +128,7 @@ const pushLiveToCloud = async (username: string) => {
       socialLinks: db.getSocialLinks().slice(0, 100),
       updatedAt: Date.now(),
       updatedBy: safeStr(username, 100, 'master'),
+      brandingVersion: 2,
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
@@ -135,6 +146,7 @@ const pushDraftToCloud = async (isPending: boolean, draft: DraftData, username: 
       socialLinks: (draft.socialLinks || []).slice(0, 100),
       updatedAt: Date.now(),
       updatedBy: safeStr(username, 100, 'superadmin'),
+      brandingVersion: 2,
     });
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
@@ -174,25 +186,48 @@ export const db = {
       if (!cloudBootstrapped) {
         cloudBootstrapped = true;
 
-        // 1. Seed initial live state only if absent in cloud
+        // 1. Seed or upgrade live state branding once (brandingVersion: 2)
         try {
           const liveRef = doc(firestoreDb, 'portal_state', 'live');
           const liveSnap = await getDoc(liveRef);
           if (!liveSnap.exists()) {
+            const cfg = db.getConfig();
             await setDoc(liveRef, {
-              config: db.getConfig(),
+              config: cfg,
               categories: db.getCategories().slice(0, 100),
               resources: db.getResources().slice(0, 500),
               socialLinks: db.getSocialLinks().slice(0, 100),
               updatedAt: Date.now(),
               updatedBy: 'system',
+              brandingVersion: 2,
             });
+          } else {
+            const liveData = liveSnap.data();
+            if (Number(liveData.brandingVersion || 0) < 2) {
+              const upgradedCfg: SiteConfig = {
+                ...initialConfig,
+                ...(liveData.config || {}),
+                siteTitle: initialConfig.siteTitle,
+                footerText: initialConfig.footerText,
+              };
+              localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(upgradedCfg));
+              await setDoc(liveRef, {
+                config: upgradedCfg,
+                categories: Array.isArray(liveData.categories) ? liveData.categories.slice(0, 100) : db.getCategories().slice(0, 100),
+                resources: Array.isArray(liveData.resources) ? liveData.resources.slice(0, 500) : db.getResources().slice(0, 500),
+                socialLinks: Array.isArray(liveData.socialLinks) ? liveData.socialLinks.slice(0, 100) : db.getSocialLinks().slice(0, 100),
+                updatedAt: Date.now(),
+                updatedBy: 'system',
+                brandingVersion: 2,
+              });
+              notifyLiveUpdate();
+            }
           }
         } catch (error) {
           console.error('Cloud live bootstrap error:', error);
         }
 
-        // 2. Seed initial draft state only if absent in cloud
+        // 2. Seed or upgrade draft state branding once (brandingVersion: 2)
         try {
           const draftRef = doc(firestoreDb, 'portal_state', 'draft');
           const draftSnap = await getDoc(draftRef);
@@ -206,20 +241,43 @@ export const db = {
               socialLinks: d.socialLinks.slice(0, 100),
               updatedAt: Date.now(),
               updatedBy: 'system',
+              brandingVersion: 2,
             });
+          } else {
+            const draftData = draftSnap.data();
+            if (Number(draftData.brandingVersion || 0) < 2) {
+              const upgradedDraftCfg: SiteConfig = {
+                ...initialConfig,
+                ...(draftData.config || {}),
+                siteTitle: initialConfig.siteTitle,
+                footerText: initialConfig.footerText,
+              };
+              await setDoc(draftRef, {
+                isPending: Boolean(draftData.isPending),
+                config: upgradedDraftCfg,
+                categories: Array.isArray(draftData.categories) ? draftData.categories.slice(0, 100) : db.getCategories().slice(0, 100),
+                resources: Array.isArray(draftData.resources) ? draftData.resources.slice(0, 500) : db.getResources().slice(0, 500),
+                socialLinks: Array.isArray(draftData.socialLinks) ? draftData.socialLinks.slice(0, 100) : db.getSocialLinks().slice(0, 100),
+                updatedAt: Date.now(),
+                updatedBy: 'system',
+                brandingVersion: 2,
+              });
+            }
           }
         } catch (error) {
           console.error('Cloud draft bootstrap error:', error);
         }
 
-        // 3. Seed or clean legacy inflated analytics in cloud
+        // 3. Seed or reset stale/wrong analytics once (analyticsVersion: 4)
         try {
           const analyticsRef = doc(firestoreDb, 'portal_state', 'analytics');
           const analyticsSnap = await getDoc(analyticsRef);
-          const existingVisits = analyticsSnap.exists() ? Number(analyticsSnap.data()?.totalVisits || 0) : 0;
-          if (!analyticsSnap.exists() || existingVisits >= 50) {
+          const cloudVer = analyticsSnap.exists() ? Number(analyticsSnap.data()?.analyticsVersion || 0) : 0;
+          if (!analyticsSnap.exists() || cloudVer < 4) {
             await setDoc(analyticsRef, buildAnalyticsPayload(initialAnalytics));
             localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(initialAnalytics));
+            localStorage.setItem('eng_comm_analytics_v4_cleaned', 'true');
+            notifyLiveUpdate();
           }
         } catch (error) {
           console.error('Cloud analytics bootstrap error:', error);
@@ -234,7 +292,9 @@ export const db = {
           const masterEntry = cloudUsers.find((u) => u.role === 'master_owner');
           const isAlreadyMigrated =
             masterEntry &&
-            (masterEntry.id === 'usr-master-pending-v3' || masterEntry.id === 'usr-master-confirmed-v3');
+            (masterEntry.id === 'usr-master-pending-v3' ||
+              masterEntry.id === 'usr-master-confirmed-v3' ||
+              (accData?.masterConfigured === true && masterEntry.username.trim() !== '' && masterEntry.passwordHash !== ''));
 
           if (!accSnap.exists() || !isAlreadyMigrated) {
             const nonMaster = cloudUsers.filter((u) => u.role !== 'master_owner');
@@ -366,6 +426,12 @@ export const db = {
           }
         )
       );
+
+      // Count session visit ONLY after cloud bootstrap & listeners are active
+      if (!sessionStorage.getItem('eng_visit_counted_v4')) {
+        sessionStorage.setItem('eng_visit_counted_v4', 'true');
+        db.incrementVisit();
+      }
     };
 
     void bootstrapAndListen();
@@ -666,10 +732,112 @@ export const db = {
     }
   },
 
-  saveUsers(users: UserAccount[]): void {
+  saveUsers(users: UserAccount[], autoBackupLabel?: string): void {
+    if (autoBackupLabel) {
+      const previous = db.getUsers();
+      if (previous.length > 0) {
+        db.createUserBackup(autoBackupLabel, previous);
+      }
+    }
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    const hasConfiguredMaster = users.some(
+      (u) => u.role === 'master_owner' && u.id !== 'usr-master-pending-v3' && u.username.trim() !== '' && u.passwordHash !== ''
+    );
+    if (hasConfiguredMaster) {
+      localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, 'true');
+    }
     notifyLiveUpdate();
-    void pushAccountsToCloud(users, db.isMasterConfigured());
+    void pushAccountsToCloud(users, hasConfiguredMaster || db.isMasterConfigured());
+  },
+
+  getUserBackups(): UserAccountsBackup[] {
+    const raw = localStorage.getItem(STORAGE_KEYS.USER_BACKUPS);
+    if (!raw) return [];
+    try {
+      const parsed: UserAccountsBackup[] = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  },
+
+  createUserBackup(label: string, snapshotUsers?: UserAccount[]): UserAccountsBackup {
+    const backups = db.getUserBackups();
+    const sourceUsers = snapshotUsers ?? db.getUsers();
+    const clonedUsers: UserAccount[] = JSON.parse(JSON.stringify(sourceUsers));
+    const newBackup: UserAccountsBackup = {
+      id: safeId(`ubkp-${Date.now()}-${Math.floor(Math.random() * 1000)}`),
+      timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
+      createdAt: Date.now(),
+      label: safeStr(label, 180, 'نسخة احتياطية لحسابات الأدمنز'),
+      users: clonedUsers,
+    };
+    const next = [newBackup, ...backups].slice(0, 25);
+    localStorage.setItem(STORAGE_KEYS.USER_BACKUPS, JSON.stringify(next));
+    return newBackup;
+  },
+
+  restoreUserBackup(id: string, actorUsername = 'master'): boolean {
+    const backups = db.getUserBackups();
+    const target = backups.find((b) => b.id === id);
+    if (!target || !Array.isArray(target.users) || target.users.length === 0) {
+      return false;
+    }
+    const restoredUsers: UserAccount[] = JSON.parse(JSON.stringify(target.users));
+    db.saveUsers(restoredUsers, `نسخة تلقائية قبل استعادة (${target.label})`);
+    db.logAction(actorUsername, 'استعادة نسخة حسابات الأدمنز', `تمت استعادة نسخة الحسابات: ${target.label}`);
+    return true;
+  },
+
+  importUserAccounts(rawList: unknown, actorUsername = 'master'): { ok: boolean; message: string } {
+    if (!Array.isArray(rawList) || rawList.length === 0) {
+      return { ok: false, message: 'ملف النسخة الاحتياطية لا يحتوي على حسابات صالحة' };
+    }
+    const validRoles = new Set(['admin', 'super_admin', 'master_owner']);
+    const sanitized: UserAccount[] = [];
+    for (let i = 0; i < rawList.length; i++) {
+      const item = rawList[i] as Partial<UserAccount> | null;
+      if (!item || typeof item !== 'object') continue;
+      const uname = typeof item.username === 'string' ? item.username.trim() : '';
+      const pass = typeof item.passwordHash === 'string' ? item.passwordHash : (typeof item.plainPassword === 'string' ? item.plainPassword : '');
+      const role = typeof item.role === 'string' && validRoles.has(item.role) ? (item.role as UserAccount['role']) : null;
+      if (!uname || !pass || !role) continue;
+      sanitized.push({
+        id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : `usr-${Date.now()}-${i}`,
+        username: uname,
+        passwordHash: pass,
+        plainPassword: pass,
+        role,
+        fullName: typeof item.fullName === 'string' && item.fullName.trim() ? item.fullName.trim() : uname,
+        lastLogin: typeof item.lastLogin === 'string' ? item.lastLogin : undefined,
+      });
+    }
+    if (sanitized.length === 0) {
+      return { ok: false, message: 'لم يتم العثور على حسابات مكتملة داخل الملف' };
+    }
+    if (!sanitized.some((u) => u.role === 'master_owner')) {
+      return { ok: false, message: 'يجب أن تحتوي النسخة المستوردة على حساب أدمن رئيسي واحد على الأقل' };
+    }
+    db.saveUsers(sanitized, `نسخة تلقائية قبل استيراد ملف حسابات (${sanitized.length} حساب)`);
+    db.logAction(actorUsername, 'استيراد نسخة حسابات الأدمنز', `تم استيراد واعتماد ${sanitized.length} حساب أدمن`);
+    return { ok: true, message: `تم استيراد ${sanitized.length} حساب ومزامنتها بنجاح` };
+  },
+
+  deleteUserBackup(id: string): void {
+    const backups = db.getUserBackups().filter((b) => b.id !== id);
+    localStorage.setItem(STORAGE_KEYS.USER_BACKUPS, JSON.stringify(backups));
+  },
+
+  exportUserAccountsJSON(): string {
+    return JSON.stringify(
+      {
+        type: 'eng_committee_admin_accounts_backup',
+        exportedAt: new Date().toISOString(),
+        users: db.getUsers(),
+      },
+      null,
+      2
+    );
   },
 
   isMasterConfigured(): boolean {
@@ -678,7 +846,7 @@ export const db = {
     }
     const users = db.getUsers();
     const m = users.find((u) => u.role === 'master_owner');
-    return Boolean(m && m.id === 'usr-master-confirmed-v3' && m.username.trim() !== '' && m.passwordHash !== '');
+    return Boolean(m && m.id !== 'usr-master-pending-v3' && m.username.trim() !== '' && m.passwordHash !== '');
   },
 
   setupMasterAccount(username: string, password: string): void {
@@ -700,6 +868,7 @@ export const db = {
     }
     localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, 'true');
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    db.createUserBackup('إنشاء واعتماد الأدمن الرئيسي', users);
     db.logAction(username, 'اعتماد بيانات الدخول', 'تم إنشاء واعتماد بيانات الدخول بنجاح');
     notifyLiveUpdate();
     void pushAccountsToCloud(users, true);
@@ -825,19 +994,9 @@ export const db = {
   },
 
   getAnalytics(): AnalyticsData {
-    if (!localStorage.getItem('eng_comm_analytics_v3_cleaned')) {
-      const existingRaw = localStorage.getItem(STORAGE_KEYS.ANALYTICS);
-      if (existingRaw) {
-        try {
-          const existing = JSON.parse(existingRaw);
-          if ((existing.totalVisits || 0) >= 50 || (existing.downloadsCount || 0) >= 45) {
-            localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(initialAnalytics));
-          }
-        } catch {
-          localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(initialAnalytics));
-        }
-      }
-      localStorage.setItem('eng_comm_analytics_v3_cleaned', 'true');
+    if (!localStorage.getItem('eng_comm_analytics_v4_cleaned')) {
+      localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(initialAnalytics));
+      localStorage.setItem('eng_comm_analytics_v4_cleaned', 'true');
     }
 
     const data = localStorage.getItem(STORAGE_KEYS.ANALYTICS);
@@ -886,8 +1045,8 @@ export const db = {
       totalVisits: increment(1),
       [`deviceStats.${devKey}`]: increment(1),
       updatedAt: Date.now(),
-    }).catch(() => {
-      void pushAnalyticsToCloud(analytics);
+    }).catch((err) => {
+      console.error('Visit increment error:', err);
     });
   },
 
@@ -902,8 +1061,8 @@ export const db = {
     void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
       [`loginAttempts.${success ? 'success' : 'failed'}`]: increment(1),
       updatedAt: Date.now(),
-    }).catch(() => {
-      void pushAnalyticsToCloud(analytics);
+    }).catch((err) => {
+      console.error('Login attempt track error:', err);
     });
   },
 
@@ -915,8 +1074,8 @@ export const db = {
     void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
       [`calculatorUsage.${type}`]: increment(1),
       updatedAt: Date.now(),
-    }).catch(() => {
-      void pushAnalyticsToCloud(analytics);
+    }).catch((err) => {
+      console.error('Calculator track error:', err);
     });
   },
 
@@ -931,7 +1090,12 @@ export const db = {
       analytics.socialClicks.push({ id, title, count: 1 });
     }
     localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(analytics));
-    void pushAnalyticsToCloud(analytics);
+    void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
+      socialClicks: analytics.socialClicks.slice(0, 100),
+      updatedAt: Date.now(),
+    }).catch(() => {
+      void pushAnalyticsToCloud(analytics);
+    });
   },
 
   trackDownload(itemId: string, title: string): void {
@@ -944,7 +1108,13 @@ export const db = {
       analytics.popularItems.push({ itemId, title, count: 1 });
     }
     localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(analytics));
-    void pushAnalyticsToCloud(analytics);
+    void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
+      downloadsCount: increment(1),
+      popularItems: analytics.popularItems.slice(0, 300),
+      updatedAt: Date.now(),
+    }).catch(() => {
+      void pushAnalyticsToCloud(analytics);
+    });
   },
 
   trackCategoryVisit(categoryId: string): void {
@@ -956,7 +1126,12 @@ export const db = {
       analytics.categoryVisits.push({ categoryId, count: 1 });
     }
     localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(analytics));
-    void pushAnalyticsToCloud(analytics);
+    void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
+      categoryVisits: analytics.categoryVisits.slice(0, 100),
+      updatedAt: Date.now(),
+    }).catch(() => {
+      void pushAnalyticsToCloud(analytics);
+    });
   },
 
   getFavourites(): string[] {

@@ -12,9 +12,10 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { MasterVaultDashboard } from './components/MasterVaultDashboard';
 import { GpaCalculatorModal } from './components/GpaCalculatorModal';
 import { LoansCalculatorModal } from './components/LoansCalculatorModal';
+import { renderSocialIcon } from './utils/socialIcons';
 import { 
-  Heart, Search, ExternalLink, ArrowRight, Instagram, 
-  Send, MessageCircle, Facebook, Youtube, Globe, Calculator, Award, Sparkles, BookOpen, Layers, ChevronDown, FileText 
+  Heart, Search, ExternalLink, ArrowRight,
+  Calculator, Award, Sparkles, BookOpen, Layers, ChevronDown, FileText 
 } from 'lucide-react';
 
 export default function App() {
@@ -54,10 +55,6 @@ export default function App() {
 
   useEffect(() => {
     const unsubscribeCloud = db.initCloudSync();
-    if (!sessionStorage.getItem('eng_visit_counted_v1')) {
-      sessionStorage.setItem('eng_visit_counted_v1', 'true');
-      db.incrementVisit();
-    }
     window.addEventListener('eng_db_updated', refreshFromDb);
     return () => {
       unsubscribeCloud();
@@ -126,16 +123,7 @@ export default function App() {
   };
 
   const getSocialIcon = (iconName: string) => {
-    switch (iconName.toLowerCase()) {
-      case 'instagram': return <Instagram className="w-4 h-4 text-white" />;
-      case 'send':
-      case 'telegram': return <Send className="w-4 h-4 text-white" />;
-      case 'messagecircle':
-      case 'whatsapp': return <MessageCircle className="w-4 h-4 text-white" />;
-      case 'facebook': return <Facebook className="w-4 h-4 text-white" />;
-      case 'youtube': return <Youtube className="w-4 h-4 text-white" />;
-      default: return <Globe className="w-4 h-4 text-white" />;
-    }
+    return renderSocialIcon(iconName, 'w-4 h-4 text-white');
   };
 
   const globalFilteredResources = searchQuery.trim() ? resources.filter(res => 

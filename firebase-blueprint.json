@@ -29,6 +29,10 @@
           "type": "string",
           "maxLength": 100,
           "description": "Username of the admin who made the last live update."
+        },
+        "brandingVersion": {
+          "type": "number",
+          "description": "Schema migration version for default header/footer branding."
         }
       },
       "required": ["config", "categories", "resources", "socialLinks", "updatedAt", "updatedBy"]
@@ -114,6 +118,10 @@
         "updatedAt": {
           "type": "number",
           "description": "Last analytics update timestamp."
+        },
+        "analyticsVersion": {
+          "type": "number",
+          "description": "Analytics reset version marker."
         }
       },
       "required": ["totalVisits", "deviceStats", "loginAttempts", "downloadsCount", "printsCount", "calculatorUsage", "socialClicks", "popularItems", "categoryVisits", "updatedAt"]

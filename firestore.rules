@@ -20,30 +20,32 @@ service cloud.firestore {
 
     function isValidLiveState(data) {
       return data.keys().hasAll(['config', 'categories', 'resources', 'socialLinks', 'updatedAt', 'updatedBy'])
-        && data.keys().hasOnly(['config', 'categories', 'resources', 'socialLinks', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['config', 'categories', 'resources', 'socialLinks', 'updatedAt', 'updatedBy', 'brandingVersion'])
         && data.config is map
         && data.categories is list && data.categories.size() <= 100 && (data.categories.size() == 0 || data.categories[0] is map)
         && data.resources is list && data.resources.size() <= 500 && (data.resources.size() == 0 || data.resources[0] is map)
         && data.socialLinks is list && data.socialLinks.size() <= 100 && (data.socialLinks.size() == 0 || data.socialLinks[0] is map)
         && data.updatedAt is number && data.updatedAt >= 0
-        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 100;
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 100
+        && (!('brandingVersion' in data) || data.brandingVersion is number);
     }
 
     function isValidDraftState(data) {
       return data.keys().hasAll(['isPending', 'config', 'categories', 'resources', 'socialLinks', 'updatedAt', 'updatedBy'])
-        && data.keys().hasOnly(['isPending', 'config', 'categories', 'resources', 'socialLinks', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['isPending', 'config', 'categories', 'resources', 'socialLinks', 'updatedAt', 'updatedBy', 'brandingVersion'])
         && data.isPending is bool
         && data.config is map
         && data.categories is list && data.categories.size() <= 100 && (data.categories.size() == 0 || data.categories[0] is map)
         && data.resources is list && data.resources.size() <= 500 && (data.resources.size() == 0 || data.resources[0] is map)
         && data.socialLinks is list && data.socialLinks.size() <= 100 && (data.socialLinks.size() == 0 || data.socialLinks[0] is map)
         && data.updatedAt is number && data.updatedAt >= 0
-        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 100;
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 100
+        && (!('brandingVersion' in data) || data.brandingVersion is number);
     }
 
     function isValidAnalytics(data) {
       return data.keys().hasAll(['totalVisits', 'deviceStats', 'loginAttempts', 'downloadsCount', 'printsCount', 'calculatorUsage', 'socialClicks', 'popularItems', 'categoryVisits', 'updatedAt'])
-        && data.keys().hasOnly(['totalVisits', 'deviceStats', 'loginAttempts', 'downloadsCount', 'printsCount', 'calculatorUsage', 'socialClicks', 'popularItems', 'categoryVisits', 'updatedAt'])
+        && data.keys().hasOnly(['totalVisits', 'deviceStats', 'loginAttempts', 'downloadsCount', 'printsCount', 'calculatorUsage', 'socialClicks', 'popularItems', 'categoryVisits', 'updatedAt', 'analyticsVersion'])
         && data.totalVisits is number && data.totalVisits >= 0
         && data.deviceStats is map
         && data.deviceStats.keys().hasAll(['mobile', 'desktop', 'tablet'])
@@ -59,7 +61,8 @@ service cloud.firestore {
         && data.socialClicks is list && data.socialClicks.size() <= 100
         && data.popularItems is list && data.popularItems.size() <= 300
         && data.categoryVisits is list && data.categoryVisits.size() <= 100
-        && data.updatedAt is number && data.updatedAt >= 0;
+        && data.updatedAt is number && data.updatedAt >= 0
+        && (!('analyticsVersion' in data) || data.analyticsVersion is number);
     }
 
     function isValidAccountsDoc(data) {

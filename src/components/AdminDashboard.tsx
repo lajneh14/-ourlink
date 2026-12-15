@@ -3,11 +3,13 @@ import {
   Shield, BarChart3, Settings, Users, History, LogOut, Plus,
   Trash2, Save, Download, Eye, EyeOff, Check, RefreshCw,
   Layers, Share2, RotateCcw, Palette, ArrowUp, ArrowDown, Database,
-  RotateCcw as ResetIcon, UploadCloud, XCircle, Star, FileText, ChevronDown, Paperclip, Upload
+  RotateCcw as ResetIcon, UploadCloud, XCircle, Star, FileText, ChevronDown, Paperclip, Upload,
+  ArrowUpCircle, ArrowDownCircle, KeyRound
 } from 'lucide-react';
-import { db, DatabaseSnapshot } from '../services/db';
+import { db, DatabaseSnapshot, UserAccountsBackup } from '../services/db';
 import { Category, Resource, ResourceAttachment, ResourceType, SiteConfig, SocialLink, UserAccount } from '../types';
 import { ConfirmModal } from './ConfirmModal';
+import { SOCIAL_ICON_OPTIONS, renderSocialIcon, getSocialIconLabel } from '../utils/socialIcons';
 
 interface AdminDashboardProps {
   role: 'admin' | 'super_admin' | 'master_owner';
@@ -32,12 +34,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
   const [isDraftPending, setIsDraftPending] = useState<boolean>(db.isDraftPending());
 
   const [users, setUsers] = useState<UserAccount[]>(db.getUsers());
+  const [userBackups, setUserBackups] = useState<UserAccountsBackup[]>(db.getUserBackups());
+  const [userBackupLabel, setUserBackupLabel] = useState('');
   const [snapshots, setSnapshots] = useState<DatabaseSnapshot[]>(db.getSnapshots());
   const [analytics, setAnalytics] = useState(db.getAnalytics());
 
-  // Expanded category & resource attachment panels in AdminDashboard
+  // Expanded category & resource attachment panels & social icon picker in AdminDashboard
   const [expandedCatAdmin, setExpandedCatAdmin] = useState<string | null>(null);
   const [expandedResAttach, setExpandedResAttach] = useState<Record<string, boolean>>({});
+  const [openIconPickerId, setOpenIconPickerId] = useState<string | null>(null);
 
   // Add new admin user form state (Master only)
   const [newUserFullName, setNewUserFullName] = useState('');
@@ -58,6 +63,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
       setAnalytics(db.getAnalytics());
       setSnapshots(db.getSnapshots());
       setUsers(db.getUsers());
+      setUserBackups(db.getUserBackups());
       setIsDraftPending(db.isDraftPending());
     };
     window.addEventListener('eng_db_updated', syncDashboardLists);
@@ -86,6 +92,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
     setSnapshots(db.getSnapshots());
     setAnalytics(db.getAnalytics());
     setUsers(db.getUsers());
+    setUserBackups(db.getUserBackups());
   };
 
   // Move Category Up / Down
@@ -1006,6 +1013,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     const draftOnly = !isMaster;
                     db.saveSocialLinks(updated, username, draftOnly);
                     syncAfterSave(draftOnly);
+                    setOpenIconPickerId(newLink.id);
                     showToast(draftOnly ? 'تمت الإضافة للمسودة' : 'تمت إضافة الرابط بنجاح');
                   }
                 });
@@ -1018,116 +1026,179 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
           </div>
 
           <div className="space-y-4">
-            {socialLinks.map((soc, idx) => (
-              <div
-                key={soc.id}
-                className={`p-4 rounded-2xl border transition ${
-                  soc.isActive !== false ? 'bg-[#FFF9EF] border-gray-200' : 'bg-gray-100 border-gray-300 opacity-70'
-                } flex flex-col md:flex-row items-center gap-4`}
-              >
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => moveSocialLink(idx, 'up')}
-                    disabled={idx === 0}
-                    className="p-1.5 bg-white border border-gray-300 rounded-lg text-gray-600 disabled:opacity-30 hover:bg-gray-50"
-                  >
-                    <ArrowUp className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => moveSocialLink(idx, 'down')}
-                    disabled={idx === socialLinks.length - 1}
-                    className="p-1.5 bg-white border border-gray-300 rounded-lg text-gray-600 disabled:opacity-30 hover:bg-gray-50"
-                  >
-                    <ArrowDown className="w-3.5 h-3.5" />
-                  </button>
+            {socialLinks.map((soc, idx) => {
+              const isIconPickerOpen = openIconPickerId === soc.id;
+              return (
+                <div
+                  key={soc.id}
+                  className={`p-4 rounded-2xl border transition space-y-3 ${
+                    soc.isActive !== false ? 'bg-[#FFF9EF] border-gray-200' : 'bg-gray-100 border-gray-300 opacity-70'
+                  }`}
+                >
+                  <div className="flex flex-col md:flex-row items-center gap-3">
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        onClick={() => moveSocialLink(idx, 'up')}
+                        disabled={idx === 0}
+                        className="p-1.5 bg-white border border-gray-300 rounded-lg text-gray-600 disabled:opacity-30 hover:bg-gray-50"
+                        title="تحريك للأعلى"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => moveSocialLink(idx, 'down')}
+                        disabled={idx === socialLinks.length - 1}
+                        className="p-1.5 bg-white border border-gray-300 rounded-lg text-gray-600 disabled:opacity-30 hover:bg-gray-50"
+                        title="تحريك للأسفل"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+
+                      {/* Visual Icon Picker Toggle */}
+                      <button
+                        type="button"
+                        onClick={() => setOpenIconPickerId(isIconPickerOpen ? null : soc.id)}
+                        className="px-2.5 py-1.5 bg-[#5E000B] hover:bg-[#74000E] text-white rounded-xl text-[11px] font-bold flex items-center gap-1.5 border border-[#FFA800]/60 shadow-xs shrink-0"
+                        title="اختيار أيقونة المنصة"
+                      >
+                        <span className="w-5 h-5 rounded-md bg-[#960112] flex items-center justify-center">
+                          {renderSocialIcon(soc.icon, 'w-3.5 h-3.5 text-[#FFA800]')}
+                        </span>
+                        <span className="hidden sm:inline">{getSocialIconLabel(soc.icon)}</span>
+                        <ChevronDown className={`w-3.5 h-3.5 text-[#FFA800] transition-transform ${isIconPickerOpen ? 'rotate-180' : ''}`} />
+                      </button>
+                    </div>
+
+                    <input
+                      type="text"
+                      value={soc.title}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSocialLinks(socialLinks.map(s => s.id === soc.id ? { ...s, title: val } : s));
+                      }}
+                      className="w-full md:w-1/3 px-3 py-2 bg-white rounded-xl text-sm font-bold border border-gray-300"
+                      placeholder="عنوان الصفحة أو الجروب"
+                    />
+
+                    <input
+                      type="text"
+                      value={soc.url}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSocialLinks(socialLinks.map(s => s.id === soc.id ? { ...s, url: val } : s));
+                      }}
+                      className="w-full md:flex-1 px-3 py-2 bg-white rounded-xl text-sm border border-gray-300 font-mono"
+                      placeholder="الرابط https://..."
+                    />
+
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={() => {
+                          setConfirmAction({
+                            title: 'حفظ التعديل',
+                            message: `هل تريد حفظ التعديلات على "${soc.title}"؟`,
+                            onConfirm: () => {
+                              const draftOnly = !isMaster;
+                              db.saveSocialLinks(socialLinks, username, draftOnly);
+                              syncAfterSave(draftOnly);
+                              setOpenIconPickerId(null);
+                              showToast(draftOnly ? 'تم حفظ التعديل في المسودة' : 'تم حفظ التعديل بنجاح');
+                            }
+                          });
+                        }}
+                        className="px-3 py-1.5 bg-[#960112] text-white rounded-xl text-xs font-bold hover:bg-[#74000E]"
+                      >
+                        حفظ
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          const newStatus = soc.isActive === false ? true : false;
+                          setConfirmAction({
+                            title: newStatus ? 'إظهار الرابط' : 'إخفاء الرابط',
+                            message: `هل تريد ${newStatus ? 'إظهار' : 'إخفاء'} الرابط "${soc.title}"؟`,
+                            onConfirm: () => {
+                              const updated = socialLinks.map(s => s.id === soc.id ? { ...s, isActive: newStatus } : s);
+                              setSocialLinks(updated);
+                              const draftOnly = !isMaster;
+                              db.saveSocialLinks(updated, username, draftOnly);
+                              syncAfterSave(draftOnly);
+                              showToast(newStatus ? 'تم إظهار الرابط' : 'تم إخفاء الرابط');
+                            }
+                          });
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                          soc.isActive !== false ? 'bg-green-100 text-green-800 hover:bg-green-200' : 'bg-gray-300 text-gray-700 hover:bg-gray-400'
+                        }`}
+                      >
+                        {soc.isActive !== false ? 'ظاهر' : 'مخفي'}
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setConfirmAction({
+                            title: 'حذف الرابط',
+                            message: `هل أنت متأكد من حذف الرابط "${soc.title}"؟`,
+                            onConfirm: () => {
+                              const updated = socialLinks.filter(s => s.id !== soc.id);
+                              setSocialLinks(updated);
+                              const draftOnly = !isMaster;
+                              db.saveSocialLinks(updated, username, draftOnly);
+                              syncAfterSave(draftOnly);
+                              showToast('تم الحذف بنجاح');
+                            }
+                          });
+                        }}
+                        className="p-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Expanded Visual Icon Picker Grid */}
+                  {isIconPickerOpen && (
+                    <div className="p-3 bg-white rounded-xl border border-[#DFC7A0] space-y-2 animate-fadeIn">
+                      <div className="text-[11px] font-black text-[#5E000B]">اختر أيقونة المنصة (اضغط "حفظ" بعد الاختيار لتثبيتها):</div>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2">
+                        {SOCIAL_ICON_OPTIONS.map((opt) => {
+                          const isSelected =
+                            (soc.icon || '').toLowerCase() === opt.key.toLowerCase() ||
+                            (soc.icon || '').toLowerCase() === opt.platform.toLowerCase();
+                          return (
+                            <button
+                              key={opt.key}
+                              type="button"
+                              onClick={() => {
+                                setSocialLinks(
+                                  socialLinks.map((s) =>
+                                    s.id === soc.id ? { ...s, icon: opt.key, platform: opt.platform } : s
+                                  )
+                                );
+                              }}
+                              className={`p-2 rounded-xl border text-[11px] font-bold flex flex-col items-center gap-1.5 transition ${
+                                isSelected
+                                  ? 'bg-[#5E000B] text-[#FFA800] border-[#FFA800] shadow-sm'
+                                  : 'bg-[#FFF9EF] text-[#2D1517] border-[#EEDDBF] hover:bg-[#DFCEB4]/60'
+                              }`}
+                            >
+                              <span
+                                className={`w-7 h-7 rounded-lg flex items-center justify-center ${
+                                  isSelected ? 'bg-[#960112]' : 'bg-[#5E000B]'
+                                }`}
+                              >
+                                {renderSocialIcon(opt.key, 'w-4 h-4 text-white')}
+                              </span>
+                              <span className="truncate w-full text-center">{opt.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
-
-                <input
-                  type="text"
-                  value={soc.title}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setSocialLinks(socialLinks.map(s => s.id === soc.id ? { ...s, title: val } : s));
-                  }}
-                  className="w-full md:w-1/3 px-3 py-2 bg-white rounded-xl text-sm font-bold border border-gray-300"
-                  placeholder="عنوان الصفحة أو الجروب"
-                />
-
-                <input
-                  type="text"
-                  value={soc.url}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setSocialLinks(socialLinks.map(s => s.id === soc.id ? { ...s, url: val } : s));
-                  }}
-                  className="w-full md:flex-1 px-3 py-2 bg-white rounded-xl text-sm border border-gray-300 font-mono"
-                  placeholder="الرابط https://..."
-                />
-
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => {
-                      setConfirmAction({
-                        title: 'حفظ التعديل',
-                        message: `هل تريد حفظ التعديلات على "${soc.title}"؟`,
-                        onConfirm: () => {
-                          const draftOnly = !isMaster;
-                          db.saveSocialLinks(socialLinks, username, draftOnly);
-                          syncAfterSave(draftOnly);
-                          showToast(draftOnly ? 'تم حفظ التعديل في المسودة' : 'تم حفظ التعديل بنجاح');
-                        }
-                      });
-                    }}
-                    className="px-3 py-1.5 bg-[#960112] text-white rounded-xl text-xs font-bold hover:bg-[#74000E]"
-                  >
-                    حفظ
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      const newStatus = soc.isActive === false ? true : false;
-                      setConfirmAction({
-                        title: newStatus ? 'إظهار الرابط' : 'إخفاء الرابط',
-                        message: `هل تريد ${newStatus ? 'إظهار' : 'إخفاء'} الرابط "${soc.title}"؟`,
-                        onConfirm: () => {
-                          const updated = socialLinks.map(s => s.id === soc.id ? { ...s, isActive: newStatus } : s);
-                          setSocialLinks(updated);
-                          const draftOnly = !isMaster;
-                          db.saveSocialLinks(updated, username, draftOnly);
-                          syncAfterSave(draftOnly);
-                          showToast(newStatus ? 'تم إظهار الرابط' : 'تم إخفاء الرابط');
-                        }
-                      });
-                    }}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
-                      soc.isActive !== false ? 'bg-green-100 text-green-800 hover:bg-green-200' : 'bg-gray-300 text-gray-700 hover:bg-gray-400'
-                    }`}
-                  >
-                    {soc.isActive !== false ? 'ظاهر' : 'مخفي'}
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setConfirmAction({
-                        title: 'حذف الرابط',
-                        message: `هل أنت متأكد من حذف الرابط "${soc.title}"؟`,
-                        onConfirm: () => {
-                          const updated = socialLinks.filter(s => s.id !== soc.id);
-                          setSocialLinks(updated);
-                          const draftOnly = !isMaster;
-                          db.saveSocialLinks(updated, username, draftOnly);
-                          syncAfterSave(draftOnly);
-                          showToast('تم الحذف بنجاح');
-                        }
-                      });
-                    }}
-                    className="p-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
@@ -1564,21 +1635,48 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                 ))}
             </div>
           ) : (
-            /* Master Admin full CRUD over ALL admins including username & password */
+            /* Master Admin full CRUD over ALL admins including username, password, promote/demote, and account backups */
             <>
               <div className="space-y-4">
                 {users.map((usr, index) => {
                   const key = usr.id || `user-${index}`;
                   const isVis = showPasswordMap[key] || false;
                   const masterCount = users.filter(u => u.role === 'master_owner').length;
-                  const canDelete = !(usr.role === 'master_owner' && masterCount <= 1) && usr.username !== username;
+                  const isCurrentSelf = usr.username.trim().toLowerCase() === username.trim().toLowerCase();
+                  const canDelete = !(usr.role === 'master_owner' && masterCount <= 1) && !isCurrentSelf;
+
+                  const nextPromoteRole: UserAccount['role'] | null =
+                    usr.role === 'admin' ? 'super_admin' : usr.role === 'super_admin' ? 'master_owner' : null;
+                  const nextDemoteRole: UserAccount['role'] | null =
+                    usr.role === 'super_admin'
+                      ? 'admin'
+                      : usr.role === 'master_owner' && masterCount > 1 && !isCurrentSelf
+                      ? 'super_admin'
+                      : null;
+
+                  const generateStrongPass = () => {
+                    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#$';
+                    let gen = '';
+                    for (let k = 0; k < 10; k++) {
+                      gen += chars[Math.floor(Math.random() * chars.length)];
+                    }
+                    setUsers(users.map((u, i) => (i === index ? { ...u, passwordHash: gen, plainPassword: gen } : u)));
+                    setShowPasswordMap({ ...showPasswordMap, [key]: true });
+                  };
 
                   return (
                     <div key={key} className="p-4 bg-[#FFF9EF] rounded-2xl border border-[#EEDDBF] space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="inline-block bg-[#5E000B] text-[#FFA800] text-[11px] font-black px-3 py-1 rounded-full">
-                          {roleLabel(usr.role)}
-                        </span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="inline-block bg-[#5E000B] text-[#FFA800] text-[11px] font-black px-3 py-1 rounded-full">
+                            {roleLabel(usr.role)}
+                          </span>
+                          {isCurrentSelf && (
+                            <span className="inline-block bg-emerald-100 text-emerald-800 border border-emerald-300 text-[10px] font-black px-2.5 py-0.5 rounded-full">
+                              حسابك الحالي
+                            </span>
+                          )}
+                        </div>
                         {usr.lastLogin && (
                           <span className="text-[11px] text-gray-500 font-mono">آخر دخول: {usr.lastLogin}</span>
                         )}
@@ -1612,7 +1710,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-bold text-gray-700 mb-1">كلمة المرور:</label>
+                          <div className="flex items-center justify-between mb-1">
+                            <label className="text-[11px] font-bold text-gray-700">كلمة المرور:</label>
+                            <button
+                              type="button"
+                              onClick={generateStrongPass}
+                              className="text-[10px] font-bold text-[#960112] hover:underline flex items-center gap-0.5"
+                            >
+                              <KeyRound className="w-3 h-3" />
+                              <span>توليد عشوائية</span>
+                            </button>
+                          </div>
                           <div className="relative">
                             <input
                               type={isVis ? 'text' : 'password'}
@@ -1634,20 +1742,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         </div>
 
                         <div className="flex items-center gap-2">
-                          {usr.role !== 'master_owner' && (
-                            <select
-                              value={usr.role}
-                              onChange={(e) => {
-                                const val = e.target.value as 'admin' | 'super_admin';
-                                setUsers(users.map((u, i) => i === index ? { ...u, role: val } : u));
-                              }}
-                              className="px-2.5 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300"
-                            >
-                              <option value="admin">أدمن تحليلات</option>
-                              <option value="super_admin">سوبر أدمن</option>
-                            </select>
-                          )}
-
                           <button
                             onClick={() => {
                               const trimmed = usr.username.trim();
@@ -1662,19 +1756,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                               }
                               setConfirmAction({
                                 title: 'تأكيد تعديل بيانات الحساب',
-                                message: `هل أنت متأكد من حفظ التعديلات على حساب "${trimmed}" (اليوزر وكلمة السر)؟`,
+                                message: `هل أنت متأكد من حفظ التعديلات على حساب "${trimmed}" (اليوزر وكلمة السر)؟ سيتم أخذ نسخة احتياطية تلقائية قبل الحفظ.`,
                                 onConfirm: () => {
                                   const cleaned = users.map((u, i) => i === index ? { ...u, username: trimmed } : u);
                                   setUsers(cleaned);
-                                  db.saveUsers(cleaned);
+                                  db.saveUsers(cleaned, `نسخة تلقائية قبل تعديل حساب ${trimmed}`);
+                                  setUserBackups(db.getUserBackups());
                                   db.logAction(username, 'تعديل حساب مسؤول', `تم تعديل بيانات حساب ${trimmed}`);
-                                  showToast('تم حفظ بيانات الحساب بنجاح');
+                                  showToast('تم حفظ بيانات الحساب مع أخذ نسخة احتياطية');
                                 }
                               });
                             }}
-                            className="flex-1 px-4 py-2 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold"
+                            className="flex-1 px-4 py-2 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1"
                           >
-                            حفظ
+                            <Save className="w-3.5 h-3.5" />
+                            <span>حفظ التعديل</span>
                           </button>
 
                           {canDelete && (
@@ -1682,13 +1778,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                               onClick={() => {
                                 setConfirmAction({
                                   title: 'حذف حساب مسؤول',
-                                  message: `هل أنت متأكد من حذف حساب "${usr.username}" نهائياً؟`,
+                                  message: `هل أنت متأكد من حذف حساب "${usr.username}"؟ سيتم أخذ نسخة احتياطية قبل الحذف.`,
                                   onConfirm: () => {
                                     const updated = users.filter((_, i) => i !== index);
                                     setUsers(updated);
-                                    db.saveUsers(updated);
+                                    db.saveUsers(updated, `نسخة تلقائية قبل حذف حساب ${usr.username}`);
+                                    setUserBackups(db.getUserBackups());
                                     db.logAction(username, 'حذف حساب مسؤول', `تم حذف حساب ${usr.username}`);
-                                    showToast('تم حذف الحساب بنجاح');
+                                    showToast('تم حذف الحساب مع حفظ نسخة احتياطية');
                                   }
                                 });
                               }}
@@ -1697,6 +1794,72 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Promote / Demote Controls Row */}
+                      <div className="pt-2 border-t border-[#EEDDBF] flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[11px] font-bold text-gray-600">تعديل الرتبة والصلاحيات:</span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {nextPromoteRole && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const targetLabel = roleLabel(nextPromoteRole);
+                                setConfirmAction({
+                                  title: 'ترقية صلاحية الحساب',
+                                  message: `هل أنت متأكد من ترقية "${usr.username}" من (${roleLabel(usr.role)}) إلى (${targetLabel})؟`,
+                                  onConfirm: () => {
+                                    const updated = users.map((u, i) =>
+                                      i === index ? { ...u, role: nextPromoteRole } : u
+                                    );
+                                    setUsers(updated);
+                                    db.saveUsers(updated, `نسخة تلقائية قبل ترقية ${usr.username} إلى ${targetLabel}`);
+                                    setUserBackups(db.getUserBackups());
+                                    db.logAction(username, 'ترقية حساب مسؤول', `تمت ترقية ${usr.username} إلى ${targetLabel}`);
+                                    showToast(`تمت ترقية ${usr.username} إلى ${targetLabel}`);
+                                  }
+                                });
+                              }}
+                              className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-[11px] font-bold flex items-center gap-1.5 shadow-xs"
+                            >
+                              <ArrowUpCircle className="w-3.5 h-3.5 text-[#FFA800]" />
+                              <span>ترقية إلى {nextPromoteRole === 'super_admin' ? 'سوبر أدمن' : 'أدمن رئيسي'}</span>
+                            </button>
+                          )}
+
+                          {nextDemoteRole && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const targetLabel = roleLabel(nextDemoteRole);
+                                setConfirmAction({
+                                  title: 'خفض صلاحية الحساب',
+                                  message: `هل أنت متأكد من خفض رتبة "${usr.username}" من (${roleLabel(usr.role)}) إلى (${targetLabel})؟`,
+                                  onConfirm: () => {
+                                    const updated = users.map((u, i) =>
+                                      i === index ? { ...u, role: nextDemoteRole } : u
+                                    );
+                                    setUsers(updated);
+                                    db.saveUsers(updated, `نسخة تلقائية قبل خفض ${usr.username} إلى ${targetLabel}`);
+                                    setUserBackups(db.getUserBackups());
+                                    db.logAction(username, 'خفض حساب مسؤول', `تم خفض رتبة ${usr.username} إلى ${targetLabel}`);
+                                    showToast(`تم خفض ${usr.username} إلى ${targetLabel}`);
+                                  }
+                                });
+                              }}
+                              className="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-[#5E000B] border border-amber-300 rounded-xl text-[11px] font-bold flex items-center gap-1.5"
+                            >
+                              <ArrowDownCircle className="w-3.5 h-3.5 text-[#960112]" />
+                              <span>خفض إلى {nextDemoteRole === 'admin' ? 'أدمن تحليلات' : 'سوبر أدمن'}</span>
+                            </button>
+                          )}
+
+                          {!nextPromoteRole && !nextDemoteRole && (
+                            <span className="text-[11px] text-gray-500 font-bold">
+                              أعلى صلاحية (لا يمكن خفض الحساب الرئيسي الوحيد)
+                            </span>
                           )}
                         </div>
                       </div>
@@ -1776,7 +1939,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             };
                             const updated = [...users, created];
                             setUsers(updated);
-                            db.saveUsers(updated);
+                            db.saveUsers(updated, `نسخة تلقائية قبل إضافة حساب ${cleanU}`);
+                            setUserBackups(db.getUserBackups());
                             db.logAction(username, 'إضافة حساب مسؤول', `تم إنشاء حساب ${cleanU} (${newUserRole})`);
                             setNewUserFullName('');
                             setNewUserUsername('');
@@ -1791,6 +1955,186 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     </button>
                   </div>
                 </div>
+              </div>
+
+              {/* Admin Accounts Backups Section */}
+              <div className="p-5 bg-[#FFF9EF] rounded-2xl border-2 border-[#EEDDBF] space-y-4">
+                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-black text-[#5E000B] flex items-center gap-2">
+                      <Database className="w-4 h-4 text-[#FFA800]" />
+                      <span>النسخ الاحتياطية لحسابات الأدمنز</span>
+                    </h3>
+                    <p className="text-[11px] text-gray-600 mt-0.5">
+                      يتم حفظ نسخة تلقائية قبل أي تعديل أو ترقية أو خفض أو حذف، كما يمكنك أخذ نسخة يدوية أو تصديرها واستعادتها في أي وقت.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-col md:flex-row items-stretch md:items-center gap-2">
+                  <input
+                    type="text"
+                    value={userBackupLabel}
+                    onChange={(e) => setUserBackupLabel(e.target.value)}
+                    placeholder="اسم النسخة الاحتياطية (اختياري)"
+                    className="flex-1 px-3 py-2 bg-white rounded-xl text-xs border border-gray-300"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const lbl = userBackupLabel.trim() || `نسخة يدوية لحسابات الأدمنز (${users.length} حساب)`;
+                      setConfirmAction({
+                        title: 'أخذ نسخة احتياطية للحسابات',
+                        message: `هل تريد حفظ نسخة احتياطية جديدة باسم "${lbl}"؟`,
+                        onConfirm: () => {
+                          db.createUserBackup(lbl, users);
+                          setUserBackups(db.getUserBackups());
+                          setUserBackupLabel('');
+                          db.logAction(username, 'أخذ نسخة احتياطية للحسابات', lbl);
+                          showToast('تم حفظ النسخة الاحتياطية لحسابات الأدمنز');
+                        }
+                      });
+                    }}
+                    className="px-4 py-2 bg-[#5E000B] hover:bg-[#74000E] text-[#FFA800] rounded-xl text-xs font-black flex items-center justify-center gap-1.5 shadow-xs"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>أخذ نسخة احتياطية الآن</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const json = db.exportUserAccountsJSON();
+                      const blob = new Blob([json], { type: 'application/json' });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = url;
+                      a.download = `eng_admins_accounts_${Date.now()}.json`;
+                      a.click();
+                      URL.revokeObjectURL(url);
+                      showToast('تم تنزيل ملف النسخة الاحتياطية للحسابات');
+                    }}
+                    className="px-3.5 py-2 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] rounded-xl text-xs font-black flex items-center justify-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>تصدير (JSON)</span>
+                  </button>
+
+                  <label className="cursor-pointer px-3.5 py-2 bg-white hover:bg-gray-50 text-[#5E000B] border border-[#DFC7A0] rounded-xl text-xs font-black flex items-center justify-center gap-1.5">
+                    <Upload className="w-3.5 h-3.5 text-[#960112]" />
+                    <span>استيراد (JSON)</span>
+                    <input
+                      type="file"
+                      accept=".json,application/json"
+                      className="hidden"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = () => {
+                          try {
+                            const parsed = JSON.parse(String(reader.result || '{}'));
+                            const candidate = Array.isArray(parsed) ? parsed : parsed?.users;
+                            if (!Array.isArray(candidate) || candidate.length === 0) {
+                              showToast('ملف النسخة غير صالح أو فارغ');
+                              return;
+                            }
+                            setConfirmAction({
+                              title: 'تأكيد استيراد نسخة الحسابات',
+                              message: `سيتم استبدال حسابات الأدمنز الحالية بـ (${candidate.length}) حساب من الملف "${file.name}" مع حفظ نسخة احتياطية تلقائية للحسابات الحالية. هل تريد المتابعة؟`,
+                              onConfirm: () => {
+                                const res = db.importUserAccounts(candidate, username);
+                                if (res.ok) {
+                                  setUsers(db.getUsers());
+                                  setUserBackups(db.getUserBackups());
+                                }
+                                showToast(res.message);
+                              }
+                            });
+                          } catch {
+                            showToast('تعذر قراءة ملف JSON');
+                          }
+                        };
+                        reader.readAsText(file);
+                      }}
+                    />
+                  </label>
+                </div>
+
+                {userBackups.length === 0 ? (
+                  <p className="text-xs text-gray-500 text-center py-4 bg-white rounded-xl border border-[#EEDDBF]">
+                    لا توجد نسخ احتياطية محفوظة لحسابات الأدمنز حتى الآن.
+                  </p>
+                ) : (
+                  <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+                    {userBackups.map((bkp) => {
+                      const mCount = bkp.users.filter(u => u.role === 'master_owner').length;
+                      const sCount = bkp.users.filter(u => u.role === 'super_admin').length;
+                      const aCount = bkp.users.filter(u => u.role === 'admin').length;
+                      return (
+                        <div
+                          key={bkp.id}
+                          className="p-3 bg-white rounded-xl border border-[#EEDDBF] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
+                        >
+                          <div className="space-y-0.5">
+                            <div className="text-xs font-black text-[#5E000B]">{bkp.label}</div>
+                            <div className="text-[11px] text-gray-500 font-mono">{bkp.timestamp}</div>
+                            <div className="text-[11px] font-bold text-[#960112]">
+                              إجمالي الحسابات: {bkp.users.length} ({mCount} رئيسي • {sCount} سوبر أدمن • {aCount} تحليلات)
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setConfirmAction({
+                                  title: 'استعادة نسخة الحسابات',
+                                  message: `هل أنت متأكد من استعادة "${bkp.label}" المؤرخة في (${bkp.timestamp})؟ سيتم أخذ نسخة احتياطية من الحالة الحالية أولاً ثم مزامنة الاستعادة.`,
+                                  onConfirm: () => {
+                                    const ok = db.restoreUserBackup(bkp.id, username);
+                                    if (ok) {
+                                      setUsers(db.getUsers());
+                                      setUserBackups(db.getUserBackups());
+                                      showToast('تمت استعادة حسابات الأدمنز ومزامنتها بنجاح');
+                                    } else {
+                                      showToast('تعذر استعادة هذه النسخة');
+                                    }
+                                  }
+                                });
+                              }}
+                              className="px-3 py-1.5 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] rounded-xl text-xs font-black flex items-center gap-1 shadow-xs"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
+                              <span>استعادة</span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setConfirmAction({
+                                  title: 'حذف النسخة الاحتياطية',
+                                  message: `هل تريد حذف النسخة "${bkp.label}" نهائياً؟`,
+                                  onConfirm: () => {
+                                    db.deleteUserBackup(bkp.id);
+                                    setUserBackups(db.getUserBackups());
+                                    showToast('تم حذف النسخة الاحتياطية');
+                                  }
+                                });
+                              }}
+                              className="p-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl"
+                              title="حذف النسخة"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </>
           )}

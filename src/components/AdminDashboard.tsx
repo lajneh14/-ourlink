@@ -1724,12 +1724,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           <div className="relative">
                             <input
                               type={isVis ? 'text' : 'password'}
+                              dir="ltr"
                               value={usr.passwordHash}
                               onChange={(e) => {
                                 const val = e.target.value;
                                 setUsers(users.map((u, i) => i === index ? { ...u, passwordHash: val, plainPassword: val } : u));
                               }}
-                              className="w-full pl-9 pr-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300 font-mono"
+                              className="w-full pl-9 pr-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300 font-mono text-left"
                             />
                             <button
                               type="button"
@@ -1899,10 +1900,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     <label className="block text-[11px] font-bold text-gray-700 mb-1">كلمة المرور:</label>
                     <input
                       type="text"
+                      dir="ltr"
                       value={newUserPassword}
                       onChange={(e) => setNewUserPassword(e.target.value)}
                       placeholder="كلمة مرور قوية"
-                      className="w-full px-3 py-2 bg-white rounded-xl text-xs border border-gray-300 font-mono"
+                      className="w-full px-3 py-2 bg-white rounded-xl text-xs border border-gray-300 font-mono text-left placeholder:text-right"
                     />
                   </div>
                   <div className="flex items-center gap-2">

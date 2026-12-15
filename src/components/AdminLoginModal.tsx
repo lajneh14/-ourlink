@@ -84,12 +84,13 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
               </span>
               <input
                 type={showPassword ? 'text' : 'password'}
+                dir="ltr"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="أدخل كلمة المرور"
                 autoComplete="current-password"
-                className="w-full pr-10 pl-12 py-3 bg-white text-[#2D1517] rounded-xl text-sm border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
+                className="w-full pr-10 pl-12 py-3 bg-white text-[#2D1517] rounded-xl text-sm border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
               />
               <button
                 type="button"

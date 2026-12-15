@@ -128,12 +128,13 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
               </span>
               <input
                 type={showPassword ? 'text' : 'password'}
+                dir="ltr"
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="أدخل كلمة المرور"
                 autoComplete={isConfigured ? 'current-password' : 'new-password'}
-                className="w-full pr-10 pl-12 py-2.5 bg-[#480007] text-white rounded-xl text-xs sm:text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
+                className="w-full pr-10 pl-12 py-2.5 bg-[#480007] text-white rounded-xl text-xs sm:text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
               />
               <button
                 type="button"
@@ -155,12 +156,13 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
                 </span>
                 <input
                   type={showPassword ? 'text' : 'password'}
+                  dir="ltr"
                   required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="أعد إدخال كلمة المرور"
                   autoComplete="new-password"
-                  className="w-full pr-10 pl-4 py-2.5 bg-[#480007] text-white rounded-xl text-xs sm:text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
+                  className="w-full pr-10 pl-4 py-2.5 bg-[#480007] text-white rounded-xl text-xs sm:text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
                 />
               </div>
             </div>

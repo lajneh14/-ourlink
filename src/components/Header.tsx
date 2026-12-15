@@ -24,17 +24,17 @@ export const Header: React.FC<HeaderProps> = ({
       >
         <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center justify-between">
           <div 
-            className="flex items-center gap-2.5 sm:gap-3 cursor-pointer select-none min-w-0" 
+            className="flex items-center gap-2 sm:gap-3 cursor-pointer select-none min-w-0" 
             onClick={onLogoSecretClick}
             title="شعار لجنة كلية الهندسة"
           >
             <img 
               src={config.logoUrl || '/assets/committee_logo.jpeg'} 
               alt="شعار لجنة كلية الهندسة" 
-              className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl object-contain bg-white p-0.5 shadow-md border shrink-0"
+              className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl object-contain bg-white p-0.5 shadow-md border shrink-0"
               style={{ borderColor: `${accentColor}66` }}
             />
-            <h1 className="text-sm sm:text-lg md:text-2xl font-black text-white tracking-wide leading-snug truncate">
+            <h1 className="text-xs sm:text-lg md:text-2xl font-black text-white tracking-normal sm:tracking-wide leading-snug truncate">
               {config.siteTitle || 'البوابة الرقمية للجنة كلية الهندسة'}
             </h1>
           </div>

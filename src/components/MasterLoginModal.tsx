@@ -4,13 +4,14 @@ import { db } from '../services/db';
 
 interface MasterLoginModalProps {
   onClose: () => void;
-  onLoginSuccess: (role: 'master_owner', username: string) => void;
+  onLoginSuccess: (role: 'admin' | 'super_admin' | 'master_owner', username: string) => void;
 }
 
 export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onLoginSuccess }) => {
   const [isConfigured, setIsConfigured] = useState<boolean>(db.isMasterConfigured());
 
   useEffect(() => {
+    void db.fetchLatestUsersFromCloud();
     const syncState = () => setIsConfigured(db.isMasterConfigured());
     window.addEventListener('eng_db_updated', syncState);
     return () => window.removeEventListener('eng_db_updated', syncState);
@@ -20,26 +21,28 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setError('');
-    const cleanUser = username.trim().toLowerCase();
-    const users = db.getUsers();
-    const user = users.find(
-      u => u.role === 'master_owner' && u.username.trim().toLowerCase() === cleanUser && u.passwordHash === password
-    );
-
-    if (user) {
-      db.trackLoginAttempt(true);
-      db.logAction(user.username, 'تسجيل دخول', 'تم الدخول بنجاح');
-      onLoginSuccess('master_owner', user.username);
-    } else {
-      db.trackLoginAttempt(false);
-      setError('اسم المستخدم أو كلمة المرور غير صحيحة');
-      db.logAction(username.trim() || 'unknown', 'محاولة دخول فاشلة', 'بيانات غير صحيحة');
+    setIsSubmitting(true);
+    try {
+      const user = await db.authenticateAdmin(username, password, true);
+      if (user) {
+        db.trackLoginAttempt(true);
+        db.logAction(user.username, 'تسجيل دخول', `تم الدخول بنجاح (${user.role})`);
+        onLoginSuccess(user.role, user.username);
+      } else {
+        db.trackLoginAttempt(false);
+        setError('اسم المستخدم أو كلمة المرور غير صحيحة');
+        db.logAction(username.trim() || 'unknown', 'محاولة دخول فاشلة', 'بيانات غير صحيحة');
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -110,12 +113,13 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
               </span>
               <input
                 type="text"
+                dir="ltr"
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="أدخل اسم المستخدم"
                 autoComplete="username"
-                className="w-full pr-10 pl-4 py-2.5 bg-[#480007] text-white rounded-xl text-xs sm:text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
+                className="w-full pr-10 pl-4 py-2.5 bg-[#480007] text-white rounded-xl text-xs sm:text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
               />
             </div>
           </div>
@@ -178,10 +182,11 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
             </button>
             <button
               type="submit"
-              className="flex-1 py-3 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] font-black rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 text-xs active:scale-95"
+              disabled={isSubmitting}
+              className="flex-1 py-3 bg-[#FFA800] hover:bg-[#e69800] disabled:opacity-60 text-[#5E000B] font-black rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 text-xs active:scale-95"
             >
               <KeyRound className="w-4 h-4" />
-              <span>{isConfigured ? 'دخول' : 'اعتماد ودخول'}</span>
+              <span>{isSubmitting ? 'جاري التحقق...' : isConfigured ? 'دخول' : 'اعتماد ودخول'}</span>
             </button>
           </div>
         </form>

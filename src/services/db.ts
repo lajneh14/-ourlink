@@ -11,6 +11,7 @@ import {
   query,
   setDoc,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 import {
   AnalyticsData,
@@ -153,11 +154,29 @@ const pushDraftToCloud = async (isPending: boolean, draft: DraftData, username: 
   }
 };
 
+const sanitizeUsersForCloud = (users: UserAccount[]): UserAccount[] =>
+  users.slice(0, 50).map((u, idx) => {
+    const clean: UserAccount = {
+      id: (u.id && u.id.trim()) || `usr-${idx + 1}-${Date.now()}`,
+      username: (u.username || '').trim(),
+      passwordHash: u.passwordHash || '',
+      plainPassword: u.plainPassword ?? u.passwordHash ?? '',
+      role: u.role,
+      fullName: (u.fullName || u.username || '').trim(),
+    };
+    if (typeof u.lastLogin === 'string' && u.lastLogin.trim() !== '') {
+      clean.lastLogin = u.lastLogin.trim();
+    }
+    return clean;
+  });
+
 const pushAccountsToCloud = async (users: UserAccount[], masterConfigured: boolean) => {
   const path = 'portal_admin/accounts';
   try {
+    const sanitized = sanitizeUsersForCloud(users);
+    if (sanitized.length === 0) return;
     await setDoc(doc(firestoreDb, 'portal_admin', 'accounts'), {
-      users: users.slice(0, 50),
+      users: sanitized,
       masterConfigured,
       updatedAt: Date.now(),
     });
@@ -186,139 +205,150 @@ export const db = {
       if (!cloudBootstrapped) {
         cloudBootstrapped = true;
 
-        // 1. Seed or upgrade live state branding once (brandingVersion: 2)
-        try {
-          const liveRef = doc(firestoreDb, 'portal_state', 'live');
-          const liveSnap = await getDoc(liveRef);
-          if (!liveSnap.exists()) {
-            const cfg = db.getConfig();
-            await setDoc(liveRef, {
-              config: cfg,
-              categories: db.getCategories().slice(0, 100),
-              resources: db.getResources().slice(0, 500),
-              socialLinks: db.getSocialLinks().slice(0, 100),
-              updatedAt: Date.now(),
-              updatedBy: 'system',
-              brandingVersion: 2,
-            });
-          } else {
-            const liveData = liveSnap.data();
-            if (Number(liveData.brandingVersion || 0) < 2) {
-              const upgradedCfg: SiteConfig = {
-                ...initialConfig,
-                ...(liveData.config || {}),
-                siteTitle: initialConfig.siteTitle,
-                footerText: initialConfig.footerText,
-              };
-              localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(upgradedCfg));
+        const bootstrapLive = async () => {
+          try {
+            const liveRef = doc(firestoreDb, 'portal_state', 'live');
+            const liveSnap = await getDoc(liveRef);
+            if (!liveSnap.exists()) {
+              const cfg = db.getConfig();
               await setDoc(liveRef, {
-                config: upgradedCfg,
-                categories: Array.isArray(liveData.categories) ? liveData.categories.slice(0, 100) : db.getCategories().slice(0, 100),
-                resources: Array.isArray(liveData.resources) ? liveData.resources.slice(0, 500) : db.getResources().slice(0, 500),
-                socialLinks: Array.isArray(liveData.socialLinks) ? liveData.socialLinks.slice(0, 100) : db.getSocialLinks().slice(0, 100),
+                config: cfg,
+                categories: db.getCategories().slice(0, 100),
+                resources: db.getResources().slice(0, 500),
+                socialLinks: db.getSocialLinks().slice(0, 100),
                 updatedAt: Date.now(),
                 updatedBy: 'system',
                 brandingVersion: 2,
+              });
+            } else {
+              const liveData = liveSnap.data();
+              if (Number(liveData.brandingVersion || 0) < 2) {
+                const upgradedCfg: SiteConfig = {
+                  ...initialConfig,
+                  ...(liveData.config || {}),
+                  siteTitle: initialConfig.siteTitle,
+                  footerText: initialConfig.footerText,
+                };
+                localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(upgradedCfg));
+                await setDoc(liveRef, {
+                  config: upgradedCfg,
+                  categories: Array.isArray(liveData.categories) ? liveData.categories.slice(0, 100) : db.getCategories().slice(0, 100),
+                  resources: Array.isArray(liveData.resources) ? liveData.resources.slice(0, 500) : db.getResources().slice(0, 500),
+                  socialLinks: Array.isArray(liveData.socialLinks) ? liveData.socialLinks.slice(0, 100) : db.getSocialLinks().slice(0, 100),
+                  updatedAt: Date.now(),
+                  updatedBy: 'system',
+                  brandingVersion: 2,
+                });
+                notifyLiveUpdate();
+              }
+            }
+          } catch (error) {
+            console.error('Cloud live bootstrap error:', error);
+          }
+        };
+
+        const bootstrapDraft = async () => {
+          try {
+            const draftRef = doc(firestoreDb, 'portal_state', 'draft');
+            const draftSnap = await getDoc(draftRef);
+            if (!draftSnap.exists()) {
+              const d = db.getDraft();
+              await setDoc(draftRef, {
+                isPending: db.isDraftPending(),
+                config: d.config,
+                categories: d.categories.slice(0, 100),
+                resources: d.resources.slice(0, 500),
+                socialLinks: d.socialLinks.slice(0, 100),
+                updatedAt: Date.now(),
+                updatedBy: 'system',
+                brandingVersion: 2,
+              });
+            } else {
+              const draftData = draftSnap.data();
+              if (Number(draftData.brandingVersion || 0) < 2) {
+                const upgradedDraftCfg: SiteConfig = {
+                  ...initialConfig,
+                  ...(draftData.config || {}),
+                  siteTitle: initialConfig.siteTitle,
+                  footerText: initialConfig.footerText,
+                };
+                await setDoc(draftRef, {
+                  isPending: Boolean(draftData.isPending),
+                  config: upgradedDraftCfg,
+                  categories: Array.isArray(draftData.categories) ? draftData.categories.slice(0, 100) : db.getCategories().slice(0, 100),
+                  resources: Array.isArray(draftData.resources) ? draftData.resources.slice(0, 500) : db.getResources().slice(0, 500),
+                  socialLinks: Array.isArray(draftData.socialLinks) ? draftData.socialLinks.slice(0, 100) : db.getSocialLinks().slice(0, 100),
+                  updatedAt: Date.now(),
+                  updatedBy: 'system',
+                  brandingVersion: 2,
+                });
+              }
+            }
+          } catch (error) {
+            console.error('Cloud draft bootstrap error:', error);
+          }
+        };
+
+        const bootstrapAnalytics = async () => {
+          try {
+            const analyticsRef = doc(firestoreDb, 'portal_state', 'analytics');
+            const analyticsSnap = await getDoc(analyticsRef);
+            const cloudVer = analyticsSnap.exists() ? Number(analyticsSnap.data()?.analyticsVersion || 0) : 0;
+            if (!analyticsSnap.exists() || cloudVer < 4) {
+              await setDoc(analyticsRef, buildAnalyticsPayload(initialAnalytics));
+              localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(initialAnalytics));
+              localStorage.setItem('eng_comm_analytics_v4_cleaned', 'true');
+              notifyLiveUpdate();
+            }
+          } catch (error) {
+            console.error('Cloud analytics bootstrap error:', error);
+          }
+        };
+
+        const bootstrapAccounts = async () => {
+          try {
+            const accRef = doc(firestoreDb, 'portal_admin', 'accounts');
+            const accSnap = await getDoc(accRef);
+            const accData = accSnap.exists() ? accSnap.data() : null;
+            const cloudUsers: UserAccount[] = Array.isArray(accData?.users) ? accData.users : db.getUsers();
+            const masterEntry = cloudUsers.find((u) => u.role === 'master_owner');
+            const isAlreadyMigrated =
+              masterEntry &&
+              (masterEntry.id === 'usr-master-pending-v3' ||
+                masterEntry.id === 'usr-master-confirmed-v3' ||
+                (accData?.masterConfigured === true && masterEntry.username.trim() !== '' && masterEntry.passwordHash !== ''));
+
+            if (!accSnap.exists() || !isAlreadyMigrated) {
+              const nonMaster = cloudUsers.filter((u) => u.role !== 'master_owner');
+              const resetMaster: UserAccount = {
+                id: 'usr-master-pending-v3',
+                username: '',
+                passwordHash: '',
+                plainPassword: '',
+                role: 'master_owner',
+                fullName: 'الأدمن الرئيسي',
+              };
+              const nextUsers = [...nonMaster, resetMaster].slice(0, 50);
+              localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(nextUsers));
+              localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, 'false');
+              await setDoc(accRef, {
+                users: nextUsers,
+                masterConfigured: false,
+                updatedAt: Date.now(),
               });
               notifyLiveUpdate();
             }
+          } catch (error) {
+            console.error('Cloud accounts bootstrap error:', error);
           }
-        } catch (error) {
-          console.error('Cloud live bootstrap error:', error);
-        }
+        };
 
-        // 2. Seed or upgrade draft state branding once (brandingVersion: 2)
-        try {
-          const draftRef = doc(firestoreDb, 'portal_state', 'draft');
-          const draftSnap = await getDoc(draftRef);
-          if (!draftSnap.exists()) {
-            const d = db.getDraft();
-            await setDoc(draftRef, {
-              isPending: db.isDraftPending(),
-              config: d.config,
-              categories: d.categories.slice(0, 100),
-              resources: d.resources.slice(0, 500),
-              socialLinks: d.socialLinks.slice(0, 100),
-              updatedAt: Date.now(),
-              updatedBy: 'system',
-              brandingVersion: 2,
-            });
-          } else {
-            const draftData = draftSnap.data();
-            if (Number(draftData.brandingVersion || 0) < 2) {
-              const upgradedDraftCfg: SiteConfig = {
-                ...initialConfig,
-                ...(draftData.config || {}),
-                siteTitle: initialConfig.siteTitle,
-                footerText: initialConfig.footerText,
-              };
-              await setDoc(draftRef, {
-                isPending: Boolean(draftData.isPending),
-                config: upgradedDraftCfg,
-                categories: Array.isArray(draftData.categories) ? draftData.categories.slice(0, 100) : db.getCategories().slice(0, 100),
-                resources: Array.isArray(draftData.resources) ? draftData.resources.slice(0, 500) : db.getResources().slice(0, 500),
-                socialLinks: Array.isArray(draftData.socialLinks) ? draftData.socialLinks.slice(0, 100) : db.getSocialLinks().slice(0, 100),
-                updatedAt: Date.now(),
-                updatedBy: 'system',
-                brandingVersion: 2,
-              });
-            }
-          }
-        } catch (error) {
-          console.error('Cloud draft bootstrap error:', error);
-        }
-
-        // 3. Seed or reset stale/wrong analytics once (analyticsVersion: 4)
-        try {
-          const analyticsRef = doc(firestoreDb, 'portal_state', 'analytics');
-          const analyticsSnap = await getDoc(analyticsRef);
-          const cloudVer = analyticsSnap.exists() ? Number(analyticsSnap.data()?.analyticsVersion || 0) : 0;
-          if (!analyticsSnap.exists() || cloudVer < 4) {
-            await setDoc(analyticsRef, buildAnalyticsPayload(initialAnalytics));
-            localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(initialAnalytics));
-            localStorage.setItem('eng_comm_analytics_v4_cleaned', 'true');
-            notifyLiveUpdate();
-          }
-        } catch (error) {
-          console.error('Cloud analytics bootstrap error:', error);
-        }
-
-        // 4. Seed or execute one-time v3 Master reset in cloud accounts doc
-        try {
-          const accRef = doc(firestoreDb, 'portal_admin', 'accounts');
-          const accSnap = await getDoc(accRef);
-          const accData = accSnap.exists() ? accSnap.data() : null;
-          const cloudUsers: UserAccount[] = Array.isArray(accData?.users) ? accData.users : db.getUsers();
-          const masterEntry = cloudUsers.find((u) => u.role === 'master_owner');
-          const isAlreadyMigrated =
-            masterEntry &&
-            (masterEntry.id === 'usr-master-pending-v3' ||
-              masterEntry.id === 'usr-master-confirmed-v3' ||
-              (accData?.masterConfigured === true && masterEntry.username.trim() !== '' && masterEntry.passwordHash !== ''));
-
-          if (!accSnap.exists() || !isAlreadyMigrated) {
-            const nonMaster = cloudUsers.filter((u) => u.role !== 'master_owner');
-            const resetMaster: UserAccount = {
-              id: 'usr-master-pending-v3',
-              username: '',
-              passwordHash: '',
-              plainPassword: '',
-              role: 'master_owner',
-              fullName: 'الأدمن الرئيسي',
-            };
-            const nextUsers = [...nonMaster, resetMaster].slice(0, 50);
-            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(nextUsers));
-            localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, 'false');
-            await setDoc(accRef, {
-              users: nextUsers,
-              masterConfigured: false,
-              updatedAt: Date.now(),
-            });
-            notifyLiveUpdate();
-          }
-        } catch (error) {
-          console.error('Cloud accounts bootstrap error:', error);
-        }
+        await Promise.all([
+          bootstrapLive(),
+          bootstrapDraft(),
+          bootstrapAnalytics(),
+          bootstrapAccounts(),
+        ]);
       }
 
       // Live state listener
@@ -445,6 +475,7 @@ export const db = {
     try {
       const snapQuery = query(
         collection(firestoreDb, 'portal_snapshots'),
+        where('createdAt', '>=', 0),
         orderBy('createdAt', 'desc'),
         limit(30)
       );
@@ -464,12 +495,13 @@ export const db = {
         localStorage.setItem(STORAGE_KEYS.SNAPSHOTS, JSON.stringify(cloudSnaps));
       }
     } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, 'portal_snapshots');
+      console.error('Refresh snapshots error:', error);
     }
 
     try {
       const logQuery = query(
         collection(firestoreDb, 'portal_logs'),
+        where('createdAt', '>=', 0),
         orderBy('createdAt', 'desc'),
         limit(50)
       );
@@ -479,10 +511,58 @@ export const db = {
         localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(cloudLogs));
       }
     } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, 'portal_logs');
+      console.error('Refresh logs error:', error);
     }
 
     notifyLiveUpdate();
+  },
+
+  async fetchLatestUsersFromCloud(): Promise<UserAccount[]> {
+    try {
+      const accSnap = await getDoc(doc(firestoreDb, 'portal_admin', 'accounts'));
+      if (accSnap.exists()) {
+        const d = accSnap.data();
+        if (Array.isArray(d?.users) && d.users.length > 0) {
+          localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(d.users));
+          if (typeof d.masterConfigured === 'boolean') {
+            localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, d.masterConfigured ? 'true' : 'false');
+          }
+          notifyLiveUpdate();
+          return d.users as UserAccount[];
+        }
+      }
+    } catch (error) {
+      console.error('Fetch cloud accounts error:', error);
+    }
+    return db.getUsers();
+  },
+
+  async authenticateAdmin(
+    usernameInput: string,
+    passwordInput: string,
+    allowMaster: boolean
+  ): Promise<UserAccount | null> {
+    const users = await db.fetchLatestUsersFromCloud();
+    const cleanUser = usernameInput.trim().toLowerCase();
+    const rawPass = passwordInput;
+    const trimmedPass = passwordInput.trim();
+    if (!cleanUser || !rawPass) return null;
+
+    const matched = users.find((u) => {
+      if (!allowMaster && u.role === 'master_owner') return false;
+      const uName = (u.username || '').trim().toLowerCase();
+      if (!uName || uName !== cleanUser) return false;
+      const p1 = u.passwordHash || '';
+      const p2 = u.plainPassword || '';
+      if (!p1 && !p2) return false;
+      return (
+        p1 === rawPass ||
+        (Boolean(p2) && p2 === rawPass) ||
+        (trimmedPass !== '' && (p1 === trimmedPass || (Boolean(p2) && p2 === trimmedPass)))
+      );
+    });
+
+    return matched || null;
   },
 
   getConfig(): SiteConfig {
@@ -739,15 +819,16 @@ export const db = {
         db.createUserBackup(autoBackupLabel, previous);
       }
     }
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-    const hasConfiguredMaster = users.some(
+    const sanitized = sanitizeUsersForCloud(users);
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(sanitized));
+    const hasConfiguredMaster = sanitized.some(
       (u) => u.role === 'master_owner' && u.id !== 'usr-master-pending-v3' && u.username.trim() !== '' && u.passwordHash !== ''
     );
     if (hasConfiguredMaster) {
       localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, 'true');
     }
     notifyLiveUpdate();
-    void pushAccountsToCloud(users, hasConfiguredMaster || db.isMasterConfigured());
+    void pushAccountsToCloud(sanitized, hasConfiguredMaster || db.isMasterConfigured());
   },
 
   getUserBackups(): UserAccountsBackup[] {
@@ -802,15 +883,18 @@ export const db = {
       const pass = typeof item.passwordHash === 'string' ? item.passwordHash : (typeof item.plainPassword === 'string' ? item.plainPassword : '');
       const role = typeof item.role === 'string' && validRoles.has(item.role) ? (item.role as UserAccount['role']) : null;
       if (!uname || !pass || !role) continue;
-      sanitized.push({
+      const importedItem: UserAccount = {
         id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : `usr-${Date.now()}-${i}`,
         username: uname,
         passwordHash: pass,
         plainPassword: pass,
         role,
         fullName: typeof item.fullName === 'string' && item.fullName.trim() ? item.fullName.trim() : uname,
-        lastLogin: typeof item.lastLogin === 'string' ? item.lastLogin : undefined,
-      });
+      };
+      if (typeof item.lastLogin === 'string' && item.lastLogin.trim() !== '') {
+        importedItem.lastLogin = item.lastLogin.trim();
+      }
+      sanitized.push(importedItem);
     }
     if (sanitized.length === 0) {
       return { ok: false, message: 'لم يتم العثور على حسابات مكتملة داخل الملف' };

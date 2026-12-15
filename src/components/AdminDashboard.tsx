@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Shield, BarChart3, Settings, Users, History, LogOut, Plus,
   Trash2, Save, Download, Eye, EyeOff, Check, RefreshCw,
@@ -50,8 +50,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
   const [newUserPassword, setNewUserPassword] = useState('');
   const [newUserRole, setNewUserRole] = useState<'admin' | 'super_admin'>('admin');
 
-  // Password visibility per user id/key
+  // Password visibility & dirty edit tracking per user
   const [showPasswordMap, setShowPasswordMap] = useState<Record<string, boolean>>({});
+  const [hasUnsavedUserEdits, setHasUnsavedUserEdits] = useState<boolean>(false);
+  const hasUnsavedUserEditsRef = useRef<boolean>(false);
+  useEffect(() => {
+    hasUnsavedUserEditsRef.current = hasUnsavedUserEdits;
+  }, [hasUnsavedUserEdits]);
 
   // Confirmation modal & toast
   const [confirmAction, setConfirmAction] = useState<{ title: string; message: string; onConfirm: () => void } | null>(null);
@@ -62,7 +67,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
     const syncDashboardLists = () => {
       setAnalytics(db.getAnalytics());
       setSnapshots(db.getSnapshots());
-      setUsers(db.getUsers());
+      if (!hasUnsavedUserEditsRef.current) {
+        setUsers(db.getUsers());
+      }
       setUserBackups(db.getUserBackups());
       setIsDraftPending(db.isDraftPending());
     };
@@ -92,6 +99,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
     setSnapshots(db.getSnapshots());
     setAnalytics(db.getAnalytics());
     setUsers(db.getUsers());
+    setHasUnsavedUserEdits(false);
     setUserBackups(db.getUserBackups());
   };
 
@@ -1637,6 +1645,67 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
           ) : (
             /* Master Admin full CRUD over ALL admins including username, password, promote/demote, and account backups */
             <>
+              {hasUnsavedUserEdits && (
+                <div className="p-4 bg-amber-50 border-2 border-[#FFA800] rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                  <div className="text-xs font-black text-[#5E000B]">
+                    يوجد تعديلات غير محفوظة على حسابات الأدمنز — اضغط حفظ لاعتمادها في الموقع والسحابة.
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUsers(db.getUsers());
+                        setHasUnsavedUserEdits(false);
+                        showToast('تم تجاهل التعديلات غير المحفوظة');
+                      }}
+                      className="px-3 py-2 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 rounded-xl text-xs font-bold"
+                    >
+                      تراجع
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const seen = new Set<string>();
+                        for (const u of users) {
+                          const t = u.username.trim();
+                          if (!t || !u.passwordHash) {
+                            showToast('تأكد من أن جميع الحسابات تحتوي على اسم مستخدم وكلمة مرور');
+                            return;
+                          }
+                          const low = t.toLowerCase();
+                          if (seen.has(low)) {
+                            showToast(`اسم المستخدم "${t}" مكرر في أكثر من حساب`);
+                            return;
+                          }
+                          seen.add(low);
+                        }
+                        setConfirmAction({
+                          title: 'حفظ جميع تعديلات الحسابات',
+                          message: 'هل تريد حفظ جميع تعديلات الأسماء وكلمات المرور لجميع الأدمنز الآن؟',
+                          onConfirm: () => {
+                            const cleaned = users.map(u => ({
+                              ...u,
+                              username: u.username.trim(),
+                              plainPassword: u.passwordHash,
+                            }));
+                            setUsers(cleaned);
+                            setHasUnsavedUserEdits(false);
+                            db.saveUsers(cleaned, 'نسخة تلقائية قبل حفظ جميع تعديلات الحسابات');
+                            setUserBackups(db.getUserBackups());
+                            db.logAction(username, 'تعديل حسابات المسؤولين', 'تم حفظ جميع تعديلات الحسابات وكلمات المرور');
+                            showToast('تم حفظ جميع الحسابات ومزامنتها بنجاح');
+                          }
+                        });
+                      }}
+                      className="px-4 py-2 bg-[#5E000B] hover:bg-[#74000E] text-[#FFA800] rounded-xl text-xs font-black flex items-center gap-1.5 shadow"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>حفظ جميع التعديلات</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <div className="space-y-4">
                 {users.map((usr, index) => {
                   const key = usr.id || `user-${index}`;
@@ -1661,6 +1730,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       gen += chars[Math.floor(Math.random() * chars.length)];
                     }
                     setUsers(users.map((u, i) => (i === index ? { ...u, passwordHash: gen, plainPassword: gen } : u)));
+                    setHasUnsavedUserEdits(true);
                     setShowPasswordMap({ ...showPasswordMap, [key]: true });
                   };
 
@@ -1691,6 +1761,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             onChange={(e) => {
                               const val = e.target.value;
                               setUsers(users.map((u, i) => i === index ? { ...u, fullName: val } : u));
+                              setHasUnsavedUserEdits(true);
                             }}
                             className="w-full px-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300"
                           />
@@ -1700,12 +1771,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           <label className="block text-[11px] font-bold text-gray-700 mb-1">اسم المستخدم (اليوزر):</label>
                           <input
                             type="text"
+                            dir="ltr"
                             value={usr.username}
                             onChange={(e) => {
                               const val = e.target.value;
                               setUsers(users.map((u, i) => i === index ? { ...u, username: val } : u));
+                              setHasUnsavedUserEdits(true);
                             }}
-                            className="w-full px-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300 font-mono"
+                            className="w-full px-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300 font-mono text-left"
                           />
                         </div>
 
@@ -1729,6 +1802,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                               onChange={(e) => {
                                 const val = e.target.value;
                                 setUsers(users.map((u, i) => i === index ? { ...u, passwordHash: val, plainPassword: val } : u));
+                                setHasUnsavedUserEdits(true);
                               }}
                               className="w-full pl-9 pr-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300 font-mono text-left"
                             />
@@ -1759,8 +1833,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                 title: 'تأكيد تعديل بيانات الحساب',
                                 message: `هل أنت متأكد من حفظ التعديلات على حساب "${trimmed}" (اليوزر وكلمة السر)؟ سيتم أخذ نسخة احتياطية تلقائية قبل الحفظ.`,
                                 onConfirm: () => {
-                                  const cleaned = users.map((u, i) => i === index ? { ...u, username: trimmed } : u);
+                                  const cleaned = users.map((u, i) =>
+                                    i === index
+                                      ? { ...u, username: trimmed, plainPassword: u.passwordHash }
+                                      : { ...u, username: u.username.trim(), plainPassword: u.passwordHash }
+                                  );
                                   setUsers(cleaned);
+                                  setHasUnsavedUserEdits(false);
                                   db.saveUsers(cleaned, `نسخة تلقائية قبل تعديل حساب ${trimmed}`);
                                   setUserBackups(db.getUserBackups());
                                   db.logAction(username, 'تعديل حساب مسؤول', `تم تعديل بيانات حساب ${trimmed}`);
@@ -1783,6 +1862,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                   onConfirm: () => {
                                     const updated = users.filter((_, i) => i !== index);
                                     setUsers(updated);
+                                    setHasUnsavedUserEdits(false);
                                     db.saveUsers(updated, `نسخة تلقائية قبل حذف حساب ${usr.username}`);
                                     setUserBackups(db.getUserBackups());
                                     db.logAction(username, 'حذف حساب مسؤول', `تم حذف حساب ${usr.username}`);
@@ -1816,6 +1896,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                       i === index ? { ...u, role: nextPromoteRole } : u
                                     );
                                     setUsers(updated);
+                                    setHasUnsavedUserEdits(false);
                                     db.saveUsers(updated, `نسخة تلقائية قبل ترقية ${usr.username} إلى ${targetLabel}`);
                                     setUserBackups(db.getUserBackups());
                                     db.logAction(username, 'ترقية حساب مسؤول', `تمت ترقية ${usr.username} إلى ${targetLabel}`);
@@ -1843,6 +1924,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                       i === index ? { ...u, role: nextDemoteRole } : u
                                     );
                                     setUsers(updated);
+                                    setHasUnsavedUserEdits(false);
                                     db.saveUsers(updated, `نسخة تلقائية قبل خفض ${usr.username} إلى ${targetLabel}`);
                                     setUserBackups(db.getUserBackups());
                                     db.logAction(username, 'خفض حساب مسؤول', `تم خفض رتبة ${usr.username} إلى ${targetLabel}`);
@@ -1890,10 +1972,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     <label className="block text-[11px] font-bold text-gray-700 mb-1">اسم المستخدم:</label>
                     <input
                       type="text"
+                      dir="ltr"
                       value={newUserUsername}
                       onChange={(e) => setNewUserUsername(e.target.value)}
                       placeholder="username"
-                      className="w-full px-3 py-2 bg-white rounded-xl text-xs border border-gray-300 font-mono"
+                      className="w-full px-3 py-2 bg-white rounded-xl text-xs border border-gray-300 font-mono text-left"
                     />
                   </div>
                   <div>
@@ -1941,6 +2024,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             };
                             const updated = [...users, created];
                             setUsers(updated);
+                            setHasUnsavedUserEdits(false);
                             db.saveUsers(updated, `نسخة تلقائية قبل إضافة حساب ${cleanU}`);
                             setUserBackups(db.getUserBackups());
                             db.logAction(username, 'إضافة حساب مسؤول', `تم إنشاء حساب ${cleanU} (${newUserRole})`);
@@ -2050,6 +2134,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                 const res = db.importUserAccounts(candidate, username);
                                 if (res.ok) {
                                   setUsers(db.getUsers());
+                                  setHasUnsavedUserEdits(false);
                                   setUserBackups(db.getUserBackups());
                                 }
                                 showToast(res.message);
@@ -2099,6 +2184,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                     const ok = db.restoreUserBackup(bkp.id, username);
                                     if (ok) {
                                       setUsers(db.getUsers());
+                                      setHasUnsavedUserEdits(false);
                                       setUserBackups(db.getUserBackups());
                                       showToast('تمت استعادة حسابات الأدمنز ومزامنتها بنجاح');
                                     } else {

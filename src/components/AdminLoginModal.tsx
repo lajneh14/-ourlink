@@ -11,25 +11,27 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setError('');
-    const cleanUser = username.trim().toLowerCase();
-    const users = db.getUsers();
-    const user = users.find(
-      u => u.username.trim().toLowerCase() === cleanUser && u.passwordHash === password
-    );
-
-    if (user && user.role !== 'master_owner') {
-      db.trackLoginAttempt(true);
-      db.logAction(user.username, 'تسجيل دخول ناجح', `تم تسجيل الدخول بنجاح بصلاحية: ${user.role}`);
-      onLoginSuccess(user.role, user.username);
-    } else {
-      setError('اسم المستخدم أو كلمة المرور غير صحيحة');
-      db.trackLoginAttempt(false);
-      db.logAction(username.trim() || 'unknown', 'محاولة دخول فاشلة', 'كلمة مرور أو اسم مستخدم خطأ');
+    setIsSubmitting(true);
+    try {
+      const user = await db.authenticateAdmin(username, password, false);
+      if (user) {
+        db.trackLoginAttempt(true);
+        db.logAction(user.username, 'تسجيل دخول ناجح', `تم تسجيل الدخول بنجاح بصلاحية: ${user.role}`);
+        onLoginSuccess(user.role, user.username);
+      } else {
+        setError('اسم المستخدم أو كلمة المرور غير صحيحة');
+        db.trackLoginAttempt(false);
+        db.logAction(username.trim() || 'unknown', 'محاولة دخول فاشلة', 'كلمة مرور أو اسم مستخدم خطأ');
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -66,12 +68,13 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
               </span>
               <input
                 type="text"
+                dir="ltr"
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="أدخل اسم المستخدم"
                 autoComplete="username"
-                className="w-full pr-10 pl-4 py-3 bg-white text-[#2D1517] rounded-xl text-sm border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
+                className="w-full pr-10 pl-4 py-3 bg-white text-[#2D1517] rounded-xl text-sm border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
               />
             </div>
           </div>
@@ -113,10 +116,11 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
             </button>
             <button
               type="submit"
-              className="flex-1 py-3 bg-[#960112] hover:bg-[#74000E] text-white font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 text-xs active:scale-95"
+              disabled={isSubmitting}
+              className="flex-1 py-3 bg-[#960112] hover:bg-[#74000E] disabled:opacity-60 text-white font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 text-xs active:scale-95"
             >
               <Shield className="w-4 h-4 text-[#FFA800]" />
-              <span>دخول</span>
+              <span>{isSubmitting ? 'جاري التحقق...' : 'دخول'}</span>
             </button>
           </div>
         </form>

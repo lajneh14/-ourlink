@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, KeyRound, Eye, EyeOff, Lock, User, ArrowRight, ShieldCheck, Check } from 'lucide-react';
+import { X, KeyRound, Eye, EyeOff, Lock, User } from 'lucide-react';
 import { db } from '../services/db';
 
 interface MasterLoginModalProps {
@@ -8,62 +8,35 @@ interface MasterLoginModalProps {
 }
 
 export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onLoginSuccess }) => {
-  const isInitiallyConfigured = db.isMasterConfigured();
-  const [isSetupMode, setIsSetupMode] = useState(!isInitiallyConfigured);
-
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
-  const [successMsg, setSuccessMsg] = useState('');
 
-  // Handle Login
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    const cleanUser = username.trim().toLowerCase();
     const users = db.getUsers();
-    const user = users.find(u => u.username === username.trim() && u.passwordHash === password && u.role === 'master_owner');
+    const user = users.find(
+      u => u.role === 'master_owner' && u.username.trim().toLowerCase() === cleanUser && u.passwordHash === password
+    );
 
     if (user) {
-      db.logAction(username, 'تسجيل دخول المالك', 'تم الدخول بنجاح لبوابة المالك الرئيسي');
+      db.trackLoginAttempt(true);
+      db.logAction(user.username, 'تسجيل دخول المالك', 'تم الدخول بنجاح لبوابة الأدمن المخفي');
       onLoginSuccess('master_owner', user.username);
     } else {
-      setError('بيانات اعتماد الأدمن المخفي غير صحيحة. يمكنك استخدام خيار "إنشاء / تعيين بيانات المالك" أدناه.');
-      db.logAction(username || 'unknown', 'فشل دخول المالك', 'محاولة فاشلة للدخول لبوابة الأدمن المخفي');
+      db.trackLoginAttempt(false);
+      setError('اسم المستخدم أو كلمة المرور غير صحيحة');
+      db.logAction(username.trim() || 'unknown', 'فشل دخول المالك', 'محاولة فاشلة للدخول لبوابة الأدمن المخفي');
     }
-  };
-
-  // Handle Initial or Reset Setup
-  const handleSetup = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-
-    if (!username.trim()) {
-      setError('يرجى إدخال اسم مستخدم للأدمن المخفي');
-      return;
-    }
-    if (password.length < 4) {
-      setError('كلمة المرور يجب أن لا تقل عن 4 خانات');
-      return;
-    }
-    if (password !== confirmPassword) {
-      setError('كلمة المرور وتأكيدها غير متطابقين');
-      return;
-    }
-
-    db.setupMasterAccount(username.trim(), password);
-    setSuccessMsg('تم إنشاء واعتماد حساب الأدمن المخفي بنجاح! جاري الدخول...');
-    setTimeout(() => {
-      onLoginSuccess('master_owner', username.trim());
-    }, 700);
   };
 
   return (
     <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn">
       <div className="bg-[#2D1517] text-[#FFF9EF] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border-4 border-[#FFA800] relative">
         
-        {/* Close */}
         <button
           onClick={onClose}
           className="absolute top-5 left-5 p-2 bg-[#5E000B] hover:bg-[#FFA800] hover:text-[#5E000B] text-[#FFA800] rounded-full transition shadow"
@@ -76,26 +49,15 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
           <div className="w-16 h-16 bg-[#FFA800] text-[#5E000B] rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg border-2 border-white">
             <KeyRound className="w-8 h-8" />
           </div>
-          <h2 className="text-2xl font-black text-[#FFA800]">
-            {isSetupMode ? 'إنشاء حساب الأدمن المخفي' : 'بوابة الأدمن المخفي (المالك)'}
-          </h2>
+          <h2 className="text-2xl font-black text-[#FFA800]">بوابة الأدمن المخفي (المالك)</h2>
           <p className="text-xs text-[#FBF2E3]/80 mt-1">
-            {isSetupMode 
-              ? 'قم بإنشاء اسم المستخدم وكلمة المرور الخاصة بك لتكون المالك الرئيسي' 
-              : 'صلاحيات كاملة شاملة ودقيقة للتحكم بكافة تفاصيل الموقع'}
+            صلاحيات كاملة شاملة للتحكم بكافة تفاصيل الموقع والمسؤولين
           </p>
         </div>
 
         {error && (
           <div className="bg-red-900/90 border border-red-500 text-red-200 px-4 py-3 rounded-xl text-xs mb-4 font-bold text-center">
             {error}
-          </div>
-        )}
-
-        {successMsg && (
-          <div className="bg-emerald-900/90 border border-emerald-500 text-emerald-200 px-4 py-3 rounded-xl text-xs mb-4 font-bold text-center flex items-center justify-center gap-2">
-            <Check className="w-4 h-4 text-emerald-300" />
-            <span>{successMsg}</span>
           </div>
         )}
 
@@ -112,6 +74,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="أدخل اسم المستخدم"
+                autoComplete="username"
                 className="w-full pr-10 pl-4 py-2.5 bg-[#480007] text-white rounded-xl text-xs sm:text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
               />
             </div>
@@ -129,6 +92,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="أدخل كلمة المرور"
+                autoComplete="current-password"
                 className="w-full pr-10 pl-12 py-2.5 bg-[#480007] text-white rounded-xl text-xs sm:text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
               />
               <button

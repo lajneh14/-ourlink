@@ -307,47 +307,17 @@ export const initialUsers: UserAccount[] = [
   }
 ];
 
-export const initialAuditLogs: AuditLog[] = [
-  {
-    id: 'log-1',
-    timestamp: '2026-12-14 12:15:00',
-    username: 'superadmin',
-    action: 'تحديث إعدادات الموقع',
-    details: 'تم تحديث نص الإعلان والترحيب في الصفحة الرئيسية'
-  },
-  {
-    id: 'log-2',
-    timestamp: '2026-12-14 10:30:22',
-    username: 'admin',
-    action: 'تسجيل دخول ناجح',
-    details: 'تم تسجيل الدخول للوحة التحليلات بنجاح من متصفح سطح المكتب'
-  },
-  {
-    id: 'log-3',
-    timestamp: '2026-12-13 18:40:10',
-    username: 'superadmin',
-    action: 'إضافة مورد جديد',
-    details: 'إضافة رابط خطة هندسة الحاسوب 2024/2025'
-  }
-];
+export const initialAuditLogs: AuditLog[] = [];
 
 export const initialAnalytics: AnalyticsData = {
-  totalVisits: 142,
-  deviceStats: { mobile: 110, desktop: 28, tablet: 4 },
-  loginAttempts: { success: 12, failed: 1 },
-  downloadsCount: 45,
-  printsCount: 8,
-  popularItems: [
-    { itemId: 'res-7', title: 'رابط النظام الأكاديمي لتسجيل المواد', count: 54 },
-    { itemId: 'res-6', title: 'مجلد محرك Google Drive لبنك السكاشن', count: 42 },
-    { itemId: 'res-3', title: 'معدلات القبول في التخصصات الهندسية', count: 31 },
-    { itemId: 'res-4', title: 'دليل الطالب المستجد (سنافر الهندسة)', count: 25 }
-  ],
-  categoryVisits: [
-    { categoryId: 'study-plans', count: 48 },
-    { categoryId: 'registration', count: 39 },
-    { categoryId: 'resources', count: 27 },
-    { categoryId: 'freshers', count: 18 }
-  ],
-  recentLogs: initialAuditLogs
+  totalVisits: 0,
+  deviceStats: { mobile: 0, desktop: 0, tablet: 0 },
+  loginAttempts: { success: 0, failed: 0 },
+  downloadsCount: 0,
+  printsCount: 0,
+  calculatorUsage: { gpa: 0, loans: 0 },
+  socialClicks: [],
+  popularItems: [],
+  categoryVisits: [],
+  recentLogs: []
 };

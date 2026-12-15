@@ -15,20 +15,27 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
+    setError('');
+    const cleanUser = username.trim().toLowerCase();
     const users = db.getUsers();
-    const user = users.find(u => u.username === username && u.passwordHash === password);
+    const user = users.find(
+      u => u.username.trim().toLowerCase() === cleanUser && u.passwordHash === password
+    );
 
     if (user) {
       if (user.role === 'master_owner') {
-        setError('هذه الحسابات مخصصة لبوابة المالك الرئيسي. يرجى استخدام بوابة المالك السرية.');
-        db.logAction(username, 'محاولة دخول خاطئة', 'محاولة الدخول بحساب مالك النظام من لوحة الأدمن العادية');
+        setError('اسم المستخدم أو كلمة المرور غير صحيحة');
+        db.trackLoginAttempt(false);
+        db.logAction(username.trim(), 'محاولة دخول خاطئة', 'محاولة الدخول بحساب المالك من البوابة العادية');
         return;
       }
-      db.logAction(username, 'تسجيل دخول ناجح', `تم تسجيل الدخول بنجاح بصلاحية: ${user.role}`);
+      db.trackLoginAttempt(true);
+      db.logAction(user.username, 'تسجيل دخول ناجح', `تم تسجيل الدخول بنجاح بصلاحية: ${user.role}`);
       onLoginSuccess(user.role, user.username);
     } else {
       setError('اسم المستخدم أو كلمة المرور غير صحيحة');
-      db.logAction(username || 'unknown', 'محاولة دخول فاشلة', 'كلمة مرور أو اسم مستخدم خطأ');
+      db.trackLoginAttempt(false);
+      db.logAction(username.trim() || 'unknown', 'محاولة دخول فاشلة', 'كلمة مرور أو اسم مستخدم خطأ');
     }
   };
 
@@ -36,7 +43,6 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
       <div className="bg-[#FFF9EF] rounded-3xl max-w-md w-full p-8 shadow-2xl border-4 border-[#FFA800] relative">
         
-        {/* Close */}
         <button
           onClick={onClose}
           className="absolute top-5 left-5 p-2 bg-[#FBF2E3] hover:bg-[#FFA800] text-[#5E000B] rounded-full transition shadow"
@@ -71,6 +77,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="أدخل اسم المستخدم"
+                autoComplete="username"
                 className="w-full pr-10 pl-4 py-3 bg-white text-[#2D1517] rounded-xl text-sm border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
               />
             </div>
@@ -88,6 +95,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="أدخل كلمة المرور"
+                autoComplete="current-password"
                 className="w-full pr-10 pl-12 py-3 bg-white text-[#2D1517] rounded-xl text-sm border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FFA800]"
               />
               <button

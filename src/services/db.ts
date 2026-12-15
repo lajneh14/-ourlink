@@ -1,5 +1,36 @@
-import { Category, Resource, SiteConfig, SocialLink, UserAccount, AuditLog, AnalyticsData } from '../types';
-import { initialCategories, initialResources, initialConfig, initialSocialLinks, initialUsers, initialAuditLogs, initialAnalytics } from '../data/initialData';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  increment,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  setDoc,
+  updateDoc,
+} from 'firebase/firestore';
+import {
+  AnalyticsData,
+  AuditLog,
+  Category,
+  Resource,
+  SiteConfig,
+  SocialLink,
+  UserAccount,
+} from '../types';
+import {
+  initialAnalytics,
+  initialAuditLogs,
+  initialCategories,
+  initialConfig,
+  initialResources,
+  initialSocialLinks,
+  initialUsers,
+} from '../data/initialData';
+import { firestoreDb, handleFirestoreError, OperationType, testConnection } from './firebase';
 
 const STORAGE_KEYS = {
   CONFIG: 'eng_comm_config_v1',
@@ -9,8 +40,12 @@ const STORAGE_KEYS = {
   USERS: 'eng_comm_users_v1',
   LOGS: 'eng_comm_logs_v1',
   ANALYTICS: 'eng_comm_analytics_v1',
+  ANALYTICS_V2_CLEANED: 'eng_comm_analytics_v2_cleaned',
   FAVOURITES: 'eng_comm_favs_v1',
-  SNAPSHOTS: 'eng_comm_snapshots_v1'
+  SNAPSHOTS: 'eng_comm_snapshots_v1',
+  DRAFT: 'eng_comm_draft_data_v1',
+  DRAFT_PENDING: 'eng_comm_draft_pending_v1',
+  MASTER_CONFIGURED: 'eng_comm_master_configured_v1',
 };
 
 export interface DatabaseSnapshot {
@@ -27,7 +62,330 @@ export interface DatabaseSnapshot {
   };
 }
 
+export interface DraftData {
+  config: SiteConfig;
+  categories: Category[];
+  resources: Resource[];
+  socialLinks: SocialLink[];
+}
+
+const notifyLiveUpdate = () => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('eng_db_updated'));
+  }
+};
+
+const safeStr = (val: string, max: number, fallback = 'system'): string => {
+  const s = (val || fallback).trim();
+  return (s || fallback).slice(0, max);
+};
+
+const safeId = (raw: string): string => {
+  const cleaned = raw.replace(/[^a-zA-Z0-9_\-]/g, '-').slice(0, 128);
+  return cleaned || `id-${Date.now()}`;
+};
+
+const buildAnalyticsPayload = (a: AnalyticsData) => ({
+  totalVisits: Math.max(0, Number(a.totalVisits || 0)),
+  deviceStats: {
+    mobile: Math.max(0, Number(a.deviceStats?.mobile || 0)),
+    desktop: Math.max(0, Number(a.deviceStats?.desktop || 0)),
+    tablet: Math.max(0, Number(a.deviceStats?.tablet || 0)),
+  },
+  loginAttempts: {
+    success: Math.max(0, Number(a.loginAttempts?.success || 0)),
+    failed: Math.max(0, Number(a.loginAttempts?.failed || 0)),
+  },
+  downloadsCount: Math.max(0, Number(a.downloadsCount || 0)),
+  printsCount: Math.max(0, Number(a.printsCount || 0)),
+  calculatorUsage: {
+    gpa: Math.max(0, Number(a.calculatorUsage?.gpa || 0)),
+    loans: Math.max(0, Number(a.calculatorUsage?.loans || 0)),
+  },
+  socialClicks: (a.socialClicks || []).slice(0, 100),
+  popularItems: (a.popularItems || []).slice(0, 300),
+  categoryVisits: (a.categoryVisits || []).slice(0, 100),
+  updatedAt: Date.now(),
+});
+
+const pushLiveToCloud = async (username: string) => {
+  const path = 'portal_state/live';
+  try {
+    await setDoc(doc(firestoreDb, 'portal_state', 'live'), {
+      config: db.getConfig(),
+      categories: db.getCategories().slice(0, 100),
+      resources: db.getResources().slice(0, 500),
+      socialLinks: db.getSocialLinks().slice(0, 100),
+      updatedAt: Date.now(),
+      updatedBy: safeStr(username, 100, 'master'),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+};
+
+const pushDraftToCloud = async (isPending: boolean, draft: DraftData, username: string) => {
+  const path = 'portal_state/draft';
+  try {
+    await setDoc(doc(firestoreDb, 'portal_state', 'draft'), {
+      isPending,
+      config: draft.config,
+      categories: (draft.categories || []).slice(0, 100),
+      resources: (draft.resources || []).slice(0, 500),
+      socialLinks: (draft.socialLinks || []).slice(0, 100),
+      updatedAt: Date.now(),
+      updatedBy: safeStr(username, 100, 'superadmin'),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+};
+
+const pushAccountsToCloud = async (users: UserAccount[], masterConfigured: boolean) => {
+  const path = 'portal_admin/accounts';
+  try {
+    await setDoc(doc(firestoreDb, 'portal_admin', 'accounts'), {
+      users: users.slice(0, 50),
+      masterConfigured,
+      updatedAt: Date.now(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+};
+
+const pushAnalyticsToCloud = async (analytics: AnalyticsData) => {
+  const path = 'portal_state/analytics';
+  try {
+    await setDoc(doc(firestoreDb, 'portal_state', 'analytics'), buildAnalyticsPayload(analytics));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+};
+
+let cloudBootstrapped = false;
+
 export const db = {
+  initCloudSync(): () => void {
+    const unsubs: (() => void)[] = [];
+    void testConnection();
+
+    const bootstrapAndListen = async () => {
+      if (!cloudBootstrapped) {
+        cloudBootstrapped = true;
+
+        // 1. Seed initial live state only if absent in cloud
+        try {
+          const liveRef = doc(firestoreDb, 'portal_state', 'live');
+          const liveSnap = await getDoc(liveRef);
+          if (!liveSnap.exists()) {
+            await setDoc(liveRef, {
+              config: db.getConfig(),
+              categories: db.getCategories().slice(0, 100),
+              resources: db.getResources().slice(0, 500),
+              socialLinks: db.getSocialLinks().slice(0, 100),
+              updatedAt: Date.now(),
+              updatedBy: 'system',
+            });
+          }
+        } catch (error) {
+          console.error('Cloud live bootstrap error:', error);
+        }
+
+        // 2. Seed initial draft state only if absent in cloud
+        try {
+          const draftRef = doc(firestoreDb, 'portal_state', 'draft');
+          const draftSnap = await getDoc(draftRef);
+          if (!draftSnap.exists()) {
+            const d = db.getDraft();
+            await setDoc(draftRef, {
+              isPending: db.isDraftPending(),
+              config: d.config,
+              categories: d.categories.slice(0, 100),
+              resources: d.resources.slice(0, 500),
+              socialLinks: d.socialLinks.slice(0, 100),
+              updatedAt: Date.now(),
+              updatedBy: 'system',
+            });
+          }
+        } catch (error) {
+          console.error('Cloud draft bootstrap error:', error);
+        }
+
+        // 3. Seed initial analytics only if absent in cloud
+        try {
+          const analyticsRef = doc(firestoreDb, 'portal_state', 'analytics');
+          const analyticsSnap = await getDoc(analyticsRef);
+          if (!analyticsSnap.exists()) {
+            await setDoc(analyticsRef, buildAnalyticsPayload(initialAnalytics));
+          }
+        } catch (error) {
+          console.error('Cloud analytics bootstrap error:', error);
+        }
+
+        // 4. Seed initial admin accounts only if absent in cloud
+        try {
+          const accRef = doc(firestoreDb, 'portal_admin', 'accounts');
+          const accSnap = await getDoc(accRef);
+          if (!accSnap.exists()) {
+            await setDoc(accRef, {
+              users: db.getUsers().slice(0, 50),
+              masterConfigured: db.isMasterConfigured(),
+              updatedAt: Date.now(),
+            });
+          }
+        } catch (error) {
+          console.error('Cloud accounts bootstrap error:', error);
+        }
+      }
+
+      // Live state listener
+      unsubs.push(
+        onSnapshot(
+          doc(firestoreDb, 'portal_state', 'live'),
+          (snap) => {
+            if (!snap.exists()) return;
+            const d = snap.data();
+            if (d.config) localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify({ ...initialConfig, ...d.config }));
+            if (Array.isArray(d.categories)) localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(d.categories));
+            if (Array.isArray(d.resources)) localStorage.setItem(STORAGE_KEYS.RESOURCES, JSON.stringify(d.resources));
+            if (Array.isArray(d.socialLinks)) localStorage.setItem(STORAGE_KEYS.SOCIAL, JSON.stringify(d.socialLinks));
+            notifyLiveUpdate();
+          },
+          (error) => {
+            handleFirestoreError(error, OperationType.GET, 'portal_state/live');
+          }
+        )
+      );
+
+      // Draft state listener
+      unsubs.push(
+        onSnapshot(
+          doc(firestoreDb, 'portal_state', 'draft'),
+          (snap) => {
+            if (!snap.exists()) return;
+            const d = snap.data();
+            localStorage.setItem(STORAGE_KEYS.DRAFT_PENDING, d.isPending ? 'true' : 'false');
+            localStorage.setItem(
+              STORAGE_KEYS.DRAFT,
+              JSON.stringify({
+                config: d.config || db.getConfig(),
+                categories: d.categories || db.getCategories(),
+                resources: d.resources || db.getResources(),
+                socialLinks: d.socialLinks || db.getSocialLinks(),
+              })
+            );
+            notifyLiveUpdate();
+          },
+          (error) => {
+            handleFirestoreError(error, OperationType.GET, 'portal_state/draft');
+          }
+        )
+      );
+
+      // Analytics listener
+      unsubs.push(
+        onSnapshot(
+          doc(firestoreDb, 'portal_state', 'analytics'),
+          (snap) => {
+            if (!snap.exists()) return;
+            const d = snap.data();
+            const merged: AnalyticsData = {
+              ...initialAnalytics,
+              totalVisits: Number(d.totalVisits || 0),
+              deviceStats: d.deviceStats || initialAnalytics.deviceStats,
+              loginAttempts: d.loginAttempts || initialAnalytics.loginAttempts,
+              downloadsCount: Number(d.downloadsCount || 0),
+              printsCount: Number(d.printsCount || 0),
+              calculatorUsage: d.calculatorUsage || initialAnalytics.calculatorUsage,
+              socialClicks: Array.isArray(d.socialClicks) ? d.socialClicks : [],
+              popularItems: Array.isArray(d.popularItems) ? d.popularItems : [],
+              categoryVisits: Array.isArray(d.categoryVisits) ? d.categoryVisits : [],
+              recentLogs: db.getAuditLogs(),
+            };
+            localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(merged));
+            localStorage.setItem(STORAGE_KEYS.ANALYTICS_V2_CLEANED, 'true');
+            notifyLiveUpdate();
+          },
+          (error) => {
+            handleFirestoreError(error, OperationType.GET, 'portal_state/analytics');
+          }
+        )
+      );
+
+      // Accounts listener (syncs edited admin & master credentials across devices)
+      unsubs.push(
+        onSnapshot(
+          doc(firestoreDb, 'portal_admin', 'accounts'),
+          (snap) => {
+            if (!snap.exists()) return;
+            const d = snap.data();
+            if (Array.isArray(d.users) && d.users.length > 0) {
+              localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(d.users));
+            }
+            if (typeof d.masterConfigured === 'boolean') {
+              localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, d.masterConfigured ? 'true' : 'false');
+            }
+            notifyLiveUpdate();
+          },
+          (error) => {
+            handleFirestoreError(error, OperationType.GET, 'portal_admin/accounts');
+          }
+        )
+      );
+    };
+
+    void bootstrapAndListen();
+
+    return () => {
+      unsubs.forEach((u) => u());
+    };
+  },
+
+  async refreshAdminCollections(): Promise<void> {
+    try {
+      const snapQuery = query(
+        collection(firestoreDb, 'portal_snapshots'),
+        orderBy('createdAt', 'desc'),
+        limit(30)
+      );
+      const snapRes = await getDocs(snapQuery);
+      const now = Date.now();
+      const twentyFourHours = 24 * 60 * 60 * 1000;
+      const cloudSnaps: DatabaseSnapshot[] = [];
+      for (const docSnap of snapRes.docs) {
+        const s = docSnap.data() as DatabaseSnapshot;
+        if (!s.isPermanent && now - (s.createdAt || 0) > twentyFourHours) {
+          void deleteDoc(doc(firestoreDb, 'portal_snapshots', s.id));
+          continue;
+        }
+        cloudSnaps.push(s);
+      }
+      if (cloudSnaps.length > 0) {
+        localStorage.setItem(STORAGE_KEYS.SNAPSHOTS, JSON.stringify(cloudSnaps));
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, 'portal_snapshots');
+    }
+
+    try {
+      const logQuery = query(
+        collection(firestoreDb, 'portal_logs'),
+        orderBy('createdAt', 'desc'),
+        limit(50)
+      );
+      const logRes = await getDocs(logQuery);
+      const cloudLogs = logRes.docs.map((d) => d.data() as AuditLog);
+      if (cloudLogs.length > 0) {
+        localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(cloudLogs));
+      }
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, 'portal_logs');
+    }
+
+    notifyLiveUpdate();
+  },
+
   getConfig(): SiteConfig {
     const data = localStorage.getItem(STORAGE_KEYS.CONFIG);
     if (!data) {
@@ -40,16 +398,34 @@ export const db = {
         parsed.announcementText = 'تنويه: هذا موقع طلابي غير رسمي يمثل البوابة الرقمية للجنة كلية الهندسة';
         localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(parsed));
       }
-      return parsed;
+      return { ...initialConfig, ...parsed };
     } catch {
       return initialConfig;
     }
   },
 
-  saveConfig(config: SiteConfig, username = 'superadmin'): void {
+  saveConfig(config: SiteConfig, username = 'master', isDraftOnly = false): void {
+    if (isDraftOnly) {
+      const draft = db.getDraft();
+      draft.config = config;
+      localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draft));
+      db.setDraftPending(true);
+      db.createSnapshotFromData(`مسودة إعدادات بواسطة ${username}`, draft, false);
+      db.logAction(username, 'تعديل مسودة الإعدادات', 'تم حفظ تعديل النصوص أو الهيكلة في المسودة بانتظار التعميم');
+      void pushDraftToCloud(true, draft, username);
+      return;
+    }
     db.createSnapshot(`تحديث الإعدادات بواسطة ${username}`);
     localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(config));
-    db.logAction(username, 'تحديث إعدادات الموقع', 'تم تعديل عنوان أو وصف الموقع العام');
+    if (!db.isDraftPending()) {
+      const draft = db.getDraft();
+      draft.config = config;
+      localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draft));
+      void pushDraftToCloud(false, draft, username);
+    }
+    db.logAction(username, 'تحديث إعدادات الموقع', 'تم تعديل إعدادات أو نصوص أو ألوان الموقع وتطبيقها مباشرة');
+    notifyLiveUpdate();
+    void pushLiveToCloud(username);
   },
 
   getCategories(): Category[] {
@@ -61,9 +437,28 @@ export const db = {
     try { return JSON.parse(data); } catch { return initialCategories; }
   },
 
-  saveCategories(categories: Category[], username = 'superadmin'): void {
+  saveCategories(categories: Category[], username = 'master', isDraftOnly = false): void {
+    if (isDraftOnly) {
+      const draft = db.getDraft();
+      draft.categories = categories;
+      localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draft));
+      db.setDraftPending(true);
+      db.createSnapshotFromData(`مسودة الأقسام بواسطة ${username}`, draft, false);
+      db.logAction(username, 'تعديل مسودة الأقسام', 'تم تعديل الأقسام في المسودة بانتظار التعميم');
+      void pushDraftToCloud(true, draft, username);
+      return;
+    }
     db.createSnapshot(`تحديث التصنيفات بواسطة ${username}`);
     localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(categories));
+    if (!db.isDraftPending()) {
+      const draft = db.getDraft();
+      draft.categories = categories;
+      localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draft));
+      void pushDraftToCloud(false, draft, username);
+    }
+    db.logAction(username, 'تحديث الأقسام والخطط', 'تم تحديث الأقسام والخطط الدراسية على الموقع مباشرة');
+    notifyLiveUpdate();
+    void pushLiveToCloud(username);
   },
 
   getResources(): Resource[] {
@@ -75,9 +470,28 @@ export const db = {
     try { return JSON.parse(data); } catch { return initialResources; }
   },
 
-  saveResources(resources: Resource[], username = 'superadmin'): void {
+  saveResources(resources: Resource[], username = 'master', isDraftOnly = false): void {
+    if (isDraftOnly) {
+      const draft = db.getDraft();
+      draft.resources = resources;
+      localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draft));
+      db.setDraftPending(true);
+      db.createSnapshotFromData(`مسودة المحتويات بواسطة ${username}`, draft, false);
+      db.logAction(username, 'تعديل مسودة المحتويات', 'تم تعديل محتويات الأقسام في المسودة بانتظار التعميم');
+      void pushDraftToCloud(true, draft, username);
+      return;
+    }
     db.createSnapshot(`تحديث الموارد بواسطة ${username}`);
     localStorage.setItem(STORAGE_KEYS.RESOURCES, JSON.stringify(resources));
+    if (!db.isDraftPending()) {
+      const draft = db.getDraft();
+      draft.resources = resources;
+      localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draft));
+      void pushDraftToCloud(false, draft, username);
+    }
+    db.logAction(username, 'تحديث محتويات الأقسام', 'تم تحديث الروابط والملفات داخل الأقسام مباشرة');
+    notifyLiveUpdate();
+    void pushLiveToCloud(username);
   },
 
   getSocialLinks(): SocialLink[] {
@@ -89,22 +503,151 @@ export const db = {
     try { return JSON.parse(data); } catch { return initialSocialLinks; }
   },
 
-  saveSocialLinks(links: SocialLink[], username = 'superadmin'): void {
+  saveSocialLinks(links: SocialLink[], username = 'master', isDraftOnly = false): void {
+    if (isDraftOnly) {
+      const draft = db.getDraft();
+      draft.socialLinks = links;
+      localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draft));
+      db.setDraftPending(true);
+      db.createSnapshotFromData(`مسودة الروابط بواسطة ${username}`, draft, false);
+      db.logAction(username, 'تعديل مسودة الروابط', 'تم تعديل روابط الصفحات والجروبات في المسودة بانتظار التعميم');
+      void pushDraftToCloud(true, draft, username);
+      return;
+    }
     db.createSnapshot(`تحديث روابط التواصل بواسطة ${username}`);
     localStorage.setItem(STORAGE_KEYS.SOCIAL, JSON.stringify(links));
+    if (!db.isDraftPending()) {
+      const draft = db.getDraft();
+      draft.socialLinks = links;
+      localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draft));
+      void pushDraftToCloud(false, draft, username);
+    }
+    db.logAction(username, 'تحديث الصفحات والجروبات', 'تم تحديث روابط الصفحات والجروبات الرسمية مباشرة');
+    notifyLiveUpdate();
+    void pushLiveToCloud(username);
+  },
+
+  getDraft(): DraftData {
+    const pending = db.isDraftPending();
+    if (pending) {
+      const raw = localStorage.getItem(STORAGE_KEYS.DRAFT);
+      if (raw) {
+        try {
+          return JSON.parse(raw);
+        } catch {
+          // fallback to live
+        }
+      }
+    }
+    return {
+      config: db.getConfig(),
+      categories: db.getCategories(),
+      resources: db.getResources(),
+      socialLinks: db.getSocialLinks(),
+    };
+  },
+
+  isDraftPending(): boolean {
+    return localStorage.getItem(STORAGE_KEYS.DRAFT_PENDING) === 'true';
+  },
+
+  setDraftPending(val: boolean): void {
+    localStorage.setItem(STORAGE_KEYS.DRAFT_PENDING, val ? 'true' : 'false');
+  },
+
+  publishDraft(username = 'superadmin'): void {
+    const draft = db.getDraft();
+    localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(draft.config));
+    localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(draft.categories));
+    localStorage.setItem(STORAGE_KEYS.RESOURCES, JSON.stringify(draft.resources));
+    localStorage.setItem(STORAGE_KEYS.SOCIAL, JSON.stringify(draft.socialLinks));
+    db.createSnapshot(`نسخة معتمدة بعد التعميم بواسطة ${username}`, true);
+    db.setDraftPending(false);
+    db.logAction(username, 'تعميم التعديلات على الموقع', 'تم رفع وتعميم كافة تعديلات المسودة على الموقع الرسمي للطلاب');
+    notifyLiveUpdate();
+    void pushLiveToCloud(username);
+    void pushDraftToCloud(false, draft, username);
+  },
+
+  discardDraft(username = 'superadmin'): void {
+    localStorage.removeItem(STORAGE_KEYS.DRAFT);
+    db.setDraftPending(false);
+    db.logAction(username, 'إلغاء المسودة', 'تم التراجع عن تعديلات المسودة غير المعممة');
+    const liveData: DraftData = {
+      config: db.getConfig(),
+      categories: db.getCategories(),
+      resources: db.getResources(),
+      socialLinks: db.getSocialLinks(),
+    };
+    void pushDraftToCloud(false, liveData, username);
   },
 
   getUsers(): UserAccount[] {
     const data = localStorage.getItem(STORAGE_KEYS.USERS);
     if (!data) {
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(initialUsers));
-      return initialUsers;
+      const seeded = initialUsers.map((u, idx) => ({ ...u, id: u.id || `usr-${idx + 1}` }));
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(seeded));
+      return seeded;
     }
-    try { return JSON.parse(data); } catch { return initialUsers; }
+    try {
+      const parsed: UserAccount[] = JSON.parse(data);
+      let changed = false;
+      const normalized = parsed.map((u, idx) => {
+        if (!u.id) {
+          changed = true;
+          return { ...u, id: `usr-${idx + 1}-${Date.now()}` };
+        }
+        return u;
+      });
+      if (!normalized.some((u) => u.role === 'master_owner')) {
+        const defaultMaster = initialUsers.find((u) => u.role === 'master_owner');
+        if (defaultMaster) {
+          normalized.push({ ...defaultMaster, id: 'usr-master-default' });
+          changed = true;
+        }
+      }
+      if (changed) {
+        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(normalized));
+      }
+      return normalized;
+    } catch {
+      const seeded = initialUsers.map((u, idx) => ({ ...u, id: u.id || `usr-${idx + 1}` }));
+      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(seeded));
+      return seeded;
+    }
   },
 
   saveUsers(users: UserAccount[]): void {
     localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    notifyLiveUpdate();
+    void pushAccountsToCloud(users, db.isMasterConfigured());
+  },
+
+  isMasterConfigured(): boolean {
+    return localStorage.getItem(STORAGE_KEYS.MASTER_CONFIGURED) === 'true';
+  },
+
+  setupMasterAccount(username: string, password: string): void {
+    const users = db.getUsers();
+    const existingIndex = users.findIndex((u) => u.role === 'master_owner');
+    const masterObj: UserAccount = {
+      id: existingIndex >= 0 ? (users[existingIndex].id || 'usr-master') : 'usr-master',
+      username: username.trim(),
+      passwordHash: password,
+      plainPassword: password,
+      role: 'master_owner',
+      fullName: 'الأدمن المخفي (المالك الرئيسي)',
+      lastLogin: new Date().toISOString().replace('T', ' ').substring(0, 16),
+    };
+    if (existingIndex >= 0) {
+      users[existingIndex] = masterObj;
+    } else {
+      users.push(masterObj);
+    }
+    localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, 'true');
+    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
+    db.logAction(username, 'تهيئة حساب المالك', 'تم إنشاء أو تحديث بيانات الأدمن المخفي بنجاح');
+    void pushAccountsToCloud(users, true);
   },
 
   getSnapshots(): DatabaseSnapshot[] {
@@ -114,8 +657,7 @@ export const db = {
       const list: DatabaseSnapshot[] = JSON.parse(data);
       const now = Date.now();
       const twentyFourHours = 24 * 60 * 60 * 1000;
-      // Keep permanent snapshots indefinitely, and keep non-permanent snapshots for 24 hours
-      const filtered = list.filter(snap => {
+      const filtered = list.filter((snap) => {
         if (snap.isPermanent) return true;
         const age = now - (snap.createdAt || 0);
         return age <= twentyFourHours;
@@ -130,85 +672,72 @@ export const db = {
   },
 
   createSnapshot(label: string, isPermanent = false): void {
-    const snapshots = db.getSnapshots();
-    const newSnap: DatabaseSnapshot = {
-      id: 'snap-' + Date.now(),
-      timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
-      createdAt: Date.now(),
+    db.createSnapshotFromData(
       label,
-      isPermanent,
-      data: {
+      {
         config: db.getConfig(),
         categories: db.getCategories(),
         resources: db.getResources(),
-        socialLinks: db.getSocialLinks()
-      }
+        socialLinks: db.getSocialLinks(),
+      },
+      isPermanent
+    );
+  },
+
+  createSnapshotFromData(label: string, payload: DraftData, isPermanent = false): void {
+    const snapshots = db.getSnapshots();
+    const id = safeId(`snap-${Date.now()}-${Math.floor(Math.random() * 100)}`);
+    const newSnap: DatabaseSnapshot = {
+      id,
+      timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
+      createdAt: Date.now(),
+      label: safeStr(label, 200, 'نسخة احتياطية'),
+      isPermanent: Boolean(isPermanent),
+      data: payload,
     };
     snapshots.unshift(newSnap);
-    localStorage.setItem(STORAGE_KEYS.SNAPSHOTS, JSON.stringify(snapshots));
+    localStorage.setItem(STORAGE_KEYS.SNAPSHOTS, JSON.stringify(snapshots.slice(0, 30)));
+    void setDoc(doc(firestoreDb, 'portal_snapshots', id), newSnap).catch((error) => {
+      handleFirestoreError(error, OperationType.CREATE, `portal_snapshots/${id}`);
+    });
   },
 
   togglePermanentSnapshot(id: string): void {
     const snapshots = db.getSnapshots();
-    const updated = snapshots.map(s => s.id === id ? { ...s, isPermanent: !s.isPermanent } : s);
+    const target = snapshots.find((s) => s.id === id);
+    if (!target) return;
+    const nextVal = !target.isPermanent;
+    const updated = snapshots.map((s) => (s.id === id ? { ...s, isPermanent: nextVal } : s));
     localStorage.setItem(STORAGE_KEYS.SNAPSHOTS, JSON.stringify(updated));
+    void updateDoc(doc(firestoreDb, 'portal_snapshots', id), { isPermanent: nextVal }).catch((error) => {
+      handleFirestoreError(error, OperationType.UPDATE, `portal_snapshots/${id}`);
+    });
   },
 
   deleteSnapshot(id: string): void {
     const snapshots = db.getSnapshots();
-    const updated = snapshots.filter(s => s.id !== id);
+    const updated = snapshots.filter((s) => s.id !== id);
     localStorage.setItem(STORAGE_KEYS.SNAPSHOTS, JSON.stringify(updated));
+    void deleteDoc(doc(firestoreDb, 'portal_snapshots', id)).catch((error) => {
+      handleFirestoreError(error, OperationType.DELETE, `portal_snapshots/${id}`);
+    });
   },
 
   restoreSnapshot(id: string, username = 'superadmin'): boolean {
     const snapshots = db.getSnapshots();
-    const snap = snapshots.find(s => s.id === id);
+    const snap = snapshots.find((s) => s.id === id);
     if (!snap) return false;
     localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(snap.data.config));
     localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(snap.data.categories));
     localStorage.setItem(STORAGE_KEYS.RESOURCES, JSON.stringify(snap.data.resources));
     localStorage.setItem(STORAGE_KEYS.SOCIAL, JSON.stringify(snap.data.socialLinks));
+    localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(snap.data));
+    db.setDraftPending(false);
     db.logAction(username, 'استعادة نسخة سابقة', `تمت استعادة النسخة: ${snap.label}`);
+    notifyLiveUpdate();
+    void pushLiveToCloud(username);
+    void pushDraftToCloud(false, snap.data, username);
     return true;
-  },
-
-  isDraftPending(): boolean {
-    return localStorage.getItem('eng_comm_draft_pending_v1') === 'true';
-  },
-
-  setDraftPending(val: boolean): void {
-    localStorage.setItem('eng_comm_draft_pending_v1', val ? 'true' : 'false');
-  },
-
-  publishDraft(username = 'superadmin'): void {
-    db.createSnapshot(`نسخة معتمدة بعد تعميم التعديلات بواسطة ${username}`, true);
-    localStorage.setItem('eng_comm_draft_pending_v1', 'false');
-    db.logAction(username, 'تعميم التعديلات على الموقع', 'تم رفع وتعميم كافة تعديلات المسودة على الموقع الرسمي للطلاب');
-  },
-
-  isMasterConfigured(): boolean {
-    return localStorage.getItem('eng_comm_master_configured_v1') === 'true';
-  },
-
-  setupMasterAccount(username: string, password: string): void {
-    const users = db.getUsers();
-    const existingIndex = users.findIndex(u => u.role === 'master_owner');
-    const masterObj: UserAccount = {
-      username: username.trim(),
-      passwordHash: password,
-      plainPassword: password,
-      role: 'master_owner',
-      fullName: 'الأدمن المخفي (المالك الرئيسي)',
-      lastLogin: new Date().toISOString().replace('T', ' ').substring(0, 16)
-    };
-    if (existingIndex >= 0) {
-      users[existingIndex] = masterObj;
-    } else {
-      users.push(masterObj);
-    }
-    db.saveUsers(users);
-    localStorage.setItem('eng_comm_master_configured_v1', 'true');
-    db.logAction(username, 'تهيئة حساب المالك', 'تم إنشاء أو تحديث بيانات المالك الرئيسي بنجاح');
   },
 
   getAuditLogs(): AuditLog[] {
@@ -222,19 +751,40 @@ export const db = {
 
   logAction(username: string, action: string, details: string): void {
     const logs = db.getAuditLogs();
-    const newLog: AuditLog = {
-      id: 'log-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+    const id = safeId(`log-${Date.now()}-${Math.floor(Math.random() * 1000)}`);
+    const createdAt = Date.now();
+    const newLog: AuditLog & { createdAt?: number } = {
+      id,
       timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
-      username: username || 'visitor',
-      action,
-      details
+      createdAt,
+      username: safeStr(username, 100, 'visitor'),
+      action: safeStr(action, 200, 'action'),
+      details: safeStr(details, 500, ''),
     };
     logs.unshift(newLog);
     if (logs.length > 200) logs.pop();
     localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(logs));
+    void setDoc(doc(firestoreDb, 'portal_logs', id), newLog).catch((error) => {
+      console.error('Log write error:', error);
+    });
   },
 
   getAnalytics(): AnalyticsData {
+    if (!localStorage.getItem(STORAGE_KEYS.ANALYTICS_V2_CLEANED)) {
+      const existingRaw = localStorage.getItem(STORAGE_KEYS.ANALYTICS);
+      if (existingRaw) {
+        try {
+          const existing = JSON.parse(existingRaw);
+          if (existing.totalVisits >= 140 && existing.downloadsCount >= 45) {
+            localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(initialAnalytics));
+          }
+        } catch {
+          localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(initialAnalytics));
+        }
+      }
+      localStorage.setItem(STORAGE_KEYS.ANALYTICS_V2_CLEANED, 'true');
+    }
+
     const data = localStorage.getItem(STORAGE_KEYS.ANALYTICS);
     const logs = db.getAuditLogs();
     if (!data) {
@@ -244,48 +794,114 @@ export const db = {
     }
     try {
       const parsed: AnalyticsData = JSON.parse(data);
-      parsed.recentLogs = logs;
-      return parsed;
+      return {
+        ...initialAnalytics,
+        ...parsed,
+        calculatorUsage: parsed.calculatorUsage || { gpa: 0, loans: 0 },
+        socialClicks: parsed.socialClicks || [],
+        recentLogs: logs,
+      };
     } catch {
       return { ...initialAnalytics, recentLogs: logs };
     }
+  },
+
+  resetAnalytics(): void {
+    const clean: AnalyticsData = { ...initialAnalytics, recentLogs: db.getAuditLogs() };
+    localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(clean));
+    void pushAnalyticsToCloud(clean);
   },
 
   incrementVisit(): void {
     const analytics = db.getAnalytics();
     analytics.totalVisits += 1;
     const ua = navigator.userAgent;
+    let devKey: 'mobile' | 'tablet' | 'desktop' = 'desktop';
     if (/mobile/i.test(ua)) {
+      devKey = 'mobile';
       analytics.deviceStats.mobile += 1;
     } else if (/tablet|ipad/i.test(ua)) {
+      devKey = 'tablet';
       analytics.deviceStats.tablet += 1;
     } else {
       analytics.deviceStats.desktop += 1;
     }
     localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(analytics));
+    void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
+      totalVisits: increment(1),
+      [`deviceStats.${devKey}`]: increment(1),
+      updatedAt: Date.now(),
+    }).catch(() => {
+      void pushAnalyticsToCloud(analytics);
+    });
+  },
+
+  trackLoginAttempt(success: boolean): void {
+    const analytics = db.getAnalytics();
+    if (success) {
+      analytics.loginAttempts.success += 1;
+    } else {
+      analytics.loginAttempts.failed += 1;
+    }
+    localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(analytics));
+    void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
+      [`loginAttempts.${success ? 'success' : 'failed'}`]: increment(1),
+      updatedAt: Date.now(),
+    }).catch(() => {
+      void pushAnalyticsToCloud(analytics);
+    });
+  },
+
+  trackCalculatorUsage(type: 'gpa' | 'loans'): void {
+    const analytics = db.getAnalytics();
+    if (!analytics.calculatorUsage) analytics.calculatorUsage = { gpa: 0, loans: 0 };
+    analytics.calculatorUsage[type] += 1;
+    localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(analytics));
+    void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
+      [`calculatorUsage.${type}`]: increment(1),
+      updatedAt: Date.now(),
+    }).catch(() => {
+      void pushAnalyticsToCloud(analytics);
+    });
+  },
+
+  trackSocialClick(id: string, title: string): void {
+    const analytics = db.getAnalytics();
+    if (!analytics.socialClicks) analytics.socialClicks = [];
+    const existing = analytics.socialClicks.find((s) => s.id === id);
+    if (existing) {
+      existing.count += 1;
+      existing.title = title;
+    } else {
+      analytics.socialClicks.push({ id, title, count: 1 });
+    }
+    localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(analytics));
+    void pushAnalyticsToCloud(analytics);
   },
 
   trackDownload(itemId: string, title: string): void {
     const analytics = db.getAnalytics();
     analytics.downloadsCount += 1;
-    const item = analytics.popularItems.find(p => p.itemId === itemId);
+    const item = analytics.popularItems.find((p) => p.itemId === itemId);
     if (item) {
       item.count += 1;
     } else {
       analytics.popularItems.push({ itemId, title, count: 1 });
     }
     localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(analytics));
+    void pushAnalyticsToCloud(analytics);
   },
 
   trackCategoryVisit(categoryId: string): void {
     const analytics = db.getAnalytics();
-    let cat = analytics.categoryVisits.find(c => c.categoryId === categoryId);
+    const cat = analytics.categoryVisits.find((c) => c.categoryId === categoryId);
     if (cat) {
       cat.count += 1;
     } else {
       analytics.categoryVisits.push({ categoryId, count: 1 });
     }
     localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(analytics));
+    void pushAnalyticsToCloud(analytics);
   },
 
   getFavourites(): string[] {
@@ -298,7 +914,7 @@ export const db = {
     const favs = db.getFavourites();
     let updated: string[];
     if (favs.includes(itemId)) {
-      updated = favs.filter(id => id !== itemId);
+      updated = favs.filter((id) => id !== itemId);
     } else {
       updated = [...favs, itemId];
     }
@@ -313,10 +929,10 @@ export const db = {
       resources: db.getResources(),
       socialLinks: db.getSocialLinks(),
       users: db.getUsers(),
-      logs: db.getAuditLogs(),
       analytics: db.getAnalytics(),
-      exportedAt: new Date().toISOString()
+      snapshots: db.getSnapshots(),
+      exportedAt: new Date().toISOString(),
     };
     return JSON.stringify(backup, null, 2);
-  }
+  },
 };

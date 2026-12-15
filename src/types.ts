@@ -86,12 +86,15 @@ export interface AnalyticsData {
   loginAttempts: { success: number; failed: number };
   downloadsCount: number;
   printsCount: number;
+  calculatorUsage?: { gpa: number; loans: number };
+  socialClicks?: { id: string; title: string; count: number }[];
   popularItems: { itemId: string; title: string; count: number }[];
   categoryVisits: { categoryId: string; count: number }[];
   recentLogs: AuditLog[];
 }
 
 export interface UserAccount {
+  id?: string;
   username: string;
   passwordHash: string;
   plainPassword?: string;

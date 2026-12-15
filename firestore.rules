@@ -1,0 +1,146 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidLiveState(data) {
+      return data.keys().hasAll(['config', 'categories', 'resources', 'socialLinks', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['config', 'categories', 'resources', 'socialLinks', 'updatedAt', 'updatedBy'])
+        && data.config is map
+        && data.categories is list && data.categories.size() <= 100 && (data.categories.size() == 0 || data.categories[0] is map)
+        && data.resources is list && data.resources.size() <= 500 && (data.resources.size() == 0 || data.resources[0] is map)
+        && data.socialLinks is list && data.socialLinks.size() <= 100 && (data.socialLinks.size() == 0 || data.socialLinks[0] is map)
+        && data.updatedAt is number && data.updatedAt >= 0
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 100;
+    }
+
+    function isValidDraftState(data) {
+      return data.keys().hasAll(['isPending', 'config', 'categories', 'resources', 'socialLinks', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['isPending', 'config', 'categories', 'resources', 'socialLinks', 'updatedAt', 'updatedBy'])
+        && data.isPending is bool
+        && data.config is map
+        && data.categories is list && data.categories.size() <= 100 && (data.categories.size() == 0 || data.categories[0] is map)
+        && data.resources is list && data.resources.size() <= 500 && (data.resources.size() == 0 || data.resources[0] is map)
+        && data.socialLinks is list && data.socialLinks.size() <= 100 && (data.socialLinks.size() == 0 || data.socialLinks[0] is map)
+        && data.updatedAt is number && data.updatedAt >= 0
+        && data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 100;
+    }
+
+    function isValidAnalytics(data) {
+      return data.keys().hasAll(['totalVisits', 'deviceStats', 'loginAttempts', 'downloadsCount', 'printsCount', 'calculatorUsage', 'socialClicks', 'popularItems', 'categoryVisits', 'updatedAt'])
+        && data.keys().hasOnly(['totalVisits', 'deviceStats', 'loginAttempts', 'downloadsCount', 'printsCount', 'calculatorUsage', 'socialClicks', 'popularItems', 'categoryVisits', 'updatedAt'])
+        && data.totalVisits is number && data.totalVisits >= 0
+        && data.deviceStats is map
+        && data.deviceStats.keys().hasAll(['mobile', 'desktop', 'tablet'])
+        && data.deviceStats.keys().hasOnly(['mobile', 'desktop', 'tablet'])
+        && data.loginAttempts is map
+        && data.loginAttempts.keys().hasAll(['success', 'failed'])
+        && data.loginAttempts.keys().hasOnly(['success', 'failed'])
+        && data.downloadsCount is number && data.downloadsCount >= 0
+        && data.printsCount is number && data.printsCount >= 0
+        && data.calculatorUsage is map
+        && data.calculatorUsage.keys().hasAll(['gpa', 'loans'])
+        && data.calculatorUsage.keys().hasOnly(['gpa', 'loans'])
+        && data.socialClicks is list && data.socialClicks.size() <= 100
+        && data.popularItems is list && data.popularItems.size() <= 300
+        && data.categoryVisits is list && data.categoryVisits.size() <= 100
+        && data.updatedAt is number && data.updatedAt >= 0;
+    }
+
+    function isValidAccountsDoc(data) {
+      return data.keys().hasAll(['users', 'masterConfigured', 'updatedAt'])
+        && data.keys().hasOnly(['users', 'masterConfigured', 'updatedAt'])
+        && data.users is list && data.users.size() >= 1 && data.users.size() <= 50 && data.users[0] is map
+        && data.masterConfigured is bool
+        && data.updatedAt is number && data.updatedAt >= 0;
+    }
+
+    function isValidSnapshot(data, snapId) {
+      return isValidId(snapId)
+        && data.keys().hasAll(['id', 'timestamp', 'createdAt', 'label', 'isPermanent', 'data'])
+        && data.keys().hasOnly(['id', 'timestamp', 'createdAt', 'label', 'isPermanent', 'data'])
+        && data.id is string && data.id == snapId && data.id.size() <= 128
+        && data.timestamp is string && data.timestamp.size() >= 1 && data.timestamp.size() <= 64
+        && data.createdAt is number && data.createdAt >= 0
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 200
+        && data.isPermanent is bool
+        && data.data is map;
+    }
+
+    function isValidAuditLog(data, logId) {
+      return isValidId(logId)
+        && data.keys().hasAll(['id', 'timestamp', 'createdAt', 'username', 'action', 'details'])
+        && data.keys().hasOnly(['id', 'timestamp', 'createdAt', 'username', 'action', 'details'])
+        && data.id is string && data.id == logId && data.id.size() <= 128
+        && data.timestamp is string && data.timestamp.size() >= 1 && data.timestamp.size() <= 64
+        && data.createdAt is number && data.createdAt >= 0
+        && data.username is string && data.username.size() >= 1 && data.username.size() <= 100
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 200
+        && data.details is string && data.details.size() <= 500;
+    }
+
+    // Connection check document for testConnection()
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Exact singleton portal state documents (no collection listing)
+    match /portal_state/live {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if isValidLiveState(incoming());
+    }
+
+    match /portal_state/draft {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if isValidDraftState(incoming());
+    }
+
+    match /portal_state/analytics {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if isValidAnalytics(incoming());
+    }
+
+    match /portal_admin/accounts {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if isValidAccountsDoc(incoming());
+    }
+
+    match /portal_snapshots/{snapId} {
+      allow get: if isValidId(snapId);
+      allow list: if resource.data.createdAt >= 0;
+      allow create: if isValidSnapshot(incoming(), snapId);
+      allow update: if isValidSnapshot(incoming(), snapId)
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['isPermanent']);
+      allow delete: if isValidId(snapId);
+    }
+
+    match /portal_logs/{logId} {
+      allow get: if isValidId(logId);
+      allow list: if resource.data.createdAt >= 0;
+      allow create: if isValidAuditLog(incoming(), logId);
+      allow update, delete: if false;
+    }
+  }
+}

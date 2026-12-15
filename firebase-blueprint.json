@@ -1,0 +1,230 @@
+{
+  "entities": {
+    "PortalLiveState": {
+      "title": "PortalLiveState",
+      "description": "Live published portal configuration, categories, resources, and social links visible to students across all devices.",
+      "type": "object",
+      "properties": {
+        "config": {
+          "type": "object",
+          "description": "Site branding, texts, colors, and section visibility toggles."
+        },
+        "categories": {
+          "type": "array",
+          "description": "Ordered list of academic categories displayed in the sidebar."
+        },
+        "resources": {
+          "type": "array",
+          "description": "Academic resources and links belonging to categories."
+        },
+        "socialLinks": {
+          "type": "array",
+          "description": "Official committee social media pages and groups."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Unix epoch milliseconds of the last update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Username of the admin who made the last live update."
+        }
+      },
+      "required": ["config", "categories", "resources", "socialLinks", "updatedAt", "updatedBy"]
+    },
+    "PortalDraftState": {
+      "title": "PortalDraftState",
+      "description": "Pending draft edits created by Super Admin awaiting explicit publish.",
+      "type": "object",
+      "properties": {
+        "isPending": {
+          "type": "boolean",
+          "description": "Whether unpublished Super Admin edits exist."
+        },
+        "config": {
+          "type": "object",
+          "description": "Draft site configuration."
+        },
+        "categories": {
+          "type": "array",
+          "description": "Draft categories list."
+        },
+        "resources": {
+          "type": "array",
+          "description": "Draft resources list."
+        },
+        "socialLinks": {
+          "type": "array",
+          "description": "Draft social links list."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Unix epoch milliseconds of the last draft save."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Username of the Super Admin who saved the draft."
+        }
+      },
+      "required": ["isPending", "config", "categories", "resources", "socialLinks", "updatedAt", "updatedBy"]
+    },
+    "PortalAnalytics": {
+      "title": "PortalAnalytics",
+      "description": "Real-time zero-initialized usage and visit counters across devices.",
+      "type": "object",
+      "properties": {
+        "totalVisits": {
+          "type": "number",
+          "description": "Total real visits count."
+        },
+        "deviceStats": {
+          "type": "object",
+          "description": "Breakdown by mobile, desktop, tablet."
+        },
+        "loginAttempts": {
+          "type": "object",
+          "description": "Success and failed admin login counts."
+        },
+        "downloadsCount": {
+          "type": "number",
+          "description": "Total resource openings/downloads."
+        },
+        "printsCount": {
+          "type": "number",
+          "description": "Total prints count."
+        },
+        "calculatorUsage": {
+          "type": "object",
+          "description": "Counts for GPA and Loans calculator usage."
+        },
+        "socialClicks": {
+          "type": "array",
+          "description": "Click counters per social link."
+        },
+        "popularItems": {
+          "type": "array",
+          "description": "Open counters per resource item."
+        },
+        "categoryVisits": {
+          "type": "array",
+          "description": "Open counters per category."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Last analytics update timestamp."
+        }
+      },
+      "required": ["totalVisits", "deviceStats", "loginAttempts", "downloadsCount", "printsCount", "calculatorUsage", "socialClicks", "popularItems", "categoryVisits", "updatedAt"]
+    },
+    "PortalAccounts": {
+      "title": "PortalAccounts",
+      "description": "Synchronized admin tier credentials managed by the hidden Master owner.",
+      "type": "object",
+      "properties": {
+        "users": {
+          "type": "array",
+          "description": "List of admin, super_admin, and master_owner accounts."
+        },
+        "masterConfigured": {
+          "type": "boolean",
+          "description": "Whether the hidden master account has been configured."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Last update timestamp."
+        }
+      },
+      "required": ["users", "masterConfigured", "updatedAt"]
+    },
+    "DatabaseSnapshot": {
+      "title": "DatabaseSnapshot",
+      "description": "Backup snapshot of portal state, supporting 24-hour expiration or permanent approval.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "timestamp": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "isPermanent": {
+          "type": "boolean"
+        },
+        "data": {
+          "type": "object"
+        }
+      },
+      "required": ["id", "timestamp", "createdAt", "label", "isPermanent", "data"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Chronological log of admin actions.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "timestamp": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "username": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "action": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 500
+        }
+      },
+      "required": ["id", "timestamp", "createdAt", "username", "action", "details"]
+    }
+  },
+  "firestore": {
+    "/portal_state/live": {
+      "schema": { "$ref": "#/entities/PortalLiveState" },
+      "description": "Live portal configuration, categories, resources, and social links."
+    },
+    "/portal_state/draft": {
+      "schema": { "$ref": "#/entities/PortalDraftState" },
+      "description": "Super Admin unpublished draft state."
+    },
+    "/portal_state/analytics": {
+      "schema": { "$ref": "#/entities/PortalAnalytics" },
+      "description": "Aggregated portal visit and usage analytics."
+    },
+    "/portal_admin/accounts": {
+      "schema": { "$ref": "#/entities/PortalAccounts" },
+      "description": "Admin, Super Admin, and Hidden Master account definitions."
+    },
+    "/portal_snapshots/{snapId}": {
+      "schema": { "$ref": "#/entities/DatabaseSnapshot" },
+      "description": "Restorable 24-hour and permanent snapshots."
+    },
+    "/portal_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Admin operation audit log entries."
+    }
+  }
+}

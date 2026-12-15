@@ -12,8 +12,14 @@ export const Footer: React.FC<FooterProps> = ({
   onLogoSecretClick,
   onTasharukSecretClick
 }) => {
+  const primaryColor = config.primaryColor || '#5E000B';
+  const accentColor = config.accentColor || '#FFA800';
+
   return (
-    <footer className="w-full bg-[#5E000B] text-white py-10 mt-16 shadow-inner">
+    <footer 
+      className="w-full text-white py-10 mt-16 shadow-inner transition-colors duration-300"
+      style={{ backgroundColor: primaryColor }}
+    >
       <div className="max-w-4xl mx-auto px-4 text-center flex flex-col items-center justify-center">
         
         {/* Two Logos Side by Side: Committee Logo & Tasharuk Logo */}
@@ -26,7 +32,8 @@ export const Footer: React.FC<FooterProps> = ({
             <img 
               src={config.logoUrl || '/assets/committee_logo.jpeg'} 
               alt="شعار لجنة كلية الهندسة" 
-              className="w-16 h-16 rounded-2xl object-contain bg-white p-1 shadow-md border border-[#FFA800]/40"
+              className="w-16 h-16 rounded-2xl object-contain bg-white p-1 shadow-md border"
+              style={{ borderColor: `${accentColor}66` }}
             />
           </div>
 
@@ -38,7 +45,8 @@ export const Footer: React.FC<FooterProps> = ({
             <img 
               src="/assets/tasharuk_logo.png" 
               alt="شعار تشارك" 
-              className="w-16 h-16 rounded-2xl object-contain bg-white p-1 shadow-md border border-[#FFA800]/40"
+              className="w-16 h-16 rounded-2xl object-contain bg-white p-1 shadow-md border"
+              style={{ borderColor: `${accentColor}66` }}
             />
           </div>
         </div>

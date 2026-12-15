@@ -14,7 +14,7 @@ import { GpaCalculatorModal } from './components/GpaCalculatorModal';
 import { LoansCalculatorModal } from './components/LoansCalculatorModal';
 import { 
   Heart, Search, ExternalLink, ArrowRight, Instagram, 
-  Send, MessageCircle, Facebook, Youtube, Globe, Calculator, Award, Sparkles, BookOpen, Layers 
+  Send, MessageCircle, Facebook, Youtube, Globe, Calculator, Award, Sparkles, BookOpen, Layers, ChevronDown, FileText 
 } from 'lucide-react';
 
 export default function App() {
@@ -25,6 +25,7 @@ export default function App() {
 
   // Navigation states
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+  const [expandedCategoryId, setExpandedCategoryId] = useState<string | null>(null);
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showFavouritesView, setShowFavouritesView] = useState<boolean>(false);
@@ -44,8 +45,21 @@ export default function App() {
   const [tasharukClickCount, setTasharukClickCount] = useState<number>(0);
   const [noticeClickCount, setNoticeClickCount] = useState<number>(0);
 
+  const refreshFromDb = () => {
+    setConfig(db.getConfig());
+    setCategories(db.getCategories());
+    setResources(db.getResources());
+    setSocialLinks(db.getSocialLinks());
+  };
+
   useEffect(() => {
+    const unsubscribeCloud = db.initCloudSync();
     db.incrementVisit();
+    window.addEventListener('eng_db_updated', refreshFromDb);
+    return () => {
+      unsubscribeCloud();
+      window.removeEventListener('eng_db_updated', refreshFromDb);
+    };
   }, []);
 
   // Handle URL hash changes for direct admin / master links
@@ -139,31 +153,88 @@ export default function App() {
       {/* Main Layout: Right Sidebar (Categories & Plans) + Center Link-in-Bio Profile */}
       <div className="max-w-7xl mx-auto px-4 py-6 w-full flex-1 flex flex-col lg:flex-row gap-6">
         
-        {/* Right Sidebar: Categories, Study Plans, Guides */}
-        {config.showSidebar !== false && (
+        {/* Right Sidebar: Categories, Study Plans, Guides with Inline Branch Dropdowns */}
+        {config.showSidebar !== false && !adminAuth && (
           <aside className="w-full lg:w-80 shrink-0 space-y-6 order-2 lg:order-1">
             <div className="bg-white rounded-2xl p-5 shadow-sm border border-[#EEDDBF]">
-              <h3 className="text-sm font-black text-[#5E000B] mb-4 pb-2 border-b border-[#EEDDBF] flex items-center gap-2">
-                <Layers className="w-4 h-4 text-[#FFA800]" />
+              <h3 
+                className="text-sm font-black mb-4 pb-2 border-b border-[#EEDDBF] flex items-center gap-2"
+                style={{ color: config.primaryColor || '#5E000B' }}
+              >
+                <Layers className="w-4 h-4 shrink-0" style={{ color: config.accentColor || '#FFA800' }} />
                 <span>الأقسام والخطط الدراسية</span>
               </h3>
               <div className="space-y-2">
-                {categories.filter(c => c.isActive !== false).map((cat) => (
-                  <button
-                    key={cat.id}
-                    onClick={() => {
-                      db.trackCategoryVisit(cat.id);
-                      setSelectedCategory(cat);
-                    }}
-                    className="w-full p-2.5 bg-[#FFF9EF] hover:bg-[#5E000B] hover:text-white rounded-xl text-xs font-bold flex items-center justify-between transform hover:-translate-x-1 active:scale-95 transition-all duration-200 border border-[#EEDDBF] group text-right"
-                  >
-                    <div className="flex items-center gap-2 truncate">
-                      <Layers className="w-3.5 h-3.5 text-[#FFA800] shrink-0" />
-                      <span className="truncate transition">{cat.name}</span>
+                {categories.filter(c => c.isActive !== false).map((cat) => {
+                  const isExpanded = expandedCategoryId === cat.id;
+                  const catResources = resources.filter(r => r.categoryId === cat.id && r.isAvailable !== false);
+                  const primaryCol = config.primaryColor || '#5E000B';
+                  const accentCol = config.accentColor || '#FFA800';
+                  return (
+                    <div key={cat.id} className="space-y-1">
+                      <button
+                        onClick={() => {
+                          if (!isExpanded) {
+                            db.trackCategoryVisit(cat.id);
+                          }
+                          setExpandedCategoryId(isExpanded ? null : cat.id);
+                        }}
+                        className={`w-full p-2.5 rounded-xl text-xs font-bold flex items-center justify-between transition-all duration-200 border text-right ${
+                          isExpanded
+                            ? 'text-white shadow-md'
+                            : 'bg-[#FFF9EF] hover:bg-[#5E000B] hover:text-white border-[#EEDDBF] group'
+                        }`}
+                        style={isExpanded ? { backgroundColor: primaryCol, borderColor: accentCol } : { color: primaryCol }}
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          <Layers className="w-3.5 h-3.5 shrink-0" style={{ color: accentCol }} />
+                          <span className="truncate">{cat.name}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold ${
+                            isExpanded ? 'bg-white/20 text-white' : 'bg-[#DFCEB4]/70 text-[#5E000B] group-hover:bg-white/20 group-hover:text-white'
+                          }`}>
+                            {catResources.length}
+                          </span>
+                          <ChevronDown 
+                            className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180 text-[#FFA800]' : 'text-[#5E000B] group-hover:text-white'}`}
+                          />
+                        </div>
+                      </button>
+
+                      {/* Inline Dropdown Branches directly below category with distinct color */}
+                      {isExpanded && (
+                        <div 
+                          className="mr-3 pr-3 py-2 pl-2 rounded-xl bg-[#F3E5CE] border-r-4 space-y-1.5 animate-fadeIn shadow-inner"
+                          style={{ borderRightColor: accentCol }}
+                        >
+                          {catResources.length === 0 ? (
+                            <div className="text-[11px] text-[#5E000B]/70 font-medium py-1.5 px-2">
+                              لا توجد عناصر مضافة في هذا القسم حالياً
+                            </div>
+                          ) : (
+                            catResources.map((res) => (
+                              <button
+                                key={res.id}
+                                onClick={() => {
+                                  db.trackDownload(res.id, res.title);
+                                  setSelectedResource(res);
+                                }}
+                                className="w-full py-2 px-2.5 bg-[#FFFDF8] hover:bg-[#960112] text-[#2D1517] hover:text-white rounded-lg text-[11px] font-bold flex items-center gap-2 border border-[#DFC7A0] shadow-xs transition text-right group/branch"
+                              >
+                                <FileText className="w-3.5 h-3.5 text-[#960112] group-hover/branch:text-[#FFA800] shrink-0" />
+                                <span className="flex-1 truncate">{res.title}</span>
+                                <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#DFCEB4] text-[#5E000B] group-hover/branch:bg-[#FFA800] group-hover/branch:text-[#5E000B] font-extrabold shrink-0">
+                                  {res.type.toUpperCase()}
+                                </span>
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <ArrowRight className="w-3.5 h-3.5 text-[#5E000B] group-hover:text-white transform rotate-180 shrink-0" />
-                  </button>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </aside>
@@ -176,7 +247,12 @@ export default function App() {
             <AdminDashboard
               role={adminAuth.role}
               username={adminAuth.username}
-              onLogout={() => { setAdminAuth(null); window.location.hash = ''; }}
+              onDataUpdated={refreshFromDb}
+              onLogout={() => {
+                setAdminAuth(null);
+                window.location.hash = '';
+                refreshFromDb();
+              }}
             />
           ) : showFavouritesView ? (
             <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#EEDDBF]">
@@ -282,10 +358,14 @@ export default function App() {
                       
                       {/* Distinct burgundy box button with icon on the RIGHT */}
                       <button
-                        onClick={() => setShowGpaModal(true)}
-                        className="w-full py-2.5 px-2 sm:px-3 bg-[#5E000B] hover:bg-[#74000E] text-white rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 shadow-md transition active:scale-95 border border-[#FFA800]/20"
+                        onClick={() => {
+                          db.trackCalculatorUsage('gpa');
+                          setShowGpaModal(true);
+                        }}
+                        className="w-full py-2.5 px-2 sm:px-3 text-white rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 shadow-md transition active:scale-95 border hover:opacity-95"
+                        style={{ backgroundColor: config.primaryColor || '#5E000B', borderColor: `${config.accentColor || '#FFA800'}33` }}
                       >
-                        <Calculator className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FFA800] shrink-0" />
+                        <Calculator className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" style={{ color: config.accentColor || '#FFA800' }} />
                         <span>فتح الحاسبة</span>
                       </button>
                     </div>
@@ -296,10 +376,13 @@ export default function App() {
                     <div className="bg-[#FFF9EF] rounded-2xl p-3 sm:p-5 shadow-sm border border-[#EEDDBF] flex flex-col justify-between h-full hover:shadow-md transition">
                       <div>
                         <div className="flex items-center gap-2 sm:gap-3 mb-2">
-                          <div className="w-8 h-8 sm:w-10 sm:h-10 bg-[#5E000B] text-white rounded-xl flex items-center justify-center shrink-0 shadow-sm">
-                            <Award className="w-4 h-4 sm:w-5 sm:h-5 text-[#FFA800]" />
+                          <div 
+                            className="w-8 h-8 sm:w-10 sm:h-10 text-white rounded-xl flex items-center justify-center shrink-0 shadow-sm"
+                            style={{ backgroundColor: config.primaryColor || '#5E000B' }}
+                          >
+                            <Award className="w-4 h-4 sm:w-5 sm:h-5" style={{ color: config.accentColor || '#FFA800' }} />
                           </div>
-                          <h3 className="text-xs sm:text-base font-black text-[#5E000B] leading-tight">
+                          <h3 className="text-xs sm:text-base font-black leading-tight" style={{ color: config.primaryColor || '#5E000B' }}>
                             {config.loansCalculatorTitle || 'حاسبة نقاط القروض والمنح'}
                           </h3>
                         </div>
@@ -310,10 +393,14 @@ export default function App() {
                       
                       {/* Distinct burgundy box button with icon on the RIGHT */}
                       <button
-                        onClick={() => setShowLoansModal(true)}
-                        className="w-full py-2.5 px-2 sm:px-3 bg-[#5E000B] hover:bg-[#74000E] text-white rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 shadow-md transition active:scale-95 border border-[#FFA800]/20"
+                        onClick={() => {
+                          db.trackCalculatorUsage('loans');
+                          setShowLoansModal(true);
+                        }}
+                        className="w-full py-2.5 px-2 sm:px-3 text-white rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 shadow-md transition active:scale-95 border hover:opacity-95"
+                        style={{ backgroundColor: config.primaryColor || '#5E000B', borderColor: `${config.accentColor || '#FFA800'}33` }}
                       >
-                        <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FFA800] shrink-0" />
+                        <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" style={{ color: config.accentColor || '#FFA800' }} />
                         <span>فتح الحاسبة</span>
                       </button>
                     </div>
@@ -323,7 +410,7 @@ export default function App() {
 
               {/* Social Pages & Facebook Groups Stack: Icons on the RIGHT */}
               <div className="space-y-3 max-w-lg mx-auto">
-                <div className="text-xs sm:text-sm font-black text-[#5E000B] text-right mb-2">
+                <div className="text-xs sm:text-sm font-black text-right mb-2" style={{ color: config.primaryColor || '#5E000B' }}>
                   {config.socialSectionTitle || '📌 الصفحات والجروبات الرسمية:'}
                 </div>
                 {socialLinks.filter(s => s.isActive !== false).map((soc) => (
@@ -332,10 +419,15 @@ export default function App() {
                     href={soc.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-full py-3 px-4 bg-[#5E000B] hover:bg-[#74000E] text-white rounded-2xl font-bold text-xs sm:text-sm flex items-center gap-3 shadow-md hover:shadow-xl transform hover:-translate-y-0.5 active:scale-95 transition-all duration-200 border border-[#FFA800]/30 group"
+                    onClick={() => db.trackSocialClick(soc.id, soc.title)}
+                    className="w-full py-3 px-4 text-white rounded-2xl font-bold text-xs sm:text-sm flex items-center gap-3 shadow-md hover:shadow-xl transform hover:-translate-y-0.5 active:scale-95 transition-all duration-200 border group hover:opacity-95"
+                    style={{ backgroundColor: config.primaryColor || '#5E000B', borderColor: `${config.accentColor || '#FFA800'}4D` }}
                   >
                     {/* Icon on the RIGHT */}
-                    <div className="w-8 h-8 sm:w-9 sm:h-9 bg-[#960112] rounded-xl flex items-center justify-center shrink-0 border border-[#FFA800]/30 text-white">
+                    <div 
+                      className="w-8 h-8 sm:w-9 sm:h-9 bg-[#960112] rounded-xl flex items-center justify-center shrink-0 border text-white"
+                      style={{ borderColor: `${config.accentColor || '#FFA800'}4D` }}
+                    >
                       {getSocialIcon(soc.icon)}
                     </div>
                     {/* Text */}

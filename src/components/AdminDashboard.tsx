@@ -1,44 +1,90 @@
-import React, { useState } from 'react';
-import { 
-  Shield, BarChart3, Settings, Users, History, LogOut, Plus, 
-  Trash2, Save, Download, Eye, EyeOff, Check, RefreshCw, 
-  Layers, Share2, RotateCcw, Palette, ArrowUp, ArrowDown, Database, RotateCcw as ResetIcon 
+import React, { useState, useEffect } from 'react';
+import {
+  Shield, BarChart3, Settings, Users, History, LogOut, Plus,
+  Trash2, Save, Download, Eye, EyeOff, Check, RefreshCw,
+  Layers, Share2, RotateCcw, Palette, ArrowUp, ArrowDown, Database,
+  RotateCcw as ResetIcon, UploadCloud, XCircle, Star, FileText, ChevronDown
 } from 'lucide-react';
 import { db, DatabaseSnapshot } from '../services/db';
-import { Category, SiteConfig, SocialLink, UserAccount } from '../types';
+import { Category, Resource, ResourceType, SiteConfig, SocialLink, UserAccount } from '../types';
 import { ConfirmModal } from './ConfirmModal';
 
 interface AdminDashboardProps {
   role: 'admin' | 'super_admin' | 'master_owner';
   username: string;
   onLogout: () => void;
+  onDataUpdated?: () => void;
 }
 
-export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, onLogout }) => {
+export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, onLogout, onDataUpdated }) => {
   const isMaster = role === 'master_owner';
   const isSuper = role === 'super_admin' || isMaster;
   const isRegular = role === 'admin';
 
   const [activeTab, setActiveTab] = useState<string>(isRegular ? 'analytics' : 'categories');
 
-  // Database states
-  const [config, setConfig] = useState<SiteConfig>(db.getConfig());
-  const [categories, setCategories] = useState<Category[]>(db.getCategories());
-  const [socialLinks, setSocialLinks] = useState<SocialLink[]>(db.getSocialLinks());
+  // Working states: Master edits live DB; Super Admin edits Draft
+  const initialDraft = !isMaster && isSuper ? db.getDraft() : null;
+  const [config, setConfig] = useState<SiteConfig>(initialDraft ? initialDraft.config : db.getConfig());
+  const [categories, setCategories] = useState<Category[]>(initialDraft ? initialDraft.categories : db.getCategories());
+  const [resources, setResources] = useState<Resource[]>(initialDraft ? initialDraft.resources : db.getResources());
+  const [socialLinks, setSocialLinks] = useState<SocialLink[]>(initialDraft ? initialDraft.socialLinks : db.getSocialLinks());
+  const [isDraftPending, setIsDraftPending] = useState<boolean>(db.isDraftPending());
+
   const [users, setUsers] = useState<UserAccount[]>(db.getUsers());
   const [snapshots, setSnapshots] = useState<DatabaseSnapshot[]>(db.getSnapshots());
   const [analytics, setAnalytics] = useState(db.getAnalytics());
 
-  // Password visibility
+  // Expanded category in AdminDashboard to manage its resources (sub-items)
+  const [expandedCatAdmin, setExpandedCatAdmin] = useState<string | null>(null);
+
+  // Add new admin user form state (Master only)
+  const [newUserFullName, setNewUserFullName] = useState('');
+  const [newUserUsername, setNewUserUsername] = useState('');
+  const [newUserPassword, setNewUserPassword] = useState('');
+  const [newUserRole, setNewUserRole] = useState<'admin' | 'super_admin'>('admin');
+
+  // Password visibility per user id/key
   const [showPasswordMap, setShowPasswordMap] = useState<Record<string, boolean>>({});
 
-  // Confirmation modal state: Every change prompts "هل تريد...؟" with [تأكيد] / [إلغاء]
+  // Confirmation modal & toast
   const [confirmAction, setConfirmAction] = useState<{ title: string; message: string; onConfirm: () => void } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
+  useEffect(() => {
+    void db.refreshAdminCollections();
+    const syncDashboardLists = () => {
+      setAnalytics(db.getAnalytics());
+      setSnapshots(db.getSnapshots());
+      setUsers(db.getUsers());
+      setIsDraftPending(db.isDraftPending());
+    };
+    window.addEventListener('eng_db_updated', syncDashboardLists);
+    return () => window.removeEventListener('eng_db_updated', syncDashboardLists);
+  }, []);
+
   const showToast = (msg: string) => {
     setToast(msg);
-    setTimeout(() => setToast(null), 3000);
+    setTimeout(() => setToast(null), 3200);
+  };
+
+  const syncAfterSave = (isDraftOnly: boolean) => {
+    setSnapshots(db.getSnapshots());
+    setIsDraftPending(db.isDraftPending());
+    if (!isDraftOnly) {
+      onDataUpdated?.();
+    }
+  };
+
+  const reloadWorkingFromLive = () => {
+    setConfig(db.getConfig());
+    setCategories(db.getCategories());
+    setResources(db.getResources());
+    setSocialLinks(db.getSocialLinks());
+    setIsDraftPending(db.isDraftPending());
+    setSnapshots(db.getSnapshots());
+    setAnalytics(db.getAnalytics());
+    setUsers(db.getUsers());
   };
 
   // Move Category Up / Down
@@ -49,14 +95,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
     const targetItem = categories[targetIndex];
     setConfirmAction({
       title: 'تغيير ترتيب القسم',
-      message: `هل تريد تغيير ترتيب القسم "${item.name}"؟`,
+      message: `هل أنت متأكد من تغيير ترتيب القسم "${item.name}"؟`,
       onConfirm: () => {
         const newCats = [...categories];
         newCats[index] = targetItem;
         newCats[targetIndex] = item;
-        setCategories(newCats);
-        db.saveCategories(newCats, username);
-        showToast('تم تغيير الترتيب بنجاح');
+        const ordered = newCats.map((c, idx) => ({ ...c, order: idx + 1 }));
+        setCategories(ordered);
+        const draftOnly = !isMaster;
+        db.saveCategories(ordered, username, draftOnly);
+        syncAfterSave(draftOnly);
+        showToast(draftOnly ? 'تم حفظ الترتيب في المسودة' : 'تم تغيير الترتيب وتطبيقه على الموقع');
       }
     });
   };
@@ -69,21 +118,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
     const targetItem = socialLinks[targetIndex];
     setConfirmAction({
       title: 'تغيير ترتيب الرابط',
-      message: `هل تريد تغيير ترتيب الرابط "${item.title}"؟`,
+      message: `هل أنت متأكد من تغيير ترتيب الرابط "${item.title}"؟`,
       onConfirm: () => {
         const newLinks = [...socialLinks];
         newLinks[index] = targetItem;
         newLinks[targetIndex] = item;
-        setSocialLinks(newLinks);
-        db.saveSocialLinks(newLinks, username);
-        showToast('تم تغيير الترتيب بنجاح');
+        const ordered = newLinks.map((s, idx) => ({ ...s, order: idx + 1 }));
+        setSocialLinks(ordered);
+        const draftOnly = !isMaster;
+        db.saveSocialLinks(ordered, username, draftOnly);
+        syncAfterSave(draftOnly);
+        showToast(draftOnly ? 'تم حفظ الترتيب في المسودة' : 'تم تغيير الترتيب وتطبيقه على الموقع');
       }
     });
   };
 
+  const roleLabel = (r: UserAccount['role']) => {
+    if (r === 'master_owner') return 'الأدمن المخفي (المالك الرئيسي)';
+    if (r === 'super_admin') return 'سوبر أدمن';
+    return 'أدمن تحليلات';
+  };
+
   return (
     <div className="max-w-7xl mx-auto px-4 py-8 animate-fadeIn">
-      
+
       {/* Toast Notification */}
       {toast && (
         <div className="fixed bottom-6 left-6 z-50 bg-[#5E000B] text-[#FFA800] px-6 py-3 rounded-2xl shadow-2xl border-2 border-[#FFA800] font-bold flex items-center gap-2 animate-bounce">
@@ -92,7 +150,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
         </div>
       )}
 
-      {/* Confirmation Modal - Prompts for every action */}
+      {/* Confirmation Modal */}
       {confirmAction && (
         <ConfirmModal
           title={confirmAction.title}
@@ -106,27 +164,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
       )}
 
       {/* Top Banner */}
-      <div className="bg-[#5E000B] text-white rounded-3xl p-6 md:p-8 mb-8 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4 border-2 border-[#FFA800]">
+      <div className="bg-[#5E000B] text-white rounded-3xl p-6 md:p-8 mb-6 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4 border-2 border-[#FFA800]">
         <div className="flex items-center gap-4">
           <div className="w-16 h-16 bg-[#FFA800] text-[#5E000B] rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg">
             <Shield className="w-8 h-8" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-black">لوحة تحكم المسؤولين</h1>
               <span className="bg-[#960112] text-[#FFA800] text-xs px-3 py-1 rounded-full border border-[#FFA800]/40 font-bold">
-                {isMaster ? 'الادمن المخفي (المالك الرئيسي - صلاحيات مطلقة)' : isSuper ? 'سوبر أدمن (إدارة واستعادة)' : 'أدمن التحليلات'}
+                {isMaster ? 'الأدمن المخفي (المالك الرئيسي - صلاحيات مطلقة)' : isSuper ? 'سوبر أدمن (تعديل بمسودة واستعادة)' : 'أدمن التحليلات'}
               </span>
             </div>
-            <p className="text-xs text-[#FBF2E3]/80 mt-1">المستخدم الحالي: <span className="font-bold text-[#FFA800]">{username}</span></p>
+            <p className="text-xs text-[#FBF2E3]/80 mt-1">
+              المستخدم الحالي: <span className="font-bold text-[#FFA800]">{username}</span>
+            </p>
           </div>
         </div>
 
         <div className="flex items-center gap-3">
           <button
-            onClick={() => {
+            onClick={async () => {
+              await db.refreshAdminCollections();
               setAnalytics(db.getAnalytics());
-              showToast('تم تحديث البيانات');
+              setSnapshots(db.getSnapshots());
+              setUsers(db.getUsers());
+              showToast('تم تحديث البيانات من السحابة');
             }}
             className="px-4 py-2.5 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition border border-[#FFA800]/30 shadow"
           >
@@ -142,6 +205,55 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
           </button>
         </div>
       </div>
+
+      {/* Super Admin Draft Publish Banner */}
+      {!isMaster && isSuper && isDraftPending && (
+        <div className="mb-6 bg-amber-50 border-2 border-[#FFA800] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md animate-fadeIn">
+          <div>
+            <div className="font-black text-sm text-[#5E000B]">يوجد تعديلات محفوظة كمسودة (غير منشورة بعد)</div>
+            <p className="text-xs text-gray-700 mt-0.5">
+              تعديلاتك كسوبر أدمن تُحفظ مؤقتاً في المسودة ولن تظهر للطلاب حتى تضغط على "رفع على الموقع وتعميمه".
+            </p>
+          </div>
+          <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
+            <button
+              onClick={() => {
+                setConfirmAction({
+                  title: 'رفع التعديلات وتعميمها',
+                  message: 'هل أنت متأكد من رفع المسودة وتعميم جميع التعديلات على الموقع الرسمي للطلاب الآن؟',
+                  onConfirm: () => {
+                    db.publishDraft(username);
+                    reloadWorkingFromLive();
+                    onDataUpdated?.();
+                    showToast('تم رفع التعديلات وتعميمها على الموقع بنجاح!');
+                  }
+                });
+              }}
+              className="flex-1 sm:flex-initial px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-black flex items-center justify-center gap-1.5 shadow"
+            >
+              <UploadCloud className="w-4 h-4" />
+              <span>رفع على الموقع وتعميمه</span>
+            </button>
+            <button
+              onClick={() => {
+                setConfirmAction({
+                  title: 'إلغاء المسودة',
+                  message: 'هل أنت متأكد من إلغاء كافة تعديلات المسودة والرجوع للنسخة الحالية على الموقع؟',
+                  onConfirm: () => {
+                    db.discardDraft(username);
+                    reloadWorkingFromLive();
+                    showToast('تم إلغاء المسودة والرجوع للنسخة المنشورة');
+                  }
+                });
+              }}
+              className="px-3 py-2.5 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl text-xs font-bold flex items-center gap-1"
+            >
+              <XCircle className="w-4 h-4" />
+              <span>إلغاء</span>
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Navigation Tabs */}
       <div className="flex flex-wrap gap-2 mb-8 bg-white p-2 rounded-2xl shadow-md border border-gray-200">
@@ -164,7 +276,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               }`}
             >
               <Layers className="w-4 h-4 text-[#FFA800]" />
-              <span>إدارة الخانات والأقسام</span>
+              <span>الأقسام والمحتويات</span>
             </button>
 
             <button
@@ -184,7 +296,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               }`}
             >
               <Palette className="w-4 h-4 text-[#FFA800]" />
-              <span>الهيكلة والتنسيق والألوان</span>
+              <span>الهيكلة والألوان</span>
             </button>
 
             <button
@@ -204,13 +316,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               }`}
             >
               <RotateCcw className="w-4 h-4 text-[#FFA800]" />
-              <span>النسخ السابقة والاستعادة</span>
+              <span>النسخ والاستعادة</span>
             </button>
-          </>
-        )}
 
-        {isMaster && (
-          <>
             <button
               onClick={() => setActiveTab('users')}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
@@ -218,83 +326,175 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               }`}
             >
               <Users className="w-4 h-4 text-[#FFA800]" />
-              <span>كلمات المرور والمشرفين</span>
+              <span>{isMaster ? 'إدارة الأدمنز وكلمات السر' : 'قائمة المشرفين'}</span>
             </button>
 
+            {isMaster && (
+              <button
+                onClick={() => setActiveTab('master_tools')}
+                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
+                  activeTab === 'master_tools' ? 'bg-[#5E000B] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+                }`}
+              >
+                <Database className="w-4 h-4 text-[#FFA800]" />
+                <span>أدوات المالك</span>
+              </button>
+            )}
+
             <button
-              onClick={() => setActiveTab('master_tools')}
+              onClick={() => setActiveTab('logs')}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
-                activeTab === 'master_tools' ? 'bg-[#5E000B] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+                activeTab === 'logs' ? 'bg-[#960112] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
               }`}
             >
-              <Database className="w-4 h-4 text-[#FFA800]" />
-              <span>أدوات المالك السيادية</span>
+              <History className="w-4 h-4 text-[#FFA800]" />
+              <span>سجل العمليات</span>
             </button>
           </>
         )}
-
-        <button
-          onClick={() => setActiveTab('logs')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
-            activeTab === 'logs' ? 'bg-[#960112] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
-          }`}
-        >
-          <History className="w-4 h-4 text-[#FFA800]" />
-          <span>سجل العمليات</span>
-        </button>
       </div>
 
       {/* TAB 1: ANALYTICS */}
       {activeTab === 'analytics' && (
         <div className="space-y-6 animate-fadeIn">
-          <h2 className="text-xl font-black text-[#5E000B]">إحصائيات وزيارات الموقع</h2>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-black text-[#5E000B]">إحصائيات الزيارات والاستخدام الفعلي</h2>
+              <p className="text-xs text-gray-600">تُحسب هذه الأرقام بشكل حقيقي عند دخول الطلاب واستخدام أدوات الموقع.</p>
+            </div>
+            {isMaster && (
+              <button
+                onClick={() => {
+                  setConfirmAction({
+                    title: 'تصفير الإحصائيات',
+                    message: 'هل أنت متأكد من تصفير جميع عدادات الزيارات والاستخدام والبدء من الصفر؟',
+                    onConfirm: () => {
+                      db.resetAnalytics();
+                      setAnalytics(db.getAnalytics());
+                      showToast('تم تصفير الإحصائيات بنجاح');
+                    }
+                  });
+                }}
+                className="px-4 py-2 bg-red-100 hover:bg-red-200 text-red-800 rounded-xl text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto"
+              >
+                <ResetIcon className="w-3.5 h-3.5" />
+                <span>تصفير العدادات</span>
+              </button>
+            )}
+          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
-              <div className="text-gray-500 text-xs font-bold mb-1">إجمالي زيارات الموقع</div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+              <div className="text-gray-500 text-xs font-bold mb-1">عدد الزوار (من دخل الموقع)</div>
               <div className="text-3xl font-black text-[#960112]">{analytics.totalVisits}</div>
             </div>
 
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
-              <div className="text-gray-500 text-xs font-bold mb-1">إجمالي التحميلات والتنزيلات</div>
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+              <div className="text-gray-500 text-xs font-bold mb-1">استخدام الحاسبات</div>
+              <div className="text-xs space-y-1 mt-2 text-gray-700 font-bold">
+                <div>حاسبة المعدل: <span className="text-[#960112]">{analytics.calculatorUsage?.gpa || 0}</span></div>
+                <div>حاسبة المنح والقروض: <span className="text-[#960112]">{analytics.calculatorUsage?.loans || 0}</span></div>
+              </div>
+            </div>
+
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+              <div className="text-gray-500 text-xs font-bold mb-1">فتح الموارد والملفات</div>
               <div className="text-3xl font-black text-[#FFA800]">{analytics.downloadsCount}</div>
             </div>
 
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
-              <div className="text-gray-500 text-xs font-bold mb-1">محاولات تسجيل دخول ناجحة</div>
-              <div className="text-3xl font-black text-green-700">{analytics.loginAttempts.success}</div>
-            </div>
-
-            <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
-              <div className="text-gray-500 text-xs font-bold mb-1">توزيع الأجهزة</div>
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+              <div className="text-gray-500 text-xs font-bold mb-1">الأجهزة المستخدمة</div>
               <div className="text-xs space-y-1 mt-2 text-gray-700 font-bold">
                 <div>هاتف: <span className="text-[#960112]">{analytics.deviceStats.mobile}</span></div>
                 <div>كمبيوتر: <span className="text-[#960112]">{analytics.deviceStats.desktop}</span></div>
+                <div>تابلت: <span className="text-[#960112]">{analytics.deviceStats.tablet}</span></div>
               </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Category visits */}
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+              <h3 className="text-sm font-black text-[#5E000B] mb-3">الأقسام التي تم فتحها</h3>
+              {analytics.categoryVisits.length === 0 ? (
+                <p className="text-xs text-gray-400 py-4 text-center">لا توجد بيانات استخدام بعد</p>
+              ) : (
+                <div className="space-y-2">
+                  {[...analytics.categoryVisits]
+                    .sort((a, b) => b.count - a.count)
+                    .map(cv => {
+                      const catName = categories.find(c => c.id === cv.categoryId)?.name || cv.categoryId;
+                      return (
+                        <div key={cv.categoryId} className="flex items-center justify-between text-xs bg-[#FFF9EF] px-3 py-2 rounded-xl border border-[#EEDDBF]">
+                          <span className="font-bold text-[#5E000B] truncate">{catName}</span>
+                          <span className="font-black text-[#960112] shrink-0">{cv.count}</span>
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
+
+            {/* Social clicks */}
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+              <h3 className="text-sm font-black text-[#5E000B] mb-3">نقرات الصفحات والجروبات</h3>
+              {!analytics.socialClicks || analytics.socialClicks.length === 0 ? (
+                <p className="text-xs text-gray-400 py-4 text-center">لا توجد نقرات مسجلة بعد</p>
+              ) : (
+                <div className="space-y-2">
+                  {[...analytics.socialClicks]
+                    .sort((a, b) => b.count - a.count)
+                    .map(sc => (
+                      <div key={sc.id} className="flex items-center justify-between text-xs bg-[#FFF9EF] px-3 py-2 rounded-xl border border-[#EEDDBF]">
+                        <span className="font-bold text-[#5E000B] truncate">{sc.title}</span>
+                        <span className="font-black text-[#960112] shrink-0">{sc.count}</span>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+
+            {/* Popular resources */}
+            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
+              <h3 className="text-sm font-black text-[#5E000B] mb-3">أفرع الأقسام الأكثر فتحاً</h3>
+              {analytics.popularItems.length === 0 ? (
+                <p className="text-xs text-gray-400 py-4 text-center">لا توجد عناصر مفتوحة بعد</p>
+              ) : (
+                <div className="space-y-2">
+                  {[...analytics.popularItems]
+                    .sort((a, b) => b.count - a.count)
+                    .map(pi => (
+                      <div key={pi.itemId} className="flex items-center justify-between text-xs bg-[#FFF9EF] px-3 py-2 rounded-xl border border-[#EEDDBF]">
+                        <span className="font-bold text-[#5E000B] truncate">{pi.title}</span>
+                        <span className="font-black text-[#960112] shrink-0">{pi.count}</span>
+                      </div>
+                    ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
       )}
 
-      {/* TAB 2: CATEGORIES & SLOTS (إضافة خانات، حذف، إخفاء/إظهار، ألوان، ترتيب) */}
+      {/* TAB 2: CATEGORIES & RESOURCES */}
       {activeTab === 'categories' && isSuper && (
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-black text-[#5E000B]">إدارة الخانات والأقسام الدراسية</h2>
-              <p className="text-xs text-gray-600">يمكنك إضافة خانات جديدة، حذفها، إخفاء عناصر مؤقتاً، وتغيير ألوانها وترتيبها.</p>
+              <h2 className="text-xl font-black text-[#5E000B]">إدارة الأقسام والمحتويات المتفرعة</h2>
+              <p className="text-xs text-gray-600">يمكنك تعديل الأقسام وترتيبها، والضغط على "محتويات القسم" لإضافة أو تعديل الروابط والملفات التي تظهر في القائمة المنسدلة.</p>
             </div>
-            
+
             <button
               onClick={() => {
                 setConfirmAction({
-                  title: 'إضافة خانة جديدة',
-                  message: 'هل تريد إضافة خانة أو قسم دراسي جديد إلى الموقع؟',
+                  title: 'إضافة قسم جديد',
+                  message: 'هل تريد إضافة قسم جديد إلى القائمة الجانبية؟',
                   onConfirm: () => {
                     const newCat: Category = {
                       id: 'cat-' + Date.now(),
-                      name: 'خانة جديدة',
-                      description: 'وصف الخانة أو القسم الجديد',
+                      name: 'قسم جديد',
+                      description: 'وصف القسم الجديد',
                       iconName: 'Layers',
                       color: '#5E000B',
                       order: categories.length + 1,
@@ -302,150 +502,279 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     };
                     const updated = [...categories, newCat];
                     setCategories(updated);
-                    db.saveCategories(updated, username);
-                    showToast('تمت إضافة الخانة الجديدة بنجاح');
+                    const draftOnly = !isMaster;
+                    db.saveCategories(updated, username, draftOnly);
+                    syncAfterSave(draftOnly);
+                    showToast(draftOnly ? 'تمت إضافة القسم إلى المسودة' : 'تمت إضافة القسم الجديد بنجاح');
                   }
                 });
               }}
-              className="px-4 py-2 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
+              className="px-4 py-2 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow shrink-0"
             >
               <Plus className="w-4 h-4 text-[#FFA800]" />
-              <span>إضافة خانة جديدة</span>
+              <span>إضافة قسم جديد</span>
             </button>
           </div>
 
           <div className="space-y-4">
-            {categories.map((cat, idx) => (
-              <div 
-                key={cat.id} 
-                className={`p-4 rounded-2xl border transition ${
-                  cat.isActive ? 'bg-[#FFF9EF] border-gray-200' : 'bg-gray-100 border-gray-300 opacity-70'
-                } flex flex-col md:flex-row items-center justify-between gap-4`}
-              >
-                {/* Order buttons */}
-                <div className="flex items-center gap-1">
-                  <button
-                    onClick={() => moveCategory(idx, 'up')}
-                    disabled={idx === 0}
-                    className="p-1.5 bg-white border border-gray-300 rounded-lg text-gray-600 disabled:opacity-30 hover:bg-gray-50"
-                    title="تحريك لأعلى"
-                  >
-                    <ArrowUp className="w-3.5 h-3.5" />
-                  </button>
-                  <button
-                    onClick={() => moveCategory(idx, 'down')}
-                    disabled={idx === categories.length - 1}
-                    className="p-1.5 bg-white border border-gray-300 rounded-lg text-gray-600 disabled:opacity-30 hover:bg-gray-50"
-                    title="تحريك لأسفل"
-                  >
-                    <ArrowDown className="w-3.5 h-3.5" />
-                  </button>
+            {categories.map((cat, idx) => {
+              const catResources = resources.filter(r => r.categoryId === cat.id);
+              const isCatExpanded = expandedCatAdmin === cat.id;
+
+              return (
+                <div
+                  key={cat.id}
+                  className={`rounded-2xl border transition ${
+                    cat.isActive ? 'bg-[#FFF9EF] border-gray-200' : 'bg-gray-100 border-gray-300 opacity-80'
+                  }`}
+                >
+                  <div className="p-4 flex flex-col md:flex-row items-center justify-between gap-3">
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => moveCategory(idx, 'up')}
+                        disabled={idx === 0}
+                        className="p-1.5 bg-white border border-gray-300 rounded-lg text-gray-600 disabled:opacity-30 hover:bg-gray-50"
+                        title="تحريك لأعلى"
+                      >
+                        <ArrowUp className="w-3.5 h-3.5" />
+                      </button>
+                      <button
+                        onClick={() => moveCategory(idx, 'down')}
+                        disabled={idx === categories.length - 1}
+                        className="p-1.5 bg-white border border-gray-300 rounded-lg text-gray-600 disabled:opacity-30 hover:bg-gray-50"
+                        title="تحريك لأسفل"
+                      >
+                        <ArrowDown className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <input
+                      type="text"
+                      value={cat.name}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCategories(categories.map(c => c.id === cat.id ? { ...c, name: val } : c));
+                      }}
+                      className="font-bold text-sm bg-white px-3 py-2 rounded-xl border border-gray-300 w-full md:w-1/4"
+                      placeholder="اسم القسم"
+                    />
+
+                    <input
+                      type="text"
+                      value={cat.description}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setCategories(categories.map(c => c.id === cat.id ? { ...c, description: val } : c));
+                      }}
+                      className="flex-1 px-3 py-2 bg-white rounded-xl text-xs border border-gray-300 w-full"
+                      placeholder="الوصف"
+                    />
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        onClick={() => setExpandedCatAdmin(isCatExpanded ? null : cat.id)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 border transition ${
+                          isCatExpanded ? 'bg-[#5E000B] text-[#FFA800] border-[#FFA800]' : 'bg-white text-[#5E000B] border-gray-300 hover:bg-gray-50'
+                        }`}
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>المحتويات ({catResources.length})</span>
+                        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isCatExpanded ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setConfirmAction({
+                            title: 'حفظ تعديلات القسم',
+                            message: `هل أنت متأكد من حفظ التعديلات على قسم "${cat.name}"؟`,
+                            onConfirm: () => {
+                              const draftOnly = !isMaster;
+                              db.saveCategories(categories, username, draftOnly);
+                              syncAfterSave(draftOnly);
+                              showToast(draftOnly ? 'تم الحفظ في المسودة' : 'تم حفظ التعديلات وتطبيقها على الموقع');
+                            }
+                          });
+                        }}
+                        className="px-3 py-1.5 bg-[#960112] text-white rounded-xl text-xs font-bold hover:bg-[#74000E]"
+                      >
+                        حفظ
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          const newStatus = !cat.isActive;
+                          setConfirmAction({
+                            title: newStatus ? 'إظهار القسم' : 'إخفاء القسم',
+                            message: `هل تريد ${newStatus ? 'إظهار' : 'إخفاء'} القسم "${cat.name}" من صفحة الطلاب؟`,
+                            onConfirm: () => {
+                              const updated = categories.map(c => c.id === cat.id ? { ...c, isActive: newStatus } : c);
+                              setCategories(updated);
+                              const draftOnly = !isMaster;
+                              db.saveCategories(updated, username, draftOnly);
+                              syncAfterSave(draftOnly);
+                              showToast(newStatus ? 'تم إظهار القسم' : 'تم إخفاء القسم');
+                            }
+                          });
+                        }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                          cat.isActive ? 'bg-green-100 text-green-800 hover:bg-green-200' : 'bg-gray-300 text-gray-700 hover:bg-gray-400'
+                        }`}
+                      >
+                        {cat.isActive ? 'ظاهر' : 'مخفي'}
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          setConfirmAction({
+                            title: 'حذف القسم نهائياً',
+                            message: `هل أنت متأكد من حذف القسم "${cat.name}" بالكامل؟`,
+                            onConfirm: () => {
+                              const updated = categories.filter(c => c.id !== cat.id);
+                              setCategories(updated);
+                              const draftOnly = !isMaster;
+                              db.saveCategories(updated, username, draftOnly);
+                              syncAfterSave(draftOnly);
+                              showToast('تم حذف القسم');
+                            }
+                          });
+                        }}
+                        className="p-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl"
+                        title="حذف"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Nested Resources Manager */}
+                  {isCatExpanded && (
+                    <div className="mx-4 mb-4 p-4 rounded-2xl bg-[#F3E5CE] border-r-4 border-[#FFA800] space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-black text-[#5E000B]">الأفرع والمحتويات التابعة لقسم "{cat.name}"</span>
+                        <button
+                          onClick={() => {
+                            setConfirmAction({
+                              title: 'إضافة فرع جديد للقسم',
+                              message: `هل تريد إضافة عنصر أو رابط جديد داخل "${cat.name}"؟`,
+                              onConfirm: () => {
+                                const newRes: Resource = {
+                                  id: 'res-' + Date.now(),
+                                  categoryId: cat.id,
+                                  title: 'عنصر جديد',
+                                  description: 'وصف العنصر أو الرابط',
+                                  type: 'link',
+                                  url: 'https://',
+                                  isAvailable: true,
+                                  updatedAt: new Date().toISOString().split('T')[0]
+                                };
+                                const updatedRes = [...resources, newRes];
+                                setResources(updatedRes);
+                                const draftOnly = !isMaster;
+                                db.saveResources(updatedRes, username, draftOnly);
+                                syncAfterSave(draftOnly);
+                                showToast(draftOnly ? 'تمت الإضافة للمسودة' : 'تمت إضافة الفرع ونشره');
+                              }
+                            });
+                          }}
+                          className="px-3 py-1.5 bg-[#5E000B] hover:bg-[#74000E] text-[#FFA800] rounded-xl text-[11px] font-bold flex items-center gap-1"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>إضافة عنصر لهذا القسم</span>
+                        </button>
+                      </div>
+
+                      {catResources.length === 0 ? (
+                        <p className="text-xs text-[#5E000B]/70 text-center py-3">لا توجد عناصر داخل هذا القسم حتى الآن.</p>
+                      ) : (
+                        <div className="space-y-2">
+                          {catResources.map((res) => (
+                            <div key={res.id} className="p-3 bg-white rounded-xl border border-[#DFC7A0] grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                              <input
+                                type="text"
+                                value={res.title}
+                                onChange={(e) => setResources(resources.map(r => r.id === res.id ? { ...r, title: e.target.value } : r))}
+                                className="md:col-span-3 px-2.5 py-1.5 bg-[#FFF9EF] rounded-lg text-xs font-bold border border-gray-300"
+                                placeholder="العنوان"
+                              />
+                              <input
+                                type="text"
+                                value={res.description}
+                                onChange={(e) => setResources(resources.map(r => r.id === res.id ? { ...r, description: e.target.value } : r))}
+                                className="md:col-span-3 px-2.5 py-1.5 bg-[#FFF9EF] rounded-lg text-xs border border-gray-300"
+                                placeholder="الوصف"
+                              />
+                              <input
+                                type="text"
+                                value={res.url}
+                                onChange={(e) => setResources(resources.map(r => r.id === res.id ? { ...r, url: e.target.value } : r))}
+                                className="md:col-span-3 px-2.5 py-1.5 bg-[#FFF9EF] rounded-lg text-xs border border-gray-300 font-mono"
+                                placeholder="الرابط https://..."
+                              />
+                              <select
+                                value={res.type}
+                                onChange={(e) => setResources(resources.map(r => r.id === res.id ? { ...r, type: e.target.value as ResourceType } : r))}
+                                className="md:col-span-1 px-2 py-1.5 bg-[#FFF9EF] rounded-lg text-[11px] font-bold border border-gray-300"
+                              >
+                                <option value="link">رابط</option>
+                                <option value="pdf">PDF</option>
+                                <option value="drive">Drive</option>
+                                <option value="form">نموذج</option>
+                                <option value="image">صورة</option>
+                                <option value="video">فيديو</option>
+                              </select>
+                              <div className="md:col-span-2 flex items-center justify-end gap-1">
+                                <button
+                                  onClick={() => {
+                                    setConfirmAction({
+                                      title: 'حفظ تعديل العنصر',
+                                      message: `هل تريد حفظ التعديلات على "${res.title}"؟`,
+                                      onConfirm: () => {
+                                        const draftOnly = !isMaster;
+                                        db.saveResources(resources, username, draftOnly);
+                                        syncAfterSave(draftOnly);
+                                        showToast(draftOnly ? 'تم حفظ العنصر في المسودة' : 'تم حفظ العنصر على الموقع');
+                                      }
+                                    });
+                                  }}
+                                  className="px-2.5 py-1.5 bg-[#960112] text-white rounded-lg text-[11px] font-bold"
+                                >
+                                  حفظ
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    setConfirmAction({
+                                      title: 'حذف العنصر',
+                                      message: `هل أنت متأكد من حذف "${res.title}"؟`,
+                                      onConfirm: () => {
+                                        const updatedRes = resources.filter(r => r.id !== res.id);
+                                        setResources(updatedRes);
+                                        const draftOnly = !isMaster;
+                                        db.saveResources(updatedRes, username, draftOnly);
+                                        syncAfterSave(draftOnly);
+                                        showToast('تم حذف العنصر');
+                                      }
+                                    });
+                                  }}
+                                  className="p-1.5 bg-red-100 hover:bg-red-200 text-red-700 rounded-lg"
+                                  title="حذف"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
-
-                {/* Name */}
-                <input
-                  type="text"
-                  value={cat.name}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setCategories(categories.map(c => c.id === cat.id ? { ...c, name: val } : c));
-                  }}
-                  className="font-bold text-sm bg-white px-3 py-2 rounded-xl border border-gray-300 w-full md:w-1/4"
-                  placeholder="اسم الخانة"
-                />
-
-                {/* Description */}
-                <input
-                  type="text"
-                  value={cat.description}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setCategories(categories.map(c => c.id === cat.id ? { ...c, description: val } : c));
-                  }}
-                  className="flex-1 px-3 py-2 bg-white rounded-xl text-xs border border-gray-300 w-full"
-                  placeholder="الوصف"
-                />
-
-                {/* Color Selector */}
-                <div className="flex items-center gap-1">
-                  <span className="text-[10px] text-gray-500 font-bold">اللون:</span>
-                  <input
-                    type="color"
-                    value={cat.color || '#5E000B'}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setCategories(categories.map(c => c.id === cat.id ? { ...c, color: val } : c));
-                    }}
-                    className="w-8 h-8 rounded-lg cursor-pointer border border-gray-300"
-                    title="اختيار لون القسم"
-                  />
-                </div>
-
-                {/* Actions: Save, Toggle Active (إظهار/إخفاء), Delete */}
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => {
-                      setConfirmAction({
-                        title: 'حفظ تعديلات الخانة',
-                        message: `هل تريد حفظ التعديلات على "${cat.name}"؟`,
-                        onConfirm: () => {
-                          db.saveCategories(categories, username);
-                          showToast('تم حفظ التعديلات بنجاح');
-                        }
-                      });
-                    }}
-                    className="px-3 py-1.5 bg-[#960112] text-white rounded-xl text-xs font-bold hover:bg-[#74000E]"
-                  >
-                    حفظ
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      const newStatus = !cat.isActive;
-                      setConfirmAction({
-                        title: newStatus ? 'إظهار الخانة' : 'إخفاء الخانة',
-                        message: `هل تريد ${newStatus ? 'إظهار' : 'إخفاء'} الخانة "${cat.name}" من صفحة الطلاب؟`,
-                        onConfirm: () => {
-                          const updated = categories.map(c => c.id === cat.id ? { ...c, isActive: newStatus } : c);
-                          setCategories(updated);
-                          db.saveCategories(updated, username);
-                          showToast(newStatus ? 'تم إظهار الخانة للطلاب' : 'تم إخفاء الخانة بنجاح');
-                        }
-                      });
-                    }}
-                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
-                      cat.isActive ? 'bg-green-100 text-green-800 hover:bg-green-200' : 'bg-gray-300 text-gray-700 hover:bg-gray-400'
-                    }`}
-                  >
-                    {cat.isActive ? 'ظاهر للطلاب' : 'مخفي مؤقتاً'}
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setConfirmAction({
-                        title: 'حذف الخانة نهائياً',
-                        message: `هل أنت متأكد من حذف الخانة "${cat.name}" بالكامل؟`,
-                        onConfirm: () => {
-                          const updated = categories.filter(c => c.id !== cat.id);
-                          setCategories(updated);
-                          db.saveCategories(updated, username);
-                          showToast('تم حذف الخانة بنجاح');
-                        }
-                      });
-                    }}
-                    className="p-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl"
-                    title="حذف"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
 
-      {/* TAB 3: SOCIAL PAGES & GROUPS (إدارة الصفحات، الجروبات، الروابط، إظهار وإخفاء) */}
+      {/* TAB 3: SOCIAL PAGES & GROUPS */}
       {activeTab === 'social' && isSuper && (
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -471,8 +800,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     };
                     const updated = [...socialLinks, newLink];
                     setSocialLinks(updated);
-                    db.saveSocialLinks(updated, username);
-                    showToast('تمت إضافة الرابط بنجاح');
+                    const draftOnly = !isMaster;
+                    db.saveSocialLinks(updated, username, draftOnly);
+                    syncAfterSave(draftOnly);
+                    showToast(draftOnly ? 'تمت الإضافة للمسودة' : 'تمت إضافة الرابط بنجاح');
                   }
                 });
               }}
@@ -485,13 +816,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
           <div className="space-y-4">
             {socialLinks.map((soc, idx) => (
-              <div 
-                key={soc.id} 
+              <div
+                key={soc.id}
                 className={`p-4 rounded-2xl border transition ${
                   soc.isActive !== false ? 'bg-[#FFF9EF] border-gray-200' : 'bg-gray-100 border-gray-300 opacity-70'
                 } flex flex-col md:flex-row items-center gap-4`}
               >
-                {/* Order */}
                 <div className="flex items-center gap-1">
                   <button
                     onClick={() => moveSocialLink(idx, 'up')}
@@ -527,7 +857,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     const val = e.target.value;
                     setSocialLinks(socialLinks.map(s => s.id === soc.id ? { ...s, url: val } : s));
                   }}
-                  className="w-full md:flex-1 px-3 py-2 bg-white rounded-xl text-sm border border-gray-300"
+                  className="w-full md:flex-1 px-3 py-2 bg-white rounded-xl text-sm border border-gray-300 font-mono"
                   placeholder="الرابط https://..."
                 />
 
@@ -538,8 +868,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         title: 'حفظ التعديل',
                         message: `هل تريد حفظ التعديلات على "${soc.title}"؟`,
                         onConfirm: () => {
-                          db.saveSocialLinks(socialLinks, username);
-                          showToast('تم حفظ التعديل بنجاح');
+                          const draftOnly = !isMaster;
+                          db.saveSocialLinks(socialLinks, username, draftOnly);
+                          syncAfterSave(draftOnly);
+                          showToast(draftOnly ? 'تم حفظ التعديل في المسودة' : 'تم حفظ التعديل بنجاح');
                         }
                       });
                     }}
@@ -557,8 +889,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         onConfirm: () => {
                           const updated = socialLinks.map(s => s.id === soc.id ? { ...s, isActive: newStatus } : s);
                           setSocialLinks(updated);
-                          db.saveSocialLinks(updated, username);
-                          showToast(newStatus ? 'تم إظهار الرابط للطلاب' : 'تم إخفاء الرابط بنجاح');
+                          const draftOnly = !isMaster;
+                          db.saveSocialLinks(updated, username, draftOnly);
+                          syncAfterSave(draftOnly);
+                          showToast(newStatus ? 'تم إظهار الرابط' : 'تم إخفاء الرابط');
                         }
                       });
                     }}
@@ -577,7 +911,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         onConfirm: () => {
                           const updated = socialLinks.filter(s => s.id !== soc.id);
                           setSocialLinks(updated);
-                          db.saveSocialLinks(updated, username);
+                          const draftOnly = !isMaster;
+                          db.saveSocialLinks(updated, username, draftOnly);
+                          syncAfterSave(draftOnly);
                           showToast('تم الحذف بنجاح');
                         }
                       });
@@ -593,7 +929,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
         </div>
       )}
 
-      {/* TAB 4: LAYOUT, STRUCTURE & COLORS (الهيكلة والتنسيق والألوان وإخفاء العناصر) */}
+      {/* TAB 4: LAYOUT & COLORS */}
       {activeTab === 'layout' && isSuper && (
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
           <div>
@@ -632,11 +968,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                 <label className="flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-200 cursor-pointer">
                   <input
                     type="checkbox"
+                    checked={config.showAnnouncement !== false}
+                    onChange={(e) => setConfig({ ...config, showAnnouncement: e.target.checked })}
+                    className="w-4 h-4 text-[#5E000B] rounded"
+                  />
+                  <span className="text-xs font-bold text-gray-800">إظهار شريط التنويه أسفل الهيدر</span>
+                </label>
+
+                <label className="flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-200 cursor-pointer">
+                  <input
+                    type="checkbox"
                     checked={config.showGpaCalculator !== false}
                     onChange={(e) => setConfig({ ...config, showGpaCalculator: e.target.checked })}
                     className="w-4 h-4 text-[#5E000B] rounded"
                   />
-                  <span className="text-xs font-bold text-gray-800">إظهار حاسبة المعدل التراكمي في الصفحة</span>
+                  <span className="text-xs font-bold text-gray-800">إظهار حاسبة المعدل التراكمي</span>
                 </label>
 
                 <label className="flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-200 cursor-pointer">
@@ -646,7 +992,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     onChange={(e) => setConfig({ ...config, showLoansCalculator: e.target.checked })}
                     className="w-4 h-4 text-[#5E000B] rounded"
                   />
-                  <span className="text-xs font-bold text-gray-800">إظهار حاسبة المنح والقروض في الصفحة</span>
+                  <span className="text-xs font-bold text-gray-800">إظهار حاسبة المنح والقروض</span>
                 </label>
 
                 <label className="flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-200 cursor-pointer">
@@ -666,11 +1012,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             onClick={() => {
               setConfirmAction({
                 title: 'تأكيد حفظ الهيكلة والألوان',
-                message: 'هل تريد حفظ التعديلات على هيكلة الموقع وألوانه وتطبيقها فوراً؟',
+                message: 'هل تريد حفظ التعديلات على هيكلة الموقع وألوانه؟',
                 onConfirm: () => {
-                  db.saveConfig(config, username);
-                  showToast('تم حفظ الهيكلة والألوان بنجاح');
-                  setTimeout(() => window.location.reload(), 800);
+                  const draftOnly = !isMaster;
+                  db.saveConfig(config, username, draftOnly);
+                  syncAfterSave(draftOnly);
+                  showToast(draftOnly ? 'تم حفظ الهيكلة والألوان في المسودة' : 'تم حفظ الهيكلة والألوان وتطبيقها فوراً على الموقع');
                 }
               });
             }}
@@ -688,9 +1035,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             <div>
               <h2 className="text-xl font-black text-[#5E000B]">تعديل النصوص والعناوين</h2>
               <p className="text-xs text-gray-500 mt-1">
-                {isMaster 
-                  ? 'بصفتك الأدمن المخفي (المالك)، تمتلك الصلاحية المطلقة لتعديل جميع نصوص وبطاقات وعناوين الموقع بالكامل.' 
-                  : 'بصفتك سوبر أدمن، يمكنك تعديل النصوص العامة المسموح بها كاسم الموقع ووصفه.'}
+                {isMaster
+                  ? 'بصفتك الأدمن المخفي (المالك)، تمتلك الصلاحية المطلقة لتعديل جميع نصوص وبطاقات وعناوين الموقع وتطبيقها فوراً.'
+                  : 'بصفتك سوبر أدمن، يمكنك تعديل النصوص العامة المسموح بها وحفظها في المسودة.'}
               </p>
             </div>
             <span className={`text-xs px-3 py-1 rounded-full font-bold self-start sm:self-auto ${
@@ -699,13 +1046,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               {isMaster ? '👑 صلاحيات شاملة (أدمن مخفي)' : 'صلاحيات قياسية (سوبر أدمن)'}
             </span>
           </div>
-          
+
           <div className="space-y-6">
-            {/* 1. General Texts (Available for Super Admin and Master) */}
             <div className="bg-[#FFF9EF] p-5 rounded-2xl border border-[#EEDDBF] space-y-4">
-              <h3 className="text-sm font-black text-[#5E000B] flex items-center gap-2">
-                <span>📝 النصوص العامة للبوابة</span>
-              </h3>
+              <h3 className="text-sm font-black text-[#5E000B]">📝 النصوص العامة للبوابة</h3>
               <div>
                 <label className="block text-xs font-bold text-[#5E000B] mb-1">اسم الموقع الرئيسي (في الهيدر)</label>
                 <input
@@ -726,21 +1070,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               </div>
             </div>
 
-            {/* 2. Master Only Texts */}
             {isMaster ? (
               <>
-                {/* Notice & Footer Texts */}
                 <div className="bg-[#FFF9EF] p-5 rounded-2xl border border-[#EEDDBF] space-y-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-black text-[#5E000B] flex items-center gap-2">
-                      <span>📢 نصوص شريط التنويه وتذييل الصفحة الموحد</span>
-                    </h3>
-                    <span className="text-[10px] bg-[#5E000B] text-[#FFA800] px-2 py-0.5 rounded-md font-bold">
-                      خاص بالادمن المخفي
-                    </span>
+                    <h3 className="text-sm font-black text-[#5E000B]">📢 نصوص المقدمة، التنويه، والتذييل</h3>
+                    <span className="text-[10px] bg-[#5E000B] text-[#FFA800] px-2 py-0.5 rounded-md font-bold">خاص بالأدمن المخفي</span>
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#5E000B] mb-1">نص شريط التنويه (الشريط البيج أسفل الهيدر)</label>
+                    <label className="block text-xs font-bold text-[#5E000B] mb-1">النص التعريفي أعلى الحاسبات</label>
+                    <textarea
+                      rows={2}
+                      value={config.introText || ''}
+                      onChange={(e) => setConfig({ ...config, introText: e.target.value })}
+                      className="w-full px-4 py-2.5 bg-white rounded-xl text-xs font-medium border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[#5E000B] mb-1">نص شريط التنويه أسفل الهيدر</label>
                     <input
                       type="text"
                       value={config.announcementText || ''}
@@ -749,7 +1096,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#5E000B] mb-1">نص تذييل الصفحة (المستطيل أسفل الشعارين)</label>
+                    <label className="block text-xs font-bold text-[#5E000B] mb-1">نص تذييل الصفحة الموحد</label>
                     <textarea
                       rows={2}
                       value={config.footerText || ''}
@@ -759,15 +1106,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   </div>
                 </div>
 
-                {/* Calculators Cards Titles & Descriptions */}
                 <div className="bg-[#FFF9EF] p-5 rounded-2xl border border-[#EEDDBF] space-y-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-black text-[#5E000B] flex items-center gap-2">
-                      <span>🧮 نصوص وعناوين بطاقات الحاسبات في الواجهة</span>
-                    </h3>
-                    <span className="text-[10px] bg-[#5E000B] text-[#FFA800] px-2 py-0.5 rounded-md font-bold">
-                      خاص بالادمن المخفي
-                    </span>
+                    <h3 className="text-sm font-black text-[#5E000B]">🧮 عناوين وأوصاف بطاقات الحاسبات</h3>
+                    <span className="text-[10px] bg-[#5E000B] text-[#FFA800] px-2 py-0.5 rounded-md font-bold">خاص بالأدمن المخفي</span>
                   </div>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
@@ -776,7 +1118,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         type="text"
                         value={config.gpaCalculatorTitle || ''}
                         onChange={(e) => setConfig({ ...config, gpaCalculatorTitle: e.target.value })}
-                        className="w-full px-4 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                        className="w-full px-4 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300"
                       />
                     </div>
                     <div>
@@ -785,7 +1127,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         type="text"
                         value={config.gpaCalculatorDesc || ''}
                         onChange={(e) => setConfig({ ...config, gpaCalculatorDesc: e.target.value })}
-                        className="w-full px-4 py-2 bg-white rounded-xl text-xs border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                        className="w-full px-4 py-2 bg-white rounded-xl text-xs border border-gray-300"
                       />
                     </div>
                     <div>
@@ -794,7 +1136,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         type="text"
                         value={config.loansCalculatorTitle || ''}
                         onChange={(e) => setConfig({ ...config, loansCalculatorTitle: e.target.value })}
-                        className="w-full px-4 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                        className="w-full px-4 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300"
                       />
                     </div>
                     <div>
@@ -803,21 +1145,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         type="text"
                         value={config.loansCalculatorDesc || ''}
                         onChange={(e) => setConfig({ ...config, loansCalculatorDesc: e.target.value })}
-                        className="w-full px-4 py-2 bg-white rounded-xl text-xs border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                        className="w-full px-4 py-2 bg-white rounded-xl text-xs border border-gray-300"
                       />
                     </div>
                   </div>
                 </div>
 
-                {/* Section Titles */}
                 <div className="bg-[#FFF9EF] p-5 rounded-2xl border border-[#EEDDBF] space-y-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-black text-[#5E000B] flex items-center gap-2">
-                      <span>📌 عنوان قسم الصفحات والجروبات الرسمية</span>
-                    </h3>
-                    <span className="text-[10px] bg-[#5E000B] text-[#FFA800] px-2 py-0.5 rounded-md font-bold">
-                      خاص بالادمن المخفي
-                    </span>
+                    <h3 className="text-sm font-black text-[#5E000B]">📌 عنوان قسم الصفحات والجروبات الرسمية</h3>
+                    <span className="text-[10px] bg-[#5E000B] text-[#FFA800] px-2 py-0.5 rounded-md font-bold">خاص بالأدمن المخفي</span>
                   </div>
                   <div>
                     <label className="block text-xs font-bold text-[#5E000B] mb-1">نص عنوان القسم في الصفحة الرئيسية</label>
@@ -825,7 +1162,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       type="text"
                       value={config.socialSectionTitle || ''}
                       onChange={(e) => setConfig({ ...config, socialSectionTitle: e.target.value })}
-                      className="w-full px-4 py-2.5 bg-white rounded-xl text-xs border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                      className="w-full px-4 py-2.5 bg-white rounded-xl text-xs border border-gray-300"
                     />
                   </div>
                 </div>
@@ -833,7 +1170,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             ) : (
               <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200 text-xs text-amber-800 flex items-center gap-2">
                 <span>🔒</span>
-                <span>تعديل نصوص شريط التنويه، التذييل، بطاقات الحاسبات، وعناوين الأقسام محصور بصلاحيات الأدمن المخفي (المالك الرئيسي).</span>
+                <span>تعديل نصوص المقدمة، شريط التنويه، التذييل، وبطاقات الحاسبات محصور بصلاحيات الأدمن المخفي (المالك الرئيسي).</span>
               </div>
             )}
 
@@ -841,10 +1178,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               onClick={() => {
                 setConfirmAction({
                   title: 'تأكيد الحفظ',
-                  message: 'هل تريد حفظ التعديلات على النصوص والعناوين؟',
+                  message: isMaster
+                    ? 'هل تريد حفظ التعديلات وتطبيقها على الموقع مباشرة؟'
+                    : 'هل تريد حفظ التعديلات على النصوص في المسودة؟',
                   onConfirm: () => {
-                    db.saveConfig(config, username);
-                    showToast('تم حفظ التعديلات بنجاح!');
+                    const draftOnly = !isMaster;
+                    db.saveConfig(config, username, draftOnly);
+                    syncAfterSave(draftOnly);
+                    showToast(draftOnly ? 'تم حفظ التعديلات في المسودة!' : 'تم حفظ التعديلات وتطبيقها على الموقع مباشرة!');
                   }
                 });
               }}
@@ -856,14 +1197,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
         </div>
       )}
 
-      {/* TAB 6: SNAPSHOTS & RESTORE (نسخ سابقة واستعادة إذا عدلوا بالغلط) */}
+      {/* TAB 6: SNAPSHOTS & RESTORE */}
       {activeTab === 'backups' && isSuper && (
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-black text-[#5E000B]">سجل النسخ السابقة واستعادة التعديلات</h2>
+              <h2 className="text-xl font-black text-[#5E000B]">سجل النسخ السابقة والنسخ المعتمدة</h2>
               <p className="text-xs text-gray-600">
-                إذا تم تعديل أي عنصر بالخطأ، يمكنك اختيار أي نسخة سابقة أدناه واستعادتها فوراً للرجوع للحالة السابقة.
+                تُحفظ النسخ العادية لمدة 24 ساعة وتُحذف تلقائياً، بينما النسخ ذات "الاعتماد الدائم" تبقى محفوظة للأبد ولا تُحذف.
               </p>
             </div>
 
@@ -871,15 +1212,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               onClick={() => {
                 setConfirmAction({
                   title: 'أخذ نسخة احتياطية',
-                  message: 'هل تريد أخذ نسخة احتياطية جديدة الآن؟',
+                  message: 'هل تريد أخذ نسخة احتياطية جديدة للوضع الحالي؟',
                   onConfirm: () => {
-                    db.createSnapshot(`نسخة يدوية بواسطة ${username}`);
+                    db.createSnapshot(`نسخة يدوية بواسطة ${username}`, false);
                     setSnapshots(db.getSnapshots());
                     showToast('تم أخذ نسخة احتياطية جديدة بنجاح!');
                   }
                 });
               }}
-              className="px-4 py-2 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold flex items-center gap-2"
+              className="px-4 py-2 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold flex items-center gap-2 shrink-0"
             >
               <Save className="w-4 h-4 text-[#FFA800]" />
               <span>أخذ نسخة احتياطية الآن</span>
@@ -891,32 +1232,96 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               <p className="text-xs text-gray-500 py-6 text-center">لا توجد نسخ سابقة حتى الآن. يتم إنشاء نسخة تلقائياً مع كل تعديل.</p>
             ) : (
               snapshots.map((snap) => (
-                <div key={snap.id} className="p-4 bg-[#FFF9EF] rounded-2xl border border-gray-200 flex items-center justify-between">
+                <div
+                  key={snap.id}
+                  className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
+                    snap.isPermanent ? 'bg-emerald-50 border-emerald-300' : 'bg-[#FFF9EF] border-gray-200'
+                  }`}
+                >
                   <div>
-                    <div className="font-bold text-sm text-[#5E000B]">{snap.label}</div>
-                    <div className="text-xs text-gray-500 font-mono">{snap.timestamp}</div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-bold text-sm text-[#5E000B]">{snap.label}</span>
+                      {snap.isPermanent ? (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-700 text-white font-bold">
+                          معتمدة دائماً - لا تُحذف
+                        </span>
+                      ) : (
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 font-bold">
+                          مؤقتة (تُحذف خلال 24 ساعة)
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-xs text-gray-500 font-mono mt-1">{snap.timestamp}</div>
                   </div>
-                  <button
-                    onClick={() => {
-                      setConfirmAction({
-                        title: 'تأكيد الاستعادة والتراجع',
-                        message: `هل أنت متأكد من استعادة النسخة المؤرخة في (${snap.timestamp})؟ سيتم استبدال البيانات الحالية والرجوع للنسخة السابقة.`,
-                        onConfirm: () => {
-                          const success = db.restoreSnapshot(snap.id);
-                          if (success) {
-                            showToast('تمت استعادة النسخة السابقة بنجاح!');
-                            setTimeout(() => window.location.reload(), 1000);
-                          } else {
-                            showToast('حدث خطأ أثناء الاستعادة');
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      onClick={() => {
+                        setConfirmAction({
+                          title: snap.isPermanent ? 'إلغاء الاعتماد الدائم' : 'اعتماد دائم للنسخة',
+                          message: snap.isPermanent
+                            ? `هل تريد إلغاء الاعتماد الدائم عن "${snap.label}"؟`
+                            : `هل تريد اعتماد "${snap.label}" بشكل دائم بحيث لا تُحذف تلقائياً؟`,
+                          onConfirm: () => {
+                            db.togglePermanentSnapshot(snap.id);
+                            setSnapshots(db.getSnapshots());
+                            showToast(snap.isPermanent ? 'تم إلغاء الاعتماد الدائم' : 'تم اعتماد النسخة بشكل دائم');
                           }
-                        }
-                      });
-                    }}
-                    className="px-4 py-2 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] rounded-xl text-xs font-black shadow flex items-center gap-1.5"
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                    <span>استعادة هذه النسخة</span>
-                  </button>
+                        });
+                      }}
+                      className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-1 border transition ${
+                        snap.isPermanent
+                          ? 'bg-white border-emerald-400 text-emerald-800 hover:bg-emerald-100'
+                          : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-100'
+                      }`}
+                    >
+                      <Star className={`w-3.5 h-3.5 ${snap.isPermanent ? 'fill-emerald-600 text-emerald-600' : 'text-[#FFA800]'}`} />
+                      <span>{snap.isPermanent ? 'معتمدة' : 'اعتماد دائم'}</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setConfirmAction({
+                          title: 'تأكيد الاستعادة والتراجع',
+                          message: `هل أنت متأكد من استعادة النسخة المؤرخة في (${snap.timestamp})؟ سيتم استبدال البيانات الحالية فوراً.`,
+                          onConfirm: () => {
+                            const success = db.restoreSnapshot(snap.id, username);
+                            if (success) {
+                              reloadWorkingFromLive();
+                              onDataUpdated?.();
+                              showToast('تمت استعادة النسخة السابقة بنجاح!');
+                            } else {
+                              showToast('حدث خطأ أثناء الاستعادة');
+                            }
+                          }
+                        });
+                      }}
+                      className="px-4 py-2 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] rounded-xl text-xs font-black shadow flex items-center gap-1.5"
+                    >
+                      <RotateCcw className="w-4 h-4" />
+                      <span>استعادة</span>
+                    </button>
+
+                    {isMaster && (
+                      <button
+                        onClick={() => {
+                          setConfirmAction({
+                            title: 'حذف النسخة الاحتياطية',
+                            message: `هل أنت متأكد من حذف النسخة "${snap.label}" نهائياً؟`,
+                            onConfirm: () => {
+                              db.deleteSnapshot(snap.id);
+                              setSnapshots(db.getSnapshots());
+                              showToast('تم حذف النسخة');
+                            }
+                          });
+                        }}
+                        className="p-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl"
+                        title="حذف النسخة"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))
             )}
@@ -924,72 +1329,272 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
         </div>
       )}
 
-      {/* TAB 7: USERS & PASSWORDS (الادمن المخفي) */}
-      {activeTab === 'users' && isMaster && (
+      {/* TAB 7: USERS & PASSWORDS */}
+      {activeTab === 'users' && isSuper && (
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
           <div>
-            <h2 className="text-xl font-black text-[#5E000B]">إدارة حسابات المسؤولين وكلمات المرور (الادمن المخفي)</h2>
-            <p className="text-xs text-gray-600">يمكنك تعديل كلمات مرور وحسابات المسؤولين بالكامل.</p>
+            <h2 className="text-xl font-black text-[#5E000B]">
+              {isMaster ? 'إدارة حسابات الأدمنز وأسماء المستخدمين وكلمات السر' : 'قائمة المشرفين والمسؤولين (عرض فقط)'}
+            </h2>
+            <p className="text-xs text-gray-600 mt-1">
+              {isMaster
+                ? 'يمكنك تعديل اسم المستخدم وكلمة المرور والصلاحية لأي حساب أدمن، أو إضافة أو حذف حسابات جديدة.'
+                : 'تظهر هنا حسابات السوبر أدمن والأدمن العادي للعرض فقط دون صلاحية التعديل أو الاطلاع على كلمات المرور.'}
+            </p>
           </div>
 
-          <div className="space-y-4">
-            {users.map((usr) => {
-              const isVis = showPasswordMap[usr.username] || false;
-              return (
-                <div key={usr.username} className="p-4 bg-[#FFF9EF] rounded-2xl border border-gray-200 flex flex-col md:flex-row items-center justify-between gap-4">
-                  <div className="space-y-1 w-full md:w-1/3">
-                    <div className="font-bold text-sm text-[#5E000B]">{usr.fullName}</div>
-                    <div className="text-xs text-gray-500">اسم المستخدم: {usr.username}</div>
-                    <span className="inline-block bg-[#960112] text-[#FFA800] text-[10px] font-black px-2 py-0.5 rounded">
-                      {usr.role}
+          {!isMaster ? (
+            /* Super Admin read-only view: only admin & super_admin, NEVER master_owner */
+            <div className="space-y-3">
+              {users
+                .filter(u => u.role !== 'master_owner')
+                .map((usr) => (
+                  <div key={usr.id || usr.username} className="p-4 bg-[#FFF9EF] rounded-2xl border border-gray-200 flex items-center justify-between gap-4">
+                    <div>
+                      <div className="font-bold text-sm text-[#5E000B]">{usr.fullName}</div>
+                      <div className="text-xs text-gray-600 mt-0.5">اسم المستخدم: <span className="font-mono font-bold">{usr.username}</span></div>
+                    </div>
+                    <span className="bg-[#960112] text-[#FFA800] text-[11px] font-black px-3 py-1 rounded-full">
+                      {roleLabel(usr.role)}
                     </span>
                   </div>
+                ))}
+            </div>
+          ) : (
+            /* Master Admin full CRUD over ALL admins including username & password */
+            <>
+              <div className="space-y-4">
+                {users.map((usr, index) => {
+                  const key = usr.id || `user-${index}`;
+                  const isVis = showPasswordMap[key] || false;
+                  const masterCount = users.filter(u => u.role === 'master_owner').length;
+                  const canDelete = !(usr.role === 'master_owner' && masterCount <= 1) && usr.username !== username;
 
-                  <div className="flex-1 w-full">
-                    <label className="block text-[11px] font-bold text-gray-600 mb-1">كلمة المرور:</label>
-                    <div className="relative">
-                      <input
-                        type={isVis ? 'text' : 'password'}
-                        value={usr.passwordHash}
-                        onChange={(e) => {
-                          const val = e.target.value;
-                          setUsers(users.map(u => u.username === usr.username ? { ...u, passwordHash: val, plainPassword: val } : u));
-                        }}
-                        className="w-full px-3 py-2 bg-white rounded-xl text-sm border border-gray-300"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPasswordMap({ ...showPasswordMap, [usr.username]: !isVis })}
-                        className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500"
-                      >
-                        {isVis ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
+                  return (
+                    <div key={key} className="p-4 bg-[#FFF9EF] rounded-2xl border border-[#EEDDBF] space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-block bg-[#5E000B] text-[#FFA800] text-[11px] font-black px-3 py-1 rounded-full">
+                          {roleLabel(usr.role)}
+                        </span>
+                        {usr.lastLogin && (
+                          <span className="text-[11px] text-gray-500 font-mono">آخر دخول: {usr.lastLogin}</span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                        <div>
+                          <label className="block text-[11px] font-bold text-gray-700 mb-1">الاسم الظاهر:</label>
+                          <input
+                            type="text"
+                            value={usr.fullName}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setUsers(users.map((u, i) => i === index ? { ...u, fullName: val } : u));
+                            }}
+                            className="w-full px-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-gray-700 mb-1">اسم المستخدم (اليوزر):</label>
+                          <input
+                            type="text"
+                            value={usr.username}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setUsers(users.map((u, i) => i === index ? { ...u, username: val } : u));
+                            }}
+                            className="w-full px-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300 font-mono"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-gray-700 mb-1">كلمة المرور:</label>
+                          <div className="relative">
+                            <input
+                              type={isVis ? 'text' : 'password'}
+                              value={usr.passwordHash}
+                              onChange={(e) => {
+                                const val = e.target.value;
+                                setUsers(users.map((u, i) => i === index ? { ...u, passwordHash: val, plainPassword: val } : u));
+                              }}
+                              className="w-full pl-9 pr-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300 font-mono"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPasswordMap({ ...showPasswordMap, [key]: !isVis })}
+                              className="absolute inset-y-0 left-0 pl-2.5 flex items-center text-gray-500 hover:text-[#5E000B]"
+                            >
+                              {isVis ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          {usr.role !== 'master_owner' && (
+                            <select
+                              value={usr.role}
+                              onChange={(e) => {
+                                const val = e.target.value as 'admin' | 'super_admin';
+                                setUsers(users.map((u, i) => i === index ? { ...u, role: val } : u));
+                              }}
+                              className="px-2.5 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300"
+                            >
+                              <option value="admin">أدمن تحليلات</option>
+                              <option value="super_admin">سوبر أدمن</option>
+                            </select>
+                          )}
+
+                          <button
+                            onClick={() => {
+                              const trimmed = usr.username.trim();
+                              if (!trimmed || !usr.passwordHash) {
+                                showToast('اسم المستخدم وكلمة المرور مطلوبان');
+                                return;
+                              }
+                              const duplicate = users.some((other, oi) => oi !== index && other.username.trim().toLowerCase() === trimmed.toLowerCase());
+                              if (duplicate) {
+                                showToast('اسم المستخدم مستخدم بالفعل لحساب آخر');
+                                return;
+                              }
+                              setConfirmAction({
+                                title: 'تأكيد تعديل بيانات الحساب',
+                                message: `هل أنت متأكد من حفظ التعديلات على حساب "${trimmed}" (اليوزر وكلمة السر)؟`,
+                                onConfirm: () => {
+                                  const cleaned = users.map((u, i) => i === index ? { ...u, username: trimmed } : u);
+                                  setUsers(cleaned);
+                                  db.saveUsers(cleaned);
+                                  db.logAction(username, 'تعديل حساب مسؤول', `تم تعديل بيانات حساب ${trimmed}`);
+                                  showToast('تم حفظ بيانات الحساب بنجاح');
+                                }
+                              });
+                            }}
+                            className="flex-1 px-4 py-2 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold"
+                          >
+                            حفظ
+                          </button>
+
+                          {canDelete && (
+                            <button
+                              onClick={() => {
+                                setConfirmAction({
+                                  title: 'حذف حساب مسؤول',
+                                  message: `هل أنت متأكد من حذف حساب "${usr.username}" نهائياً؟`,
+                                  onConfirm: () => {
+                                    const updated = users.filter((_, i) => i !== index);
+                                    setUsers(updated);
+                                    db.saveUsers(updated);
+                                    db.logAction(username, 'حذف حساب مسؤول', `تم حذف حساب ${usr.username}`);
+                                    showToast('تم حذف الحساب بنجاح');
+                                  }
+                                });
+                              }}
+                              className="p-2 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl"
+                              title="حذف الحساب"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  );
+                })}
+              </div>
 
-                  <button
-                    onClick={() => {
-                      setConfirmAction({
-                        title: 'تأكيد تعديل كلمة المرور',
-                        message: `هل تريد حفظ التعديل على كلمة مرور الحساب "${usr.username}"؟`,
-                        onConfirm: () => {
-                          db.saveUsers(users);
-                          showToast('تم حفظ كلمة المرور بنجاح');
+              {/* Add New Admin Form */}
+              <div className="p-5 bg-[#FFFDF8] rounded-2xl border-2 border-dashed border-[#DFC7A0] space-y-4">
+                <h3 className="text-sm font-black text-[#5E000B] flex items-center gap-2">
+                  <Plus className="w-4 h-4 text-[#FFA800]" />
+                  <span>إضافة حساب أدمن جديد</span>
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-700 mb-1">الاسم الكامل:</label>
+                    <input
+                      type="text"
+                      value={newUserFullName}
+                      onChange={(e) => setNewUserFullName(e.target.value)}
+                      placeholder="مثال: مسؤول اللجنة"
+                      className="w-full px-3 py-2 bg-white rounded-xl text-xs border border-gray-300"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-700 mb-1">اسم المستخدم:</label>
+                    <input
+                      type="text"
+                      value={newUserUsername}
+                      onChange={(e) => setNewUserUsername(e.target.value)}
+                      placeholder="username"
+                      className="w-full px-3 py-2 bg-white rounded-xl text-xs border border-gray-300 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-gray-700 mb-1">كلمة المرور:</label>
+                    <input
+                      type="text"
+                      value={newUserPassword}
+                      onChange={(e) => setNewUserPassword(e.target.value)}
+                      placeholder="كلمة مرور قوية"
+                      className="w-full px-3 py-2 bg-white rounded-xl text-xs border border-gray-300 font-mono"
+                    />
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={newUserRole}
+                      onChange={(e) => setNewUserRole(e.target.value as 'admin' | 'super_admin')}
+                      className="px-2.5 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300"
+                    >
+                      <option value="admin">أدمن تحليلات</option>
+                      <option value="super_admin">سوبر أدمن</option>
+                    </select>
+                    <button
+                      onClick={() => {
+                        const cleanU = newUserUsername.trim();
+                        if (!cleanU || !newUserPassword) {
+                          showToast('يرجى إدخال اسم المستخدم وكلمة المرور');
+                          return;
                         }
-                      });
-                    }}
-                    className="px-4 py-2 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold"
-                  >
-                    حفظ
-                  </button>
+                        if (users.some(u => u.username.trim().toLowerCase() === cleanU.toLowerCase())) {
+                          showToast('اسم المستخدم موجود مسبقاً');
+                          return;
+                        }
+                        setConfirmAction({
+                          title: 'إضافة أدمن جديد',
+                          message: `هل تريد إضافة الحساب "${cleanU}" بصلاحية (${newUserRole === 'super_admin' ? 'سوبر أدمن' : 'أدمن تحليلات'})؟`,
+                          onConfirm: () => {
+                            const created: UserAccount = {
+                              id: 'usr-' + Date.now(),
+                              username: cleanU,
+                              passwordHash: newUserPassword,
+                              plainPassword: newUserPassword,
+                              role: newUserRole,
+                              fullName: newUserFullName.trim() || cleanU
+                            };
+                            const updated = [...users, created];
+                            setUsers(updated);
+                            db.saveUsers(updated);
+                            db.logAction(username, 'إضافة حساب مسؤول', `تم إنشاء حساب ${cleanU} (${newUserRole})`);
+                            setNewUserFullName('');
+                            setNewUserUsername('');
+                            setNewUserPassword('');
+                            showToast('تم إضافة الحساب الجديد بنجاح');
+                          }
+                        });
+                      }}
+                      className="px-4 py-2 bg-[#5E000B] hover:bg-[#74000E] text-[#FFA800] rounded-xl text-xs font-black shrink-0"
+                    >
+                      إضافة
+                    </button>
+                  </div>
                 </div>
-              );
-            })}
-          </div>
+              </div>
+            </>
+          )}
         </div>
       )}
 
-      {/* TAB 8: MASTER SOVEREIGN TOOLS (أدوات المالك السيادية) */}
+      {/* TAB 8: MASTER SOVEREIGN TOOLS */}
       {activeTab === 'master_tools' && isMaster && (
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
           <div>
@@ -1051,23 +1656,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
         </div>
       )}
 
-      {/* TAB 9: LOGS */}
-      {activeTab === 'logs' && (
+      {/* TAB 9: LOGS (Super Admin & Master only) */}
+      {activeTab === 'logs' && isSuper && (
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
           <h2 className="text-xl font-black text-[#5E000B]">سجل العمليات والنشاطات</h2>
           <div className="space-y-3">
-            {db.getAuditLogs().map((log) => (
-              <div key={log.id} className="p-3 bg-[#FFF9EF] rounded-xl border border-gray-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-xs text-[#960112]">{log.username}</span>
-                    <span className="text-xs text-gray-400 font-mono">{log.timestamp}</span>
+            {db.getAuditLogs().length === 0 ? (
+              <p className="text-xs text-gray-500 text-center py-6">لا توجد عمليات مسجلة بعد.</p>
+            ) : (
+              db.getAuditLogs().map((log) => (
+                <div key={log.id} className="p-3 bg-[#FFF9EF] rounded-xl border border-gray-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-xs text-[#960112]">{log.username}</span>
+                      <span className="text-xs text-gray-400 font-mono">{log.timestamp}</span>
+                    </div>
+                    <div className="text-sm font-bold text-[#2D1517] mt-0.5">{log.action}</div>
+                    <div className="text-xs text-gray-600">{log.details}</div>
                   </div>
-                  <div className="text-sm font-bold text-[#2D1517] mt-0.5">{log.action}</div>
-                  <div className="text-xs text-gray-600">{log.details}</div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       )}

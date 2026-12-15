@@ -16,7 +16,8 @@ export const initialConfig: SiteConfig = {
   gpaCalculatorDesc: 'لجميع الكليات والجامعات الحكومية الأردنية',
   loansCalculatorTitle: 'حاسبة نقاط القروض والمنح',
   loansCalculatorDesc: 'لجميع الكليات والجامعات الحكومية الأردنية',
-  socialSectionTitle: '📌 الصفحات والجروبات الرسمية:'
+  socialSectionTitle: '📌 الصفحات والجروبات الرسمية:',
+  introText: 'البوابة الرقمية الموحدة لطلبة كلية الهندسة - نضع بين أيديكم أهم الخدمات والحاسبات والخطط الدراسية لتسهيل مسيرتكم الأكاديمية.'
 };
 
 export const initialCategories: Category[] = [

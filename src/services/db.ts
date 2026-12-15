@@ -16,7 +16,9 @@ const STORAGE_KEYS = {
 export interface DatabaseSnapshot {
   id: string;
   timestamp: string;
+  createdAt: number;
   label: string;
+  isPermanent?: boolean;
   data: {
     config: SiteConfig;
     categories: Category[];
@@ -99,15 +101,33 @@ export const db = {
   getSnapshots(): DatabaseSnapshot[] {
     const data = localStorage.getItem(STORAGE_KEYS.SNAPSHOTS);
     if (!data) return [];
-    try { return JSON.parse(data); } catch { return []; }
+    try {
+      const list: DatabaseSnapshot[] = JSON.parse(data);
+      const now = Date.now();
+      const twentyFourHours = 24 * 60 * 60 * 1000;
+      // Keep permanent snapshots indefinitely, and keep non-permanent snapshots for 24 hours
+      const filtered = list.filter(snap => {
+        if (snap.isPermanent) return true;
+        const age = now - (snap.createdAt || 0);
+        return age <= twentyFourHours;
+      });
+      if (filtered.length !== list.length) {
+        localStorage.setItem(STORAGE_KEYS.SNAPSHOTS, JSON.stringify(filtered));
+      }
+      return filtered;
+    } catch {
+      return [];
+    }
   },
 
-  createSnapshot(label: string): void {
+  createSnapshot(label: string, isPermanent = false): void {
     const snapshots = db.getSnapshots();
     const newSnap: DatabaseSnapshot = {
       id: 'snap-' + Date.now(),
       timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
+      createdAt: Date.now(),
       label,
+      isPermanent,
       data: {
         config: db.getConfig(),
         categories: db.getCategories(),
@@ -116,11 +136,22 @@ export const db = {
       }
     };
     snapshots.unshift(newSnap);
-    if (snapshots.length > 20) snapshots.pop(); // Keep last 20 snapshots
     localStorage.setItem(STORAGE_KEYS.SNAPSHOTS, JSON.stringify(snapshots));
   },
 
-  restoreSnapshot(id: string): boolean {
+  togglePermanentSnapshot(id: string): void {
+    const snapshots = db.getSnapshots();
+    const updated = snapshots.map(s => s.id === id ? { ...s, isPermanent: !s.isPermanent } : s);
+    localStorage.setItem(STORAGE_KEYS.SNAPSHOTS, JSON.stringify(updated));
+  },
+
+  deleteSnapshot(id: string): void {
+    const snapshots = db.getSnapshots();
+    const updated = snapshots.filter(s => s.id !== id);
+    localStorage.setItem(STORAGE_KEYS.SNAPSHOTS, JSON.stringify(updated));
+  },
+
+  restoreSnapshot(id: string, username = 'superadmin'): boolean {
     const snapshots = db.getSnapshots();
     const snap = snapshots.find(s => s.id === id);
     if (!snap) return false;
@@ -128,8 +159,47 @@ export const db = {
     localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(snap.data.categories));
     localStorage.setItem(STORAGE_KEYS.RESOURCES, JSON.stringify(snap.data.resources));
     localStorage.setItem(STORAGE_KEYS.SOCIAL, JSON.stringify(snap.data.socialLinks));
-    db.logAction('superadmin', 'استعادة نسخة سابقة', `تمت استعادة النسخة: ${snap.label}`);
+    db.logAction(username, 'استعادة نسخة سابقة', `تمت استعادة النسخة: ${snap.label}`);
     return true;
+  },
+
+  isDraftPending(): boolean {
+    return localStorage.getItem('eng_comm_draft_pending_v1') === 'true';
+  },
+
+  setDraftPending(val: boolean): void {
+    localStorage.setItem('eng_comm_draft_pending_v1', val ? 'true' : 'false');
+  },
+
+  publishDraft(username = 'superadmin'): void {
+    db.createSnapshot(`نسخة معتمدة بعد تعميم التعديلات بواسطة ${username}`, true);
+    localStorage.setItem('eng_comm_draft_pending_v1', 'false');
+    db.logAction(username, 'تعميم التعديلات على الموقع', 'تم رفع وتعميم كافة تعديلات المسودة على الموقع الرسمي للطلاب');
+  },
+
+  isMasterConfigured(): boolean {
+    return localStorage.getItem('eng_comm_master_configured_v1') === 'true';
+  },
+
+  setupMasterAccount(username: string, password: string): void {
+    const users = db.getUsers();
+    const existingIndex = users.findIndex(u => u.role === 'master_owner');
+    const masterObj: UserAccount = {
+      username: username.trim(),
+      passwordHash: password,
+      plainPassword: password,
+      role: 'master_owner',
+      fullName: 'الأدمن المخفي (المالك الرئيسي)',
+      lastLogin: new Date().toISOString().replace('T', ' ').substring(0, 16)
+    };
+    if (existingIndex >= 0) {
+      users[existingIndex] = masterObj;
+    } else {
+      users.push(masterObj);
+    }
+    db.saveUsers(users);
+    localStorage.setItem('eng_comm_master_configured_v1', 'true');
+    db.logAction(username, 'تهيئة حساب المالك', 'تم إنشاء أو تحديث بيانات المالك الرئيسي بنجاح');
   },
 
   getAuditLogs(): AuditLog[] {

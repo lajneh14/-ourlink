@@ -101,13 +101,22 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
             </div>
           </div>
 
-          <button
-            type="submit"
-            className="w-full py-3.5 bg-[#960112] hover:bg-[#B31224] text-white font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-2 mt-6 active:scale-95"
-          >
-            <Shield className="w-5 h-5 text-[#FFA800]" />
-            <span>دخول لوحة التحكم</span>
-          </button>
+          <div className="flex gap-3 pt-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 py-3 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold rounded-xl text-xs transition"
+            >
+              العودة للحاسبة
+            </button>
+            <button
+              type="submit"
+              className="flex-1 py-3 bg-[#960112] hover:bg-[#74000E] text-white font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 text-xs active:scale-95"
+            >
+              <Shield className="w-4 h-4 text-[#FFA800]" />
+              <span>دخول</span>
+            </button>
+          </div>
         </form>
 
       </div>

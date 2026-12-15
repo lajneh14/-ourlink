@@ -28,14 +28,14 @@ export const Header: React.FC<HeaderProps> = ({
               className="w-12 h-12 rounded-xl object-contain bg-white p-0.5 shadow-md border border-[#FFA800]/40"
             />
             <h1 className="text-xl md:text-2xl font-black text-white tracking-wide">
-              {config.siteTitle || 'بوابة لجنة كلية الهندسة'}
+              البوابة الرقمية للجنة كلية الهندسة
             </h1>
           </div>
         </div>
       </header>
 
       {/* Separate Notice Bar below Header: Dark Beige Background */}
-      <div className="w-full bg-[#DFCEB4] border-b border-[#C7B393] px-4 py-2 text-center text-xs font-bold text-[#5E000B] shadow-sm">
+      <div className="w-full bg-[#DFCEB4] border-b-2 border-[#C7B393] px-4 py-2 text-center text-xs md:text-sm font-bold text-[#5E000B] shadow-sm select-none">
         <span 
           onClick={onNoticeTripleClick} 
           className="cursor-pointer select-none hover:opacity-80 transition"

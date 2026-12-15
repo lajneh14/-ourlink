@@ -45,6 +45,21 @@ export interface SiteConfig {
   loansCalculatorTitle?: string;
   loansCalculatorDesc?: string;
   socialSectionTitle?: string;
+  introText?: string;
+}
+
+export interface DatabaseSnapshot {
+  id: string;
+  timestamp: string;
+  createdAt: number;
+  label: string;
+  isPermanent?: boolean; // اعتماد دائم
+  data: {
+    config: SiteConfig;
+    categories: Category[];
+    resources: Resource[];
+    socialLinks: SocialLink[];
+  };
 }
 
 export interface SocialLink {

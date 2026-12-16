@@ -2,7 +2,7 @@ import React from 'react';
 
 interface ErrorBoundaryState {
   hasError: boolean;
-  message: string;
+  errorMessage: string;
 }
 
 export class ErrorBoundary extends React.Component<
@@ -11,27 +11,30 @@ export class ErrorBoundary extends React.Component<
 > {
   constructor(props: { children: React.ReactNode }) {
     super(props);
-    this.state = { hasError: false, message: '' };
+    this.state = { hasError: false, errorMessage: '' };
   }
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
     return {
       hasError: true,
-      message: error.message || 'حدث خطأ غير متوقع في التطبيق.',
+      errorMessage: error.message || 'حدث خطأ غير متوقع في التطبيق',
     };
   }
 
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen flex items-center justify-center p-6 bg-[#FFF9EF] text-[#23080B]">
-          <div className="max-w-md w-full eng-card-lg p-6 space-y-4 text-center">
-            <h1 className="text-lg font-extrabold text-[#960112]">تعذر إتمام العملية</h1>
-            <p className="text-xs text-[#5C3A3E] break-words">{this.state.message}</p>
+        <div className="min-h-screen bg-[#FFF9EF] flex items-center justify-center p-4">
+          <div className="bg-white border-2 border-[#5E000B] rounded-2xl p-6 max-w-md w-full text-center shadow-lg">
+            <h2 className="text-lg font-black text-[#5E000B] mb-2">
+              تعذر تحميل بعض البيانات
+            </h2>
+            <p className="text-xs text-gray-600 mb-4">
+              يرجى إعادة تحميل الصفحة للمحاولة من جديد.
+            </p>
             <button
-              type="button"
               onClick={() => window.location.reload()}
-              className="px-5 py-2.5 bg-[#960112] text-white text-sm font-bold eng-btn-radius cursor-pointer"
+              className="px-5 py-2.5 bg-[#5E000B] text-[#FFA800] font-bold text-xs rounded-xl"
             >
               إعادة تحميل الصفحة
             </button>
@@ -39,7 +42,6 @@ export class ErrorBoundary extends React.Component<
         </div>
       );
     }
-
     return this.props.children;
   }
 }

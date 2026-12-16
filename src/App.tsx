@@ -1,785 +1,490 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { onAuthStateChanged, User } from 'firebase/auth';
-import { doc, onSnapshot } from 'firebase/firestore';
-import {
-  CheckCircle2,
-  Info,
-  Monitor,
-  MonitorPlay,
-  Pencil,
-  ShieldAlert,
-  Smartphone,
-  Wrench,
-  X,
-} from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { db } from './services/db';
+import { Category, Resource, SiteConfig, SocialLink } from './types';
+import { Header } from './components/Header';
+import { Footer } from './components/Footer';
+import { CategoryCard } from './components/CategoryCard';
+import { CategoryDetailView } from './components/CategoryDetailView';
+import { ResourceModal, getResourceTypeLabel } from './components/ResourceModal';
+import { AdminLoginModal } from './components/AdminLoginModal';
+import { MasterLoginModal } from './components/MasterLoginModal';
 import { AdminDashboard } from './components/AdminDashboard';
-import { BackgroundDecorations } from './components/BackgroundDecorations';
-import { CalculatorWorkspace } from './components/CalculatorWorkspace';
-import { ContactSection } from './components/ContactSection';
-import { DigitalPortalSection } from './components/DigitalPortalSection';
-import { EligibilityAccordion } from './components/EligibilityAccordion';
-import { ErrorBoundary } from './components/ErrorBoundary';
-import { GrantsCalculatorSection } from './components/GrantsCalculatorSection';
-import { OfficialLinksSection } from './components/OfficialLinksSection';
-import { PrintCertificate } from './components/PrintCertificate';
-import {
-  PortalMode,
-  SecurityGateModal,
-  VerifiedAdminSession,
-} from './components/SecurityGateModal';
-import {
-  BRAND_LOGOS,
-  CalculatorSiteConfig,
-  DEFAULT_CALCULATOR_CONFIG,
-  PageSectionKey,
-} from './data/defaultConfig';
-import { getUniversityById } from './data/universities';
-import { calculateUniversityGpa, CalculatorState } from './engine/gpaCalculator';
-import { trackAnalyticsEvent } from './services/analyticsService';
-import {
-  ContactSettings,
-  EmergencyState,
-  fetchAdminRecordByUid,
-  getDefaultContactSettings,
-  normalizeConfigShape,
-  normalizeContactSettings,
-  saveConfigWithSnapshot,
-  saveContactSettings,
-} from './services/dbService';
-import { auth, db, signOutFirebase } from './services/firebase';
-import { installRuntimeProtection } from './services/securityGuard';
-import { downloadOfflinePrintableHtml } from './utils/printExport';
-
-const HASH_SYS_CTRL = '#/sys-ctrl-9x4k7m2q-j0rd4n';
-const HASH_ROOT_VAULT = '#/root-vault-8z3p6w9n-master';
-
-function createInitialCalculatorState(): CalculatorState {
-  const defaultUni = getUniversityById('just');
-  return {
-    universityId: 'just',
-    governorate: 'غير محدد',
-    mode: 'semester_only',
-    inputFormat: defaultUni.scaleType === 'percentage' ? 'percentage' : 'letter',
-    previousGpa: '',
-    previousHours: '',
-    courses: [
-      {
-        id: 'c_init_1',
-        name: 'تفاضل هندسي 1',
-        credits: 3,
-        gradeSymbol: defaultUni.grades[1]?.symbol ?? 'A',
-        percentValue: '88',
-        isRetake: false,
-        oldGradeSymbol: 'D',
-        oldPercentValue: '54',
-      },
-      {
-        id: 'c_init_2',
-        name: 'فيزياء عامة 1',
-        credits: 3,
-        gradeSymbol: defaultUni.grades[3]?.symbol ?? 'B+',
-        percentValue: '79',
-        isRetake: false,
-        oldGradeSymbol: 'F',
-        oldPercentValue: '42',
-      },
-      {
-        id: 'c_init_3',
-        name: 'مختبر الدوائر',
-        credits: 1,
-        gradeSymbol: defaultUni.grades[0]?.symbol ?? 'A+',
-        percentValue: '96',
-        isRetake: false,
-        oldGradeSymbol: 'D-',
-        oldPercentValue: '50',
-      },
-    ],
-    targetPlanner: {
-      targetCumulativeGpa: '3.50',
-      plannedSemesterCredits: 15,
-    },
-  };
-}
-
-function getPortalFromHash(hash: string): PortalMode | null {
-  if (hash === HASH_SYS_CTRL || hash.startsWith(`${HASH_SYS_CTRL}?`)) return 'sys_ctrl';
-  if (hash === HASH_ROOT_VAULT || hash.startsWith(`${HASH_ROOT_VAULT}?`)) return 'root_vault';
-  return null;
-}
-
-function MainApp() {
-  const [config, setConfig] = useState<CalculatorSiteConfig>(DEFAULT_CALCULATOR_CONFIG);
-  const [previewDraftConfig, setPreviewDraftConfig] = useState<CalculatorSiteConfig | null>(null);
-  const [previewDraftContact, setPreviewDraftContact] = useState<ContactSettings | null>(null);
-  const [previewViewport, setPreviewViewport] = useState<'responsive' | 'mobile'>('responsive');
-  const [publishingPreview, setPublishingPreview] = useState(false);
-  const [previewNotice, setPreviewNotice] = useState('');
-
-  const [emergency, setEmergency] = useState<EmergencyState>({
-    maintenanceMode: false,
-    maintenanceMessage: 'الموقع قيد التحديث الهندسي الطارئ حالياً، سنعود قريباً.',
-    adminsFrozen: false,
-    globalSessionCutoff: 0,
-    updatedBy: 'root_admin',
-    updatedAtMs: 0,
-  });
-
-  const [contactSettings, setContactSettings] = useState<ContactSettings>(() =>
-    getDefaultContactSettings()
-  );
-
-  const [portalMode, setPortalMode] = useState<PortalMode | null>(() =>
-    getPortalFromHash(window.location.hash)
-  );
-  const [currentUser, setCurrentUser] = useState<User | null>(null);
-  const [authReady, setAuthReady] = useState(false);
-  const [verifiedSession, setVerifiedSession] = useState<VerifiedAdminSession | null>(null);
-  const [devToolsBlocked, setDevToolsBlocked] = useState(false);
-
-  const [calcState, setCalcState] = useState<CalculatorState>(() =>
-    createInitialCalculatorState()
-  );
-
-  // Secret tap sequences
-  const logoSeqRef = useRef<{ stage: number; startMs: number }>({ stage: 0, startMs: 0 });
-  const disclaimerSeqRef = useRef<{ count: number; startMs: number }>({ count: 0, startMs: 0 });
-
-  // Runtime protection (blocks right click, DevTools shortcuts, desktop docked inspector)
-  useEffect(() => {
-    return installRuntimeProtection(setDevToolsBlocked);
-  }, []);
-
-  // Auth listener
-  useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (u) => {
-      setCurrentUser(u);
-      setAuthReady(true);
-    });
-    return unsub;
-  }, []);
-
-  // Live public config listener
-  useEffect(() => {
-    const unsub = onSnapshot(
-      doc(db, 'config', 'calculator'),
-      (snap) => {
-        if (!snap.exists()) return;
-        setConfig(normalizeConfigShape(snap.data() as Partial<CalculatorSiteConfig>));
-      },
-      () => {}
-    );
-    return unsub;
-  }, []);
-
-  // Live emergency state listener
-  useEffect(() => {
-    const unsub = onSnapshot(
-      doc(db, 'system_meta', 'emergency_state'),
-      (snap) => {
-        if (!snap.exists()) return;
-        const d = snap.data();
-        setEmergency({
-          maintenanceMode: Boolean(d.maintenanceMode),
-          maintenanceMessage: String(
-            d.maintenanceMessage || 'الموقع قيد التحديث الطارئ حالياً.'
-          ),
-          adminsFrozen: Boolean(d.adminsFrozen),
-          globalSessionCutoff: Number(d.globalSessionCutoff || 0),
-          updatedBy: String(d.updatedBy || 'root_admin'),
-          updatedAtMs: Date.now(),
-        });
-      },
-      () => {}
-    );
-    return unsub;
-  }, []);
-
-  // Live contact / email settings listener
-  useEffect(() => {
-    const unsub = onSnapshot(
-      doc(db, 'system_meta', 'contact_settings'),
-      (snap) => {
-        if (!snap.exists()) {
-          setContactSettings(getDefaultContactSettings());
-          return;
-        }
-        setContactSettings(normalizeContactSettings(snap.data()));
-      },
-      () => {}
-    );
-    return unsub;
-  }, []);
-
-  // Enforce global session cutoff / freeze / single-admin session kill
-  useEffect(() => {
-    if (!verifiedSession) return;
-    if (verifiedSession.role !== 'root_admin') {
-      if (
-        emergency.adminsFrozen ||
-        emergency.globalSessionCutoff > verifiedSession.authenticatedAtMs
-      ) {
-        setVerifiedSession(null);
-        setPreviewDraftConfig(null);
-        signOutFirebase().catch(() => {});
-        return;
-      }
-      fetchAdminRecordByUid(verifiedSession.uid)
-        .then((rec) => {
-          if (
-            !rec ||
-            rec.status !== 'active' ||
-            rec.sessionVersion !== verifiedSession.sessionVersion
-          ) {
-            setVerifiedSession(null);
-            setPreviewDraftConfig(null);
-          }
-        })
-        .catch(() => {});
-    }
-  }, [emergency, verifiedSession]);
-
-  // Hash navigation listener
-  useEffect(() => {
-    const onHashChange = () => {
-      const nextPortal = getPortalFromHash(window.location.hash);
-      setPortalMode(nextPortal);
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
-
-  // Log initial visit once
-  useEffect(() => {
-    trackAnalyticsEvent({
-      eventType: 'visit',
-      universityId: calcState.universityId,
-      governorate: calcState.governorate,
-      mode: calcState.mode,
-      selectedItems: ['زيارة الموقع'],
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const activeConfig = previewDraftConfig ?? config;
-  const activeContactSettings = previewDraftContact ?? contactSettings;
-
-  const university = useMemo(
-    () => getUniversityById(calcState.universityId),
-    [calcState.universityId]
-  );
-
-  const result = useMemo(
-    () => calculateUniversityGpa(calcState, university),
-    [calcState, university]
-  );
-
-  // Debounced analytics for calculation attempts (skip logging during admin demo preview)
-  const firstRunRef = useRef(true);
-  useEffect(() => {
-    if (firstRunRef.current) {
-      firstRunRef.current = false;
-      return;
-    }
-    if (previewDraftConfig) return;
-
-    const timer = window.setTimeout(() => {
-      const selectedItems = [
-        university.shortName,
-        calcState.mode === 'cumulative_and_semester'
-          ? 'تراكمي وفصلي'
-          : calcState.mode === 'semester_only'
-          ? 'فصلي فقط'
-          : 'المعدل المستهدف',
-        ...(calcState.courses.some((c) => c.isRetake) ? ['مواد معادة'] : []),
-      ];
-
-      trackAnalyticsEvent({
-        eventType: result.isValid ? 'calc_success' : 'calc_error',
-        universityId: calcState.universityId,
-        governorate: calcState.governorate,
-        mode: calcState.mode,
-        selectedItems,
-        ...(result.isValid ? {} : { errorReason: result.errors[0]?.message || 'مدخلات غير مكتملة' }),
-      });
-    }, 2000);
-
-    return () => window.clearTimeout(timer);
-  }, [calcState, university, result.isValid, result.errors, previewDraftConfig]);
-
-  const openPortal = (mode: PortalMode) => {
-    const targetHash = mode === 'root_vault' ? HASH_ROOT_VAULT : HASH_SYS_CTRL;
-    window.location.hash = targetHash;
-    setPortalMode(mode);
-  };
-
-  const exitPortal = () => {
-    if (window.location.hash) {
-      history.replaceState(null, '', window.location.pathname + window.location.search);
-    }
-    setPortalMode(null);
-  };
-
-  const handlePublishPreview = async () => {
-    if (!previewDraftConfig || !verifiedSession) return;
-    if (verifiedSession.role !== 'root_admin' && verifiedSession.role !== 'super_admin') return;
-
-    setPublishingPreview(true);
-    setPreviewNotice('');
-    try {
-      const safeToPublish =
-        verifiedSession.role === 'root_admin'
-          ? previewDraftConfig
-          : { ...previewDraftConfig, layout: config.layout };
-      const actorLabel = verifiedSession.username || verifiedSession.displayName;
-      await saveConfigWithSnapshot(
-        safeToPublish,
-        actorLabel,
-        verifiedSession.role,
-        'تعميم بعد العرض التجريبي',
-        'نشر التعديلات على الموقع العام بعد مراجعة العرض التجريبي'
-      );
-      if (previewDraftContact) {
-        await saveContactSettings(previewDraftContact, actorLabel, verifiedSession.role);
-        setContactSettings(previewDraftContact);
-      }
-      setConfig(safeToPublish);
-      setPreviewDraftConfig(null);
-      setPreviewDraftContact(null);
-      setPreviewNotice('تم اعتماد وتعميم التعديلات على الموقع العام بنجاح مع حفظ نسخة ما قبل التعديل.');
-    } catch {
-      setPreviewNotice('تعذر نشر التعديلات، يرجى التحقق من الصلاحيات والاتصال.');
-    } finally {
-      setPublishingPreview(false);
-    }
-  };
-
-  // Secret sequence 1: Click Engineering logo x2 then Tasharak logo x2 within 3.5s
-  const handleEngineeringLogoClick = () => {
-    const now = Date.now();
-    const seq = logoSeqRef.current;
-    if (seq.stage === 0 || now - seq.startMs > 3500) {
-      logoSeqRef.current = { stage: 1, startMs: now };
-    } else if (seq.stage === 1) {
-      logoSeqRef.current = { stage: 2, startMs: seq.startMs };
-    } else {
-      logoSeqRef.current = { stage: 1, startMs: now };
-    }
-  };
-
-  const handleTasharakLogoClick = () => {
-    const now = Date.now();
-    const seq = logoSeqRef.current;
-    if (now - seq.startMs > 3500) {
-      logoSeqRef.current = { stage: 0, startMs: 0 };
-      return;
-    }
-    if (seq.stage === 2) {
-      logoSeqRef.current = { stage: 3, startMs: seq.startMs };
-    } else if (seq.stage === 3) {
-      logoSeqRef.current = { stage: 0, startMs: 0 };
-      openPortal('sys_ctrl');
-    } else {
-      logoSeqRef.current = { stage: 0, startMs: 0 };
-    }
-  };
-
-  // Secret sequence 2: Click "تنويه: هذا موقع غير رسمي" 3 consecutive times
-  const handleDisclaimerTitleClick = () => {
-    const now = Date.now();
-    const seq = disclaimerSeqRef.current;
-    if (now - seq.startMs > 2800) {
-      disclaimerSeqRef.current = { count: 1, startMs: now };
-      return;
-    }
-    const next = seq.count + 1;
-    if (next >= 3) {
-      disclaimerSeqRef.current = { count: 0, startMs: 0 };
-      openPortal('root_vault');
-    } else {
-      disclaimerSeqRef.current = { count: next, startMs: seq.startMs };
-    }
-  };
-
-  const handlePrintCertificate = () => {
-    if (!previewDraftConfig) {
-      trackAnalyticsEvent({
-        eventType: 'print',
-        universityId: calcState.universityId,
-        governorate: calcState.governorate,
-        mode: calcState.mode,
-        selectedItems: ['طباعة الشهادة', university.shortName],
-      });
-    }
-    window.print();
-  };
-
-  const handleDownloadOfflineHtml = async () => {
-    if (!previewDraftConfig) {
-      trackAnalyticsEvent({
-        eventType: 'download_html',
-        universityId: calcState.universityId,
-        governorate: calcState.governorate,
-        mode: calcState.mode,
-        selectedItems: ['تنزيل نسخة للطباعة', university.shortName],
-      });
-    }
-    await downloadOfflinePrintableHtml(activeConfig, university, result);
-  };
-
-  if (devToolsBlocked) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-6 bg-[#5E000B] text-white text-center">
-        <div className="max-w-md space-y-4">
-          <ShieldAlert className="h-14 w-14 text-[#FFA800] mx-auto" />
-          <h1 className="text-xl font-extrabold">تم تفعيل وضع الحماية</h1>
-          <p className="text-sm text-[#FFF1D6]">
-            يرجى إغلاق نافذة أدوات المطور الجانبية للمتابعة في استخدام الحاسبة بأمان.
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  // Admin or Root Portal Route Active
-  if (portalMode) {
-    const sessionMatchesPortal =
-      verifiedSession &&
-      (portalMode === 'sys_ctrl'
-        ? verifiedSession.portal === 'sys_ctrl' || verifiedSession.role === 'root_admin'
-        : verifiedSession.portal === 'root_vault' && verifiedSession.role === 'root_admin');
-
-    if (!sessionMatchesPortal) {
-      return (
-        <SecurityGateModal
-          portal={portalMode}
-          currentUser={currentUser}
-          authReady={authReady}
-          onVerified={(sess) => setVerifiedSession(sess)}
-          onExitPortal={exitPortal}
-        />
-      );
-    }
-
-    return (
-      <AdminDashboard
-        session={verifiedSession}
-        config={config}
-        initialDraftConfig={previewDraftConfig}
-        initialDraftContact={previewDraftContact}
-        onConfigUpdated={(nextCfg) => {
-          setConfig(nextCfg);
-          setPreviewDraftConfig(null);
-        }}
-        onPreviewDraft={(draft, contactDraft) => {
-          setPreviewDraftConfig(draft);
-          setPreviewDraftContact(contactDraft ?? null);
-          setPreviewNotice('');
-          if (window.location.hash) {
-            history.replaceState(null, '', window.location.pathname + window.location.search);
-          }
-          setPortalMode(null);
-        }}
-        onSessionCleared={() => {
-          setVerifiedSession(null);
-          setPreviewDraftConfig(null);
-          setPreviewDraftContact(null);
-        }}
-        onExitPortal={() => {
-          setPreviewDraftConfig(null);
-          setPreviewDraftContact(null);
-          exitPortal();
-        }}
-      />
-    );
-  }
-
-  const containerMaxWidth =
-    activeConfig.layout.containerWidth === 'compact'
-      ? 'max-w-[980px]'
-      : activeConfig.layout.containerWidth === 'wide'
-      ? 'max-w-[1320px]'
-      : 'max-w-[1180px]';
-
-  const headerAlignmentClass =
-    activeConfig.layout.headerAlign === 'center'
-      ? 'flex-col text-center justify-center'
-      : activeConfig.layout.headerAlign === 'right'
-      ? 'flex-wrap justify-start'
-      : 'flex-wrap justify-between';
-
-  const renderSection = (key: PageSectionKey) => {
-    if (activeConfig.layout.hiddenSections?.includes(key)) return null;
-
-    if (key === 'disclaimer') {
-      return (
-        <section
-          key="disclaimer"
-          className="rounded-2xl bg-[#FFF9ED] border border-[#960112]/20 px-4 py-3 sm:px-5 sm:py-3.5 shadow-xs no-print"
-        >
-          <div className="flex items-start gap-2.5 sm:gap-3">
-            <span className="inline-flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-[#960112] text-[#FFA800] mt-0.5">
-              <Info className="h-4 w-4" />
-            </span>
-            <div className="space-y-0.5">
-              <h2
-                onClick={handleDisclaimerTitleClick}
-                className="text-xs sm:text-sm font-extrabold text-[#5E000B] select-none cursor-default"
-              >
-                {activeConfig.disclaimerTitle}
-              </h2>
-              <p className="text-[11px] sm:text-sm text-[#23080B] leading-relaxed">
-                {activeConfig.disclaimerText}
-              </p>
-            </div>
-          </div>
-        </section>
-      );
-    }
-
-    if (key === 'calculator') {
-      if (emergency.maintenanceMode) {
-        return (
-          <section key="maintenance" className="eng-card-lg p-6 sm:p-8 text-center space-y-3">
-            <Wrench className="h-12 w-12 text-[#960112] mx-auto" />
-            <h2 className="text-lg sm:text-xl font-extrabold text-[#5E000B]">تحديث طارئ قيد التنفيذ</h2>
-            <p className="text-xs sm:text-sm text-[#5C3A3E] max-w-lg mx-auto leading-relaxed">
-              {emergency.maintenanceMessage}
-            </p>
-          </section>
-        );
-      }
-
-      return (
-        <div key="calculator" className="space-y-5 sm:space-y-6">
-          {activeConfig.sections.digitalPortal.placement === 'above_calculator' && (
-            <DigitalPortalSection portal={activeConfig.sections.digitalPortal} />
-          )}
-          <CalculatorWorkspace
-            config={activeConfig}
-            state={calcState}
-            university={university}
-            result={result}
-            onChangeState={setCalcState}
-            onPrintCertificate={handlePrintCertificate}
-            onDownloadOfflineHtml={handleDownloadOfflineHtml}
-            onResetForm={() => setCalcState(createInitialCalculatorState())}
-          />
-        </div>
-      );
-    }
-
-    if (key === 'eligibility') {
-      return (
-        <div key="eligibility" className="space-y-5 sm:space-y-6">
-          <EligibilityAccordion
-            title={activeConfig.sections.eligibilityTitle}
-            generalItems={activeConfig.sections.eligibilityItems}
-            university={university}
-          />
-          {activeConfig.sections.digitalPortal.placement === 'below_eligibility' && (
-            <DigitalPortalSection portal={activeConfig.sections.digitalPortal} />
-          )}
-        </div>
-      );
-    }
-
-    if (key === 'links') {
-      return (
-        <div key="links" className="space-y-4 sm:space-y-5">
-          {activeConfig.sections.digitalPortal.placement === 'with_links' && (
-            <DigitalPortalSection portal={activeConfig.sections.digitalPortal} />
-          )}
-          <GrantsCalculatorSection />
-          <OfficialLinksSection
-            title={activeConfig.sections.linksTitle}
-            links={activeConfig.officialLinks}
-          />
-        </div>
-      );
-    }
-
-    return null;
-  };
-
-  const sectionOrder: PageSectionKey[] =
-    activeConfig.layout.sectionOrder?.length === 4
-      ? activeConfig.layout.sectionOrder
-      : ['disclaimer', 'calculator', 'eligibility', 'links'];
-
-  const isPreviewActive = Boolean(previewDraftConfig);
-
-  return (
-    <div className="min-h-screen flex flex-col relative">
-      {/* Staging / Demo Preview Control Bar */}
-      {isPreviewActive && (
-        <div className="no-print sticky top-0 z-50 bg-[#23080B] text-white border-b-2 border-[#FFA800] px-3 py-2.5 shadow-lg">
-          <div className="max-w-[1280px] mx-auto flex flex-wrap items-center justify-between gap-2.5">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-extrabold text-[#FFA800]">
-              <MonitorPlay className="h-4 w-4 sm:h-5 sm:w-5 shrink-0" />
-              <span>عرض تجريبي قبل التعميم (التعديلات لم تُنشر للزوار بعد)</span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded-lg border border-[#FFA800]/35 overflow-hidden bg-black/30">
-                <button
-                  type="button"
-                  onClick={() => setPreviewViewport('responsive')}
-                  className={`px-2.5 py-1.5 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer ${
-                    previewViewport === 'responsive'
-                      ? 'bg-[#FFA800] text-[#23080B]'
-                      : 'text-[#FFF1D6] hover:bg-white/10'
-                  }`}
-                >
-                  <Monitor className="h-3.5 w-3.5" />
-                  كامل
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPreviewViewport('mobile')}
-                  className={`px-2.5 py-1.5 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer ${
-                    previewViewport === 'mobile'
-                      ? 'bg-[#FFA800] text-[#23080B]'
-                      : 'text-[#FFF1D6] hover:bg-white/10'
-                  }`}
-                >
-                  <Smartphone className="h-3.5 w-3.5" />
-                  هاتف
-                </button>
-              </div>
-
-              {(verifiedSession?.role === 'root_admin' ||
-                verifiedSession?.role === 'super_admin') && (
-                <button
-                  type="button"
-                  onClick={handlePublishPreview}
-                  disabled={publishingPreview}
-                  className="px-3 py-1.5 rounded-lg bg-[#174E2B] hover:bg-[#1f6a3b] disabled:opacity-60 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
-                >
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  {publishingPreview ? 'جاري التعميم...' : 'اعتماد وتعميم للجميع'}
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() =>
-                  openPortal(verifiedSession?.portal === 'root_vault' ? 'root_vault' : 'sys_ctrl')
-                }
-                className="px-3 py-1.5 rounded-lg bg-[#960112] hover:bg-[#5E000B] border border-[#FFA800]/45 text-white text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-                العودة للتعديل
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setPreviewDraftConfig(null);
-                  setPreviewDraftContact(null);
-                  setPreviewViewport('responsive');
-                }}
-                className="px-2.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[#FFF1D6] text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors"
-              >
-                <X className="h-3.5 w-3.5" />
-                إلغاء المعاينة
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {previewNotice && (
-        <div className="no-print bg-[#EDF8F1] border-b border-[#174E2B]/30 px-4 py-2 text-center text-xs sm:text-sm font-bold text-[#174E2B]">
-          {previewNotice}
-        </div>
-      )}
-
-      <div
-        className={
-          isPreviewActive && previewViewport === 'mobile'
-            ? 'w-full max-w-[400px] mx-auto my-4 rounded-3xl border-4 border-[#5E000B] shadow-2xl overflow-hidden flex-1 flex flex-col relative'
-            : 'flex-1 flex flex-col relative'
-        }
-      >
-        <BackgroundDecorations showWatermark={activeConfig.layout.showWatermark} />
-
-        {/* Header (Title & Subtitle only, no logo images) */}
-        <header className="eng-header eng-header-shimmer text-white relative z-10 no-print">
-          <div className={`${containerMaxWidth} mx-auto px-3.5 sm:px-6 py-3.5 sm:py-5`}>
-            <div className={`flex items-center gap-4 ${headerAlignmentClass}`}>
-              <div>
-                <h1 className="text-base sm:text-2xl font-extrabold tracking-tight text-white">
-                  {activeConfig.siteName}
-                </h1>
-                <p className="text-[11px] sm:text-sm text-[#FFF1D6] mt-0.5 leading-snug">
-                  {activeConfig.subtitle}
-                </p>
-              </div>
-            </div>
-          </div>
-        </header>
-
-        {/* Main Content */}
-        <main
-          className={`flex-1 w-full ${containerMaxWidth} mx-auto px-3 sm:px-6 py-4 sm:py-7 space-y-5 sm:space-y-6 relative z-10`}
-        >
-          {sectionOrder.map((sec) => renderSection(sec))}
-
-          {!emergency.maintenanceMode &&
-            activeConfig.sections.digitalPortal.placement === 'bottom_of_page' && (
-              <DigitalPortalSection portal={activeConfig.sections.digitalPortal} />
-            )}
-
-          {!emergency.maintenanceMode && (
-            <ContactSection settings={activeContactSettings} />
-          )}
-
-          {/* Print-only Certificate Layout */}
-          <PrintCertificate
-            config={activeConfig}
-            university={university}
-            result={result}
-          />
-        </main>
-
-        {/* Rich Maroon Footer */}
-        <footer className="eng-footer relative z-10 py-4 px-3.5 sm:px-6 text-[#FFF1D6] no-print">
-          <div
-            className={`${containerMaxWidth} mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 text-xs`}
-          >
-            <p className="font-semibold text-center sm:text-right leading-relaxed">
-              {activeConfig.footerText}
-            </p>
-
-            {activeConfig.layout.showFooterLogos && (
-              <div className="flex items-center gap-2.5 sm:gap-3">
-                <img
-                  onClick={handleEngineeringLogoClick}
-                  src={BRAND_LOGOS.engineering}
-                  alt="لجنة كلية الهندسة"
-                  className="h-10 w-10 rounded-lg object-contain bg-white p-1 border border-[#FFA800]/60 eng-footer-logo select-none cursor-default"
-                  referrerPolicy="no-referrer"
-                />
-                <img
-                  onClick={handleTasharakLogoClick}
-                  src={BRAND_LOGOS.tasharak}
-                  alt="التجمع الشبابي تشارك"
-                  className="h-10 w-10 rounded-lg object-contain bg-white p-1 border border-[#FFA800]/60 eng-footer-logo select-none cursor-default"
-                  referrerPolicy="no-referrer"
-                />
-              </div>
-            )}
-          </div>
-        </footer>
-      </div>
-    </div>
-  );
-}
+import { MasterVaultDashboard } from './components/MasterVaultDashboard';
+import { GpaCalculatorModal } from './components/GpaCalculatorModal';
+import { LoansCalculatorModal } from './components/LoansCalculatorModal';
+import { renderSocialIcon } from './utils/socialIcons';
+import { 
+  Heart, Search, ExternalLink, ArrowRight,
+  Calculator, Award, Sparkles, BookOpen, Layers, ChevronDown, FileText 
+} from 'lucide-react';
 
 export default function App() {
+  const [config, setConfig] = useState<SiteConfig>(db.getConfig());
+  const [categories, setCategories] = useState<Category[]>(db.getCategories());
+  const [resources, setResources] = useState<Resource[]>(db.getResources());
+  const [socialLinks, setSocialLinks] = useState<SocialLink[]>(db.getSocialLinks());
+
+  // Navigation states
+  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+  const [expandedCategoryId, setExpandedCategoryId] = useState<string | null>(null);
+  const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
+  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [showFavouritesView, setShowFavouritesView] = useState<boolean>(false);
+  const [favourites, setFavourites] = useState<string[]>(db.getFavourites());
+
+  // Calculators modals
+  const [showGpaModal, setShowGpaModal] = useState<boolean>(false);
+  const [showLoansModal, setShowLoansModal] = useState<boolean>(false);
+
+  // Admin & Master auth states
+  const [adminAuth, setAdminAuth] = useState<{ role: 'admin' | 'super_admin' | 'master_owner'; username: string } | null>(null);
+  const [showAdminLoginModal, setShowAdminLoginModal] = useState<boolean>(false);
+  const [showMasterLoginModal, setShowMasterLoginModal] = useState<boolean>(false);
+
+  // Secret gesture tracking
+  const [logoClickCount, setLogoClickCount] = useState<number>(0);
+  const [tasharukClickCount, setTasharukClickCount] = useState<number>(0);
+  const [noticeClickCount, setNoticeClickCount] = useState<number>(0);
+
+  const refreshFromDb = () => {
+    setConfig(db.getConfig());
+    setCategories(db.getCategories());
+    setResources(db.getResources());
+    setSocialLinks(db.getSocialLinks());
+  };
+
+  useEffect(() => {
+    const unsubscribeCloud = db.initCloudSync();
+    window.addEventListener('eng_db_updated', refreshFromDb);
+    return () => {
+      unsubscribeCloud();
+      window.removeEventListener('eng_db_updated', refreshFromDb);
+    };
+  }, []);
+
+  // Handle URL hash changes for direct admin / master links
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash;
+      if (hash === '#/sys-ctrl-9x4k7m2q-j0rd4n') {
+        setShowAdminLoginModal(true);
+      } else if (hash === '#/root-vault-8z3p6w9n-master') {
+        setShowMasterLoginModal(true);
+      }
+    };
+
+    handleHashChange();
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  // Secret gesture handlers: 2 clicks on Committee Logo AND 2 clicks on Tasharuk Logo
+  const handleLogoSecretClick = () => {
+    setLogoClickCount(prev => {
+      const next = prev + 1;
+      if (next >= 2 && tasharukClickCount >= 2) {
+        setShowAdminLoginModal(true);
+        setTasharukClickCount(0);
+        return 0;
+      }
+      setTimeout(() => setLogoClickCount(0), 4000);
+      return next;
+    });
+  };
+
+  const handleTasharukSecretClick = () => {
+    setTasharukClickCount(prev => {
+      const next = prev + 1;
+      if (logoClickCount >= 2 && next >= 2) {
+        setShowAdminLoginModal(true);
+        setLogoClickCount(0);
+        return 0;
+      }
+      setTimeout(() => setTasharukClickCount(0), 4000);
+      return next;
+    });
+  };
+
+  const handleNoticeFiveClick = () => {
+    setNoticeClickCount(prev => {
+      const next = prev + 1;
+      if (next >= 5) {
+        setShowMasterLoginModal(true);
+        return 0;
+      }
+      setTimeout(() => setNoticeClickCount(0), 5000);
+      return next;
+    });
+  };
+
+  const handleToggleFavourite = (id: string) => {
+    const updated = db.toggleFavourite(id);
+    setFavourites([...updated]);
+  };
+
+  const getSocialIcon = (iconName: string) => {
+    return renderSocialIcon(iconName, 'w-4 h-4 text-white');
+  };
+
+  const activeCategoryIds = new Set(categories.filter(c => c.isActive !== false).map(c => c.id));
+
+  const globalFilteredResources = searchQuery.trim()
+    ? resources.filter(res =>
+        res.isAvailable !== false &&
+        activeCategoryIds.has(res.categoryId) &&
+        (
+          res.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          res.description.toLowerCase().includes(searchQuery.toLowerCase())
+        )
+      )
+    : [];
+
   return (
-    <ErrorBoundary>
-      <MainApp />
-    </ErrorBoundary>
+    <div className="min-h-screen bg-[#FFF9EF] text-[#2D1517] flex flex-col font-sans">
+      
+      {/* Header: Only Committee Logo & Title, and separate notice below */}
+      <Header
+        config={config}
+        onLogoSecretClick={handleLogoSecretClick}
+        onNoticeTripleClick={handleNoticeFiveClick}
+      />
+
+      {/* Main Layout: Right Sidebar (Categories & Plans) + Center Link-in-Bio Profile */}
+      <div className="max-w-7xl mx-auto px-4 py-6 w-full flex-1 flex flex-col lg:flex-row gap-6">
+        
+        {/* Right Sidebar: Categories, Study Plans, Guides with Inline Branch Dropdowns */}
+        {config.showSidebar !== false && !adminAuth && (
+          <aside className="w-full lg:w-80 shrink-0 space-y-6 order-2 lg:order-1">
+            <div className="bg-white rounded-2xl p-5 shadow-sm border border-[#EEDDBF]">
+              <h3 
+                className="text-sm font-black mb-4 pb-2 border-b border-[#EEDDBF] flex items-center gap-2"
+                style={{ color: config.primaryColor || '#5E000B' }}
+              >
+                <Layers className="w-4 h-4 shrink-0" style={{ color: config.accentColor || '#FFA800' }} />
+                <span>الأقسام والخطط الدراسية</span>
+              </h3>
+              <div className="space-y-2">
+                {categories.filter(c => c.isActive !== false).map((cat) => {
+                  const isExpanded = expandedCategoryId === cat.id;
+                  const catResources = resources.filter(r => r.categoryId === cat.id && r.isAvailable !== false);
+                  const primaryCol = config.primaryColor || '#5E000B';
+                  const accentCol = config.accentColor || '#FFA800';
+                  return (
+                    <div key={cat.id} className="space-y-1">
+                      <button
+                        onClick={() => {
+                          if (!isExpanded) {
+                            db.trackCategoryVisit(cat.id);
+                          }
+                          setExpandedCategoryId(isExpanded ? null : cat.id);
+                        }}
+                        className={`w-full p-2.5 rounded-xl text-xs font-bold flex items-center justify-between transition-all duration-200 border text-right ${
+                          isExpanded
+                            ? 'text-white shadow-md'
+                            : 'bg-[#FFF9EF] hover:bg-[#5E000B] hover:text-white border-[#EEDDBF] group'
+                        }`}
+                        style={isExpanded ? { backgroundColor: primaryCol, borderColor: accentCol } : { color: primaryCol }}
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          <Layers className="w-3.5 h-3.5 shrink-0" style={{ color: accentCol }} />
+                          <span className="truncate">{cat.name}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold ${
+                            isExpanded ? 'bg-white/20 text-white' : 'bg-[#DFCEB4]/70 text-[#5E000B] group-hover:bg-white/20 group-hover:text-white'
+                          }`}>
+                            {catResources.length}
+                          </span>
+                          <ChevronDown 
+                            className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180 text-[#FFA800]' : 'text-[#5E000B] group-hover:text-white'}`}
+                          />
+                        </div>
+                      </button>
+
+                      {/* Inline Dropdown Branches directly below category with distinct color */}
+                      {isExpanded && (
+                        <div 
+                          className="mr-3 pr-3 py-2 pl-2 rounded-xl bg-[#F3E5CE] border-r-4 space-y-1.5 animate-fadeIn shadow-inner"
+                          style={{ borderRightColor: accentCol }}
+                        >
+                          {catResources.length === 0 ? (
+                            <div className="text-[11px] text-[#5E000B]/70 font-medium py-1.5 px-2">
+                              لا توجد عناصر مضافة في هذا القسم حالياً
+                            </div>
+                          ) : (
+                            catResources.map((res) => (
+                              <button
+                                key={res.id}
+                                onClick={() => {
+                                  db.trackDownload(res.id, res.title);
+                                  setSelectedResource(res);
+                                }}
+                                className="w-full py-2 px-2.5 bg-[#FFFDF8] hover:bg-[#960112] text-[#2D1517] hover:text-white rounded-lg text-[11px] font-bold flex items-center gap-2 border border-[#DFC7A0] shadow-xs transition text-right group/branch"
+                              >
+                                <FileText className="w-3.5 h-3.5 text-[#960112] group-hover/branch:text-[#FFA800] shrink-0" />
+                                <span className="flex-1 truncate">{res.title}</span>
+                                <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#DFCEB4] text-[#5E000B] group-hover/branch:bg-[#FFA800] group-hover/branch:text-[#5E000B] font-extrabold shrink-0">
+                                  {getResourceTypeLabel(res.type)}
+                                </span>
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </aside>
+        )}
+
+        {/* Center Main Area: Influencer Link-in-Bio Style Profile & Social Links */}
+        <main className="flex-1 order-1 lg:order-2">
+          
+          {adminAuth ? (
+            <AdminDashboard
+              role={adminAuth.role}
+              username={adminAuth.username}
+              onDataUpdated={refreshFromDb}
+              onLogout={() => {
+                setAdminAuth(null);
+                window.location.hash = '';
+                refreshFromDb();
+              }}
+            />
+          ) : showFavouritesView ? (
+            <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#EEDDBF]">
+              <button
+                onClick={() => setShowFavouritesView(false)}
+                className="mb-4 px-3 py-1.5 bg-[#FFF9EF] text-[#5E000B] rounded-xl text-xs font-bold flex items-center gap-1.5 border border-[#EEDDBF]"
+              >
+                <ArrowRight className="w-3.5 h-3.5 text-[#FFA800]" />
+                <span>العودة</span>
+              </button>
+              <h2 className="text-xl font-bold text-[#5E000B] mb-4">المفضلة المحفوظة</h2>
+              {favourites.length === 0 ? (
+                <p className="text-xs text-gray-500 py-8 text-center">لا توجد عناصر مفضلة.</p>
+              ) : (
+                <div className="space-y-3">
+                  {resources
+                    .filter(r => favourites.includes(r.id) && r.isAvailable !== false && activeCategoryIds.has(r.categoryId))
+                    .map(res => (
+                    <div key={res.id} className="p-4 bg-[#FFF9EF] rounded-xl border border-[#EEDDBF] flex items-center justify-between">
+                      <div>
+                        <h4 className="font-bold text-sm text-[#5E000B]">{res.title}</h4>
+                        <p className="text-xs text-gray-600">{res.description}</p>
+                      </div>
+                      <button
+                        onClick={() => setSelectedResource(res)}
+                        className="px-3 py-1.5 bg-[#5E000B] text-white rounded-lg text-xs font-bold"
+                      >
+                        عرض
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : selectedCategory ? (
+            <CategoryDetailView
+              category={selectedCategory}
+              resources={resources}
+              onBack={() => setSelectedCategory(null)}
+              onSelectResource={(res) => setSelectedResource(res)}
+              favourites={favourites}
+              onToggleFavourite={handleToggleFavourite}
+            />
+          ) : searchQuery.trim() ? (
+            <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#EEDDBF]">
+              <button
+                onClick={() => setSearchQuery('')}
+                className="mb-4 px-3 py-1.5 bg-[#FFF9EF] text-[#5E000B] rounded-xl text-xs font-bold flex items-center gap-1.5 border border-[#EEDDBF]"
+              >
+                <ArrowRight className="w-3.5 h-3.5 text-[#FFA800]" />
+                <span>إلغاء البحث</span>
+              </button>
+              <h2 className="text-xl font-bold text-[#5E000B] mb-4">نتائج البحث: "{searchQuery}"</h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {globalFilteredResources.map(res => (
+                  <div key={res.id} className="p-4 bg-[#FFF9EF] rounded-xl border border-[#EEDDBF] flex flex-col justify-between">
+                    <div>
+                      <h4 className="font-bold text-sm text-[#5E000B] mb-1">{res.title}</h4>
+                      <p className="text-xs text-gray-600 line-clamp-2 mb-3">{res.description}</p>
+                    </div>
+                    <button
+                      onClick={() => setSelectedResource(res)}
+                      className="w-full py-2 bg-[#5E000B] text-white rounded-lg text-xs font-bold"
+                    >
+                      عرض التفاصيل
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-6">
+              {/* Introductory Text Box before Calculators */}
+              {config.introText && config.introText.trim() !== '' && (
+                <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-[#EEDDBF] text-right">
+                  <p className="text-xs sm:text-sm font-bold text-[#5E000B] leading-relaxed">
+                    {config.introText}
+                  </p>
+                </div>
+              )}
+
+              {/* The Two Calculators: Always side-by-side on mobile and desktop */}
+              {(config.showGpaCalculator !== false || config.showLoansCalculator !== false) && (
+                <div className="grid grid-cols-2 gap-2 sm:gap-4 text-right">
+                  {/* Calculator 1: حاسبة المعدل الجامعي */}
+                  {config.showGpaCalculator !== false && (
+                    <div className="bg-[#FFF9EF] rounded-2xl p-3 sm:p-5 shadow-sm border border-[#EEDDBF] flex flex-col justify-between h-full hover:shadow-md transition">
+                      <div>
+                        <div className="flex items-center gap-2 sm:gap-3 mb-2">
+                          <div className="w-8 h-8 sm:w-10 sm:h-10 bg-[#5E000B] text-white rounded-xl flex items-center justify-center shrink-0 shadow-sm">
+                            <Calculator className="w-4 h-4 sm:w-5 sm:h-5 text-[#FFA800]" />
+                          </div>
+                          <h3 className="text-xs sm:text-base font-black text-[#5E000B] leading-tight">
+                            {config.gpaCalculatorTitle || 'حاسبة المعدل الجامعي'}
+                          </h3>
+                        </div>
+                        <p className="text-[10px] sm:text-xs text-gray-600 mb-4 font-medium leading-relaxed">
+                          {config.gpaCalculatorDesc || 'لجميع الكليات والجامعات الحكومية الأردنية'}
+                        </p>
+                      </div>
+                      
+                      {/* Distinct burgundy box button with icon on the RIGHT */}
+                      <a
+                        href={(config.gpaCalculatorUrl || '').trim() || 'https://gpacalculator-blond.vercel.app/'}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => db.trackCalculatorUsage('gpa')}
+                        className="w-full py-2.5 px-2 sm:px-3 text-white rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 shadow-md transition active:scale-95 border hover:opacity-95"
+                        style={{ backgroundColor: config.primaryColor || '#5E000B', borderColor: `${config.accentColor || '#FFA800'}33` }}
+                      >
+                        <Calculator className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" style={{ color: config.accentColor || '#FFA800' }} />
+                        <span>فتح الحاسبة</span>
+                      </a>
+                    </div>
+                  )}
+
+                  {/* Calculator 2: حاسبة نقاط القروض والمنح */}
+                  {config.showLoansCalculator !== false && (
+                    <div className="bg-[#FFF9EF] rounded-2xl p-3 sm:p-5 shadow-sm border border-[#EEDDBF] flex flex-col justify-between h-full hover:shadow-md transition">
+                      <div>
+                        <div className="flex items-center gap-2 sm:gap-3 mb-2">
+                          <div 
+                            className="w-8 h-8 sm:w-10 sm:h-10 text-white rounded-xl flex items-center justify-center shrink-0 shadow-sm"
+                            style={{ backgroundColor: config.primaryColor || '#5E000B' }}
+                          >
+                            <Award className="w-4 h-4 sm:w-5 sm:h-5" style={{ color: config.accentColor || '#FFA800' }} />
+                          </div>
+                          <h3 className="text-xs sm:text-base font-black leading-tight" style={{ color: config.primaryColor || '#5E000B' }}>
+                            {config.loansCalculatorTitle || 'حاسبة نقاط القروض والمنح'}
+                          </h3>
+                        </div>
+                        <p className="text-[10px] sm:text-xs text-gray-600 mb-4 font-medium leading-relaxed">
+                          {config.loansCalculatorDesc || 'لجميع الكليات والجامعات الحكومية الأردنية'}
+                        </p>
+                      </div>
+                      
+                      {/* Distinct burgundy box button with icon on the RIGHT */}
+                      <a
+                        href={(config.loansCalculatorUrl || '').trim() || 'https://2-lajneh2.vercel.app/'}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => db.trackCalculatorUsage('loans')}
+                        className="w-full py-2.5 px-2 sm:px-3 text-white rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 shadow-md transition active:scale-95 border hover:opacity-95"
+                        style={{ backgroundColor: config.primaryColor || '#5E000B', borderColor: `${config.accentColor || '#FFA800'}33` }}
+                      >
+                        <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" style={{ color: config.accentColor || '#FFA800' }} />
+                        <span>فتح الحاسبة</span>
+                      </a>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Social Pages & Facebook Groups Stack: Icons on the RIGHT */}
+              <div className="space-y-3 max-w-lg mx-auto">
+                <div className="text-xs sm:text-sm font-black text-right mb-2" style={{ color: config.primaryColor || '#5E000B' }}>
+                  {config.socialSectionTitle || '📌 الصفحات والجروبات الرسمية:'}
+                </div>
+                {socialLinks.filter(s => s.isActive !== false).map((soc) => (
+                  <a
+                    key={soc.id}
+                    href={soc.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => db.trackSocialClick(soc.id, soc.title)}
+                    className="w-full py-3 px-4 text-white rounded-2xl font-bold text-xs sm:text-sm flex items-center gap-3 shadow-md hover:shadow-xl transform hover:-translate-y-0.5 active:scale-95 transition-all duration-200 border group hover:opacity-95"
+                    style={{ backgroundColor: config.primaryColor || '#5E000B', borderColor: `${config.accentColor || '#FFA800'}4D` }}
+                  >
+                    {/* Icon on the RIGHT */}
+                    <div 
+                      className="w-8 h-8 sm:w-9 sm:h-9 bg-[#960112] rounded-xl flex items-center justify-center shrink-0 border text-white"
+                      style={{ borderColor: `${config.accentColor || '#FFA800'}4D` }}
+                    >
+                      {getSocialIcon(soc.icon)}
+                    </div>
+                    {/* Text */}
+                    <span className="flex-1 text-right font-bold transition">{soc.title}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
+        </main>
+
+      </div>
+
+      {/* Resource Modal */}
+      <ResourceModal
+        resource={selectedResource}
+        onClose={() => setSelectedResource(null)}
+        isFavourite={selectedResource ? favourites.includes(selectedResource.id) : false}
+        onToggleFavourite={handleToggleFavourite}
+      />
+
+      {/* GPA Calculator Modal */}
+      {showGpaModal && (
+        <GpaCalculatorModal onClose={() => setShowGpaModal(false)} />
+      )}
+
+      {/* Loans Calculator Modal */}
+      {showLoansModal && (
+        <LoansCalculatorModal onClose={() => setShowLoansModal(false)} />
+      )}
+
+      {/* Admin Login Modal */}
+      {showAdminLoginModal && (
+        <AdminLoginModal
+          onClose={() => setShowAdminLoginModal(false)}
+          onLoginSuccess={(role, username) => {
+            setShowAdminLoginModal(false);
+            setAdminAuth({ role, username });
+          }}
+        />
+      )}
+
+      {/* Master Login Modal */}
+      {showMasterLoginModal && (
+        <MasterLoginModal
+          onClose={() => setShowMasterLoginModal(false)}
+          onLoginSuccess={(role, username) => {
+            setShowMasterLoginModal(false);
+            setAdminAuth({ role, username });
+          }}
+        />
+      )}
+
+      <Footer
+        config={config}
+        onLogoSecretClick={handleLogoSecretClick}
+        onTasharukSecretClick={handleTasharukSecretClick}
+      />
+
+    </div>
   );
 }

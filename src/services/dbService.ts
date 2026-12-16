@@ -142,9 +142,10 @@ export function normalizeDigitalPortal(
     'minimal_strip',
   ];
   const validPlacements: DigitalPortalConfig['placement'][] = [
+    'bottom_of_page',
+    'below_eligibility',
     'with_links',
     'above_calculator',
-    'bottom_of_page',
   ];
   const validLogoModes: DigitalPortalConfig['logoMode'][] = [
     'engineering',

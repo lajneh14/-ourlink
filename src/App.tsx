@@ -570,12 +570,16 @@ function MainApp() {
 
     if (key === 'eligibility') {
       return (
-        <EligibilityAccordion
-          key="eligibility"
-          title={activeConfig.sections.eligibilityTitle}
-          generalItems={activeConfig.sections.eligibilityItems}
-          university={university}
-        />
+        <div key="eligibility" className="space-y-5 sm:space-y-6">
+          <EligibilityAccordion
+            title={activeConfig.sections.eligibilityTitle}
+            generalItems={activeConfig.sections.eligibilityItems}
+            university={university}
+          />
+          {activeConfig.sections.digitalPortal.placement === 'below_eligibility' && (
+            <DigitalPortalSection portal={activeConfig.sections.digitalPortal} />
+          )}
+        </div>
       );
     }
 

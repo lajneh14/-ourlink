@@ -1275,9 +1275,14 @@ export function AdminDashboard({
                       }
                       className="w-full min-h-[42px] px-2.5 bg-white border border-[rgba(94,0,11,0.2)] rounded-lg text-xs font-bold text-[#5E000B]"
                     >
+                      <option value="bottom_of_page">
+                        في الخانة الأخيرة أسفل الصفحة (تحت التعليمات والشروط)
+                      </option>
+                      <option value="below_eligibility">
+                        مباشرة أسفل قسم التعليمات والشروط
+                      </option>
                       <option value="with_links">مع قسم القروض والمنح والروابط</option>
                       <option value="above_calculator">أعلى الحاسبة (مباشرة تحت التنويه)</option>
-                      <option value="bottom_of_page">أسفل الصفحة قبل التذييل</option>
                     </select>
                   </div>
 

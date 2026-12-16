@@ -29,9 +29,10 @@ export type DigitalPortalDisplayMode =
   | 'minimal_strip';
 
 export type DigitalPortalPlacement =
+  | 'bottom_of_page'
+  | 'below_eligibility'
   | 'with_links'
-  | 'above_calculator'
-  | 'bottom_of_page';
+  | 'above_calculator';
 
 export type DigitalPortalLogoMode = 'engineering' | 'tasharak' | 'icon';
 
@@ -101,7 +102,7 @@ export const DEFAULT_DIGITAL_PORTAL_CONFIG: DigitalPortalConfig = {
   url: 'https://ourlink-lajneh2.vercel.app/',
   buttonText: 'افتح البوابة الرقمية',
   displayMode: 'banner_bottom_cta',
-  placement: 'with_links',
+  placement: 'bottom_of_page',
   logoMode: 'engineering',
 };
 

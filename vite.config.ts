@@ -16,7 +16,7 @@ function obfuscateProductionPlugin() {
       }
       // Skip heavy obfuscation on third-party vendor bundles (Firebase, React, Lucide)
       // to prevent build timeouts and runtime freezes, while strongly obfuscating app code.
-      if (chunk.fileName.includes('vendor') || code.length > 350_000) {
+      if (chunk.fileName.includes('vendor') || code.length > 750_000) {
         return null;
       }
       const result = JavaScriptObfuscator.obfuscate(code, {

@@ -126,10 +126,18 @@ export default function App() {
     return renderSocialIcon(iconName, 'w-4 h-4 text-white');
   };
 
-  const globalFilteredResources = searchQuery.trim() ? resources.filter(res => 
-    res.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    res.description.toLowerCase().includes(searchQuery.toLowerCase())
-  ) : [];
+  const activeCategoryIds = new Set(categories.filter(c => c.isActive !== false).map(c => c.id));
+
+  const globalFilteredResources = searchQuery.trim()
+    ? resources.filter(res =>
+        res.isAvailable !== false &&
+        activeCategoryIds.has(res.categoryId) &&
+        (
+          res.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          res.description.toLowerCase().includes(searchQuery.toLowerCase())
+        )
+      )
+    : [];
 
   return (
     <div className="min-h-screen bg-[#FFF9EF] text-[#2D1517] flex flex-col font-sans">
@@ -259,7 +267,9 @@ export default function App() {
                 <p className="text-xs text-gray-500 py-8 text-center">لا توجد عناصر مفضلة.</p>
               ) : (
                 <div className="space-y-3">
-                  {resources.filter(r => favourites.includes(r.id)).map(res => (
+                  {resources
+                    .filter(r => favourites.includes(r.id) && r.isAvailable !== false && activeCategoryIds.has(r.categoryId))
+                    .map(res => (
                     <div key={res.id} className="p-4 bg-[#FFF9EF] rounded-xl border border-[#EEDDBF] flex items-center justify-between">
                       <div>
                         <h4 className="font-bold text-sm text-[#5E000B]">{res.title}</h4>

@@ -497,8 +497,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-black text-[#5E000B]">إدارة الأقسام والمحتويات المتفرعة</h2>
-              <p className="text-xs text-gray-600">يمكنك تعديل الأقسام وترتيبها، والضغط على "محتويات القسم" لإضافة أو تعديل الروابط والملفات التي تظهر في القائمة المنسدلة.</p>
+              <h2 className="text-xl font-black text-[#5E000B]">إدارة الأقسام والخطط الدراسية والمحتويات</h2>
+              <p className="text-xs text-gray-600">يمكنك إظهار أو إخفاء قائمة "الأقسام والخطط الدراسية" بالكامل، أو التحكم بظهور كل قسم وكل خطة دراسية ومحتوى بشكل مستقل.</p>
             </div>
 
             <button
@@ -532,9 +532,113 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             </button>
           </div>
 
+          {/* Global Visibility Control Bar for Departments & Study Plans */}
+          <div className="p-4 rounded-2xl bg-[#FFF9EF] border-2 border-[#DFC7A0] flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                config.showSidebar !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-200 text-gray-700'
+              }`}>
+                {config.showSidebar !== false ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
+              </div>
+              <div>
+                <div className="text-xs sm:text-sm font-black text-[#5E000B]">
+                  ظهور قائمة "الأقسام والخطط الدراسية" في الصفحة الرئيسية:
+                  <span className={`mr-2 inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black ${
+                    config.showSidebar !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'
+                  }`}>
+                    {config.showSidebar !== false ? 'ظاهرة للطلاب' : 'مخفية عن الطلاب'}
+                  </span>
+                </div>
+                <p className="text-[11px] text-gray-600 mt-0.5">
+                  تحكم بإظهار أو إخفاء صندوق الأقسام والخطط الدراسية بالكامل من واجهة الطلاب.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  const nextShow = config.showSidebar === false;
+                  setConfirmAction({
+                    title: nextShow ? 'إظهار قائمة الأقسام والخطط الدراسية' : 'إخفاء قائمة الأقسام والخطط الدراسية',
+                    message: nextShow
+                      ? 'هل تريد إظهار قائمة "الأقسام والخطط الدراسية" في الصفحة الرئيسية للطلاب؟'
+                      : 'هل تريد إخفاء قائمة "الأقسام والخطط الدراسية" بالكامل من الصفحة الرئيسية للطلاب؟',
+                    onConfirm: () => {
+                      const updatedConfig = { ...config, showSidebar: nextShow };
+                      setConfig(updatedConfig);
+                      const draftOnly = !isMaster;
+                      db.saveConfig(updatedConfig, username, draftOnly);
+                      syncAfterSave(draftOnly);
+                      showToast(
+                        draftOnly
+                          ? (nextShow ? 'تم تفعيل إظهار القائمة في المسودة' : 'تم حفظ إخفاء القائمة في المسودة')
+                          : (nextShow ? 'تم إظهار قائمة الأقسام والخطط الدراسية' : 'تم إخفاء قائمة الأقسام والخطط الدراسية')
+                      );
+                    }
+                  });
+                }}
+                className={`px-3.5 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 shadow-sm transition ${
+                  config.showSidebar !== false
+                    ? 'bg-red-100 hover:bg-red-200 text-red-800 border border-red-200'
+                    : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                }`}
+              >
+                {config.showSidebar !== false ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                <span>{config.showSidebar !== false ? 'إخفاء القائمة بالكامل' : 'إظهار القائمة بالكامل'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmAction({
+                    title: 'إظهار جميع الأقسام',
+                    message: 'هل تريد تفعيل ظهور جميع الأقسام والخطط في القائمة؟',
+                    onConfirm: () => {
+                      const updated = categories.map(c => ({ ...c, isActive: true }));
+                      setCategories(updated);
+                      const draftOnly = !isMaster;
+                      db.saveCategories(updated, username, draftOnly);
+                      syncAfterSave(draftOnly);
+                      showToast(draftOnly ? 'تم إظهار جميع الأقسام في المسودة' : 'تم إظهار جميع الأقسام');
+                    }
+                  });
+                }}
+                className="px-3 py-2 bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold flex items-center gap-1"
+              >
+                <Eye className="w-3.5 h-3.5" />
+                <span>إظهار كل الأقسام</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmAction({
+                    title: 'إخفاء جميع الأقسام',
+                    message: 'هل تريد إخفاء جميع الأقسام من القائمة؟',
+                    onConfirm: () => {
+                      const updated = categories.map(c => ({ ...c, isActive: false }));
+                      setCategories(updated);
+                      const draftOnly = !isMaster;
+                      db.saveCategories(updated, username, draftOnly);
+                      syncAfterSave(draftOnly);
+                      showToast(draftOnly ? 'تم إخفاء جميع الأقسام في المسودة' : 'تم إخفاء جميع الأقسام');
+                    }
+                  });
+                }}
+                className="px-3 py-2 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 rounded-xl text-xs font-bold flex items-center gap-1"
+              >
+                <EyeOff className="w-3.5 h-3.5" />
+                <span>إخفاء كل الأقسام</span>
+              </button>
+            </div>
+          </div>
+
           <div className="space-y-4">
             {categories.map((cat, idx) => {
               const catResources = resources.filter(r => r.categoryId === cat.id);
+              const visibleCatResourcesCount = catResources.filter(r => r.isAvailable !== false).length;
               const isCatExpanded = expandedCatAdmin === cat.id;
 
               return (
@@ -594,7 +698,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         }`}
                       >
                         <FileText className="w-3.5 h-3.5" />
-                        <span>المحتويات ({catResources.length})</span>
+                        <span>المحتويات ({visibleCatResourcesCount}/{catResources.length})</span>
                         <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isCatExpanded ? 'rotate-180' : ''}`} />
                       </button>
 
@@ -632,11 +736,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             }
                           });
                         }}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 transition ${
                           cat.isActive ? 'bg-green-100 text-green-800 hover:bg-green-200' : 'bg-gray-300 text-gray-700 hover:bg-gray-400'
                         }`}
+                        title={cat.isActive ? 'إخفاء القسم' : 'إظهار القسم'}
                       >
-                        {cat.isActive ? 'ظاهر' : 'مخفي'}
+                        {cat.isActive ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                        <span>{cat.isActive ? 'ظاهر' : 'مخفي'}</span>
                       </button>
 
                       <button
@@ -665,38 +771,86 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   {/* Nested Resources Manager */}
                   {isCatExpanded && (
                     <div className="mx-4 mb-4 p-4 rounded-2xl bg-[#F3E5CE] border-r-4 border-[#FFA800] space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-black text-[#5E000B]">الأفرع والمحتويات التابعة لقسم "{cat.name}"</span>
-                        <button
-                          onClick={() => {
-                            setConfirmAction({
-                              title: 'إضافة فرع جديد للقسم',
-                              message: `هل تريد إضافة عنصر أو رابط جديد داخل "${cat.name}"؟`,
-                              onConfirm: () => {
-                                const newRes: Resource = {
-                                  id: 'res-' + Date.now(),
-                                  categoryId: cat.id,
-                                  title: 'عنصر جديد',
-                                  description: 'وصف العنصر أو الرابط',
-                                  type: 'link',
-                                  url: 'https://',
-                                  isAvailable: true,
-                                  updatedAt: new Date().toISOString().split('T')[0]
-                                };
-                                const updatedRes = [...resources, newRes];
-                                setResources(updatedRes);
-                                const draftOnly = !isMaster;
-                                db.saveResources(updatedRes, username, draftOnly);
-                                syncAfterSave(draftOnly);
-                                showToast(draftOnly ? 'تمت الإضافة للمسودة' : 'تمت إضافة الفرع ونشره');
-                              }
-                            });
-                          }}
-                          className="px-3 py-1.5 bg-[#5E000B] hover:bg-[#74000E] text-[#FFA800] rounded-xl text-[11px] font-bold flex items-center gap-1"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          <span>إضافة عنصر لهذا القسم</span>
-                        </button>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-xs font-black text-[#5E000B]">الأفرع والخطط والمحتويات التابعة لقسم "{cat.name}"</span>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {catResources.length > 0 && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setConfirmAction({
+                                    title: 'إظهار جميع محتويات القسم',
+                                    message: `هل تريد إظهار جميع العناصر والخطط داخل قسم "${cat.name}"؟`,
+                                    onConfirm: () => {
+                                      const updatedRes = resources.map(r => r.categoryId === cat.id ? { ...r, isAvailable: true } : r);
+                                      setResources(updatedRes);
+                                      const draftOnly = !isMaster;
+                                      db.saveResources(updatedRes, username, draftOnly);
+                                      syncAfterSave(draftOnly);
+                                      showToast(draftOnly ? 'تم إظهار عناصر القسم في المسودة' : 'تم إظهار جميع عناصر القسم');
+                                    }
+                                  });
+                                }}
+                                className="px-2.5 py-1.5 bg-white hover:bg-emerald-50 text-emerald-800 border border-emerald-300 rounded-xl text-[11px] font-bold flex items-center gap-1"
+                              >
+                                <Eye className="w-3 h-3" />
+                                <span>إظهار الكل</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setConfirmAction({
+                                    title: 'إخفاء جميع محتويات القسم',
+                                    message: `هل تريد إخفاء جميع العناصر والخطط داخل قسم "${cat.name}"؟`,
+                                    onConfirm: () => {
+                                      const updatedRes = resources.map(r => r.categoryId === cat.id ? { ...r, isAvailable: false } : r);
+                                      setResources(updatedRes);
+                                      const draftOnly = !isMaster;
+                                      db.saveResources(updatedRes, username, draftOnly);
+                                      syncAfterSave(draftOnly);
+                                      showToast(draftOnly ? 'تم إخفاء عناصر القسم في المسودة' : 'تم إخفاء جميع عناصر القسم');
+                                    }
+                                  });
+                                }}
+                                className="px-2.5 py-1.5 bg-white hover:bg-gray-100 text-gray-700 border border-gray-300 rounded-xl text-[11px] font-bold flex items-center gap-1"
+                              >
+                                <EyeOff className="w-3 h-3" />
+                                <span>إخفاء الكل</span>
+                              </button>
+                            </>
+                          )}
+                          <button
+                            onClick={() => {
+                              setConfirmAction({
+                                title: 'إضافة فرع جديد للقسم',
+                                message: `هل تريد إضافة عنصر أو رابط جديد داخل "${cat.name}"؟`,
+                                onConfirm: () => {
+                                  const newRes: Resource = {
+                                    id: 'res-' + Date.now(),
+                                    categoryId: cat.id,
+                                    title: 'عنصر جديد',
+                                    description: 'وصف العنصر أو الرابط',
+                                    type: 'link',
+                                    url: 'https://',
+                                    isAvailable: true,
+                                    updatedAt: new Date().toISOString().split('T')[0]
+                                  };
+                                  const updatedRes = [...resources, newRes];
+                                  setResources(updatedRes);
+                                  const draftOnly = !isMaster;
+                                  db.saveResources(updatedRes, username, draftOnly);
+                                  syncAfterSave(draftOnly);
+                                  showToast(draftOnly ? 'تمت الإضافة للمسودة' : 'تمت إضافة الفرع ونشره');
+                                }
+                              });
+                            }}
+                            className="px-3 py-1.5 bg-[#5E000B] hover:bg-[#74000E] text-[#FFA800] rounded-xl text-[11px] font-bold flex items-center gap-1"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>إضافة عنصر لهذا القسم</span>
+                          </button>
+                        </div>
                       </div>
 
                       {catResources.length === 0 ? (
@@ -706,9 +860,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           {catResources.map((res) => {
                             const showAttach = expandedResAttach[res.id] || false;
                             const atts = res.attachments || [];
+                            const isResVisible = res.isAvailable !== false;
 
                             return (
-                              <div key={res.id} className="p-3 bg-white rounded-xl border border-[#DFC7A0] space-y-3">
+                              <div
+                                key={res.id}
+                                className={`p-3 rounded-xl border space-y-3 transition ${
+                                  isResVisible ? 'bg-white border-[#DFC7A0]' : 'bg-gray-100 border-gray-300 opacity-75'
+                                }`}
+                              >
                                 <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
                                   <input
                                     type="text"
@@ -721,7 +881,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                     type="text"
                                     value={res.description}
                                     onChange={(e) => setResources(resources.map(r => r.id === res.id ? { ...r, description: e.target.value } : r))}
-                                    className="md:col-span-3 px-2.5 py-1.5 bg-[#FFF9EF] rounded-lg text-xs border border-gray-300"
+                                    className="md:col-span-2 px-2.5 py-1.5 bg-[#FFF9EF] rounded-lg text-xs border border-gray-300"
                                     placeholder="وصف مختصر"
                                   />
                                   <input
@@ -749,7 +909,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                     <option value="channel">قناة</option>
                                     <option value="internal">محتوى داخلي</option>
                                   </select>
-                                  <div className="md:col-span-2 flex items-center justify-end gap-1">
+                                  <div className="md:col-span-3 flex flex-wrap items-center justify-end gap-1">
                                     <button
                                       type="button"
                                       onClick={() => setExpandedResAttach({ ...expandedResAttach, [res.id]: !showAttach })}
@@ -760,6 +920,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                     >
                                       <Paperclip className="w-3.5 h-3.5" />
                                       <span>({atts.length})</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const nextVisible = !isResVisible;
+                                        setConfirmAction({
+                                          title: nextVisible ? 'إظهار العنصر' : 'إخفاء العنصر',
+                                          message: `هل تريد ${nextVisible ? 'إظهار' : 'إخفاء'} "${res.title}" في واجهة الطلاب؟`,
+                                          onConfirm: () => {
+                                            const updatedRes = resources.map(r => r.id === res.id ? { ...r, isAvailable: nextVisible } : r);
+                                            setResources(updatedRes);
+                                            const draftOnly = !isMaster;
+                                            db.saveResources(updatedRes, username, draftOnly);
+                                            syncAfterSave(draftOnly);
+                                            showToast(
+                                              draftOnly
+                                                ? (nextVisible ? 'تم تفعيل إظهار العنصر في المسودة' : 'تم حفظ إخفاء العنصر في المسودة')
+                                                : (nextVisible ? 'تم إظهار العنصر للطلاب' : 'تم إخفاء العنصر عن الطلاب')
+                                            );
+                                          }
+                                        });
+                                      }}
+                                      className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 transition ${
+                                        isResVisible ? 'bg-green-100 text-green-800 hover:bg-green-200' : 'bg-gray-300 text-gray-700 hover:bg-gray-400'
+                                      }`}
+                                      title={isResVisible ? 'إخفاء العنصر' : 'إظهار العنصر'}
+                                    >
+                                      {isResVisible ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+                                      <span>{isResVisible ? 'ظاهر' : 'مخفي'}</span>
                                     </button>
                                     <button
                                       onClick={() => {

@@ -26,16 +26,17 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
   const [filterSpec, setFilterSpec] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState<string>('');
 
-  const filteredResources = resources.filter(res => {
-    const matchesCat = res.categoryId === category.id;
+  const availableCategoryResources = resources.filter(res => res.categoryId === category.id && res.isAvailable !== false);
+
+  const filteredResources = availableCategoryResources.filter(res => {
     const matchesSpec = filterSpec === 'all' || res.specialization === filterSpec;
     const matchesSearch = res.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           res.description.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesCat && matchesSpec && matchesSearch;
+    return matchesSpec && matchesSearch;
   });
 
   // Unique specializations for filter dropdown
-  const specializations = Array.from(new Set(resources.filter(r => r.categoryId === category.id && r.specialization).map(r => r.specialization!)));
+  const specializations = Array.from(new Set(availableCategoryResources.filter(r => r.specialization).map(r => r.specialization!)));
 
   return (
     <div className="bg-white min-h-[85vh] rounded-3xl p-6 md:p-10 shadow-sm border border-gray-200 animate-fadeIn max-w-7xl mx-auto px-4 py-8">

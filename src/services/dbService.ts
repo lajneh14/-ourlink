@@ -1332,3 +1332,29 @@ export async function deleteContactMessage(
     handleFirestoreError(err, OperationType.DELETE, `contact_messages/${msgId}`);
   }
 }
+
+export async function deleteAllContactMessages(
+  messages: ContactMessageRecord[],
+  actorLabel: string,
+  actorRole: 'super_admin' | 'root_admin' = 'root_admin'
+): Promise<number> {
+  if (!messages.length) return 0;
+  const targets = messages.slice(0, 200);
+  try {
+    const batch = writeBatch(db);
+    for (const msg of targets) {
+      batch.delete(doc(db, 'contact_messages', msg.id));
+    }
+    await batch.commit();
+    await writeAuditLog(actorRole === 'root_admin' ? 'root_audit_logs' : 'admin_audit_logs', {
+      actorEmail: actorLabel,
+      actorRole,
+      action: 'حذف جميع رسائل البريد',
+      target: 'contact_messages',
+      details: `تم حذف ${targets.length} رسالة من صندوق رسائل الزوار.`,
+    });
+    return targets.length;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.DELETE, 'contact_messages');
+  }
+}

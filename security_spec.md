@@ -1,22 +1,28 @@
-# Security Specification (Phase 0)
+# Security Specification & Hardened Invariants
 
 ## 1. Data Invariants
-1. Document IDs for `/portal_snapshots/{snapId}` and `/portal_logs/{logId}` must match `^[a-zA-Z0-9_\\-]+$` with max length 128.
-2. Live, Draft, Analytics, and Accounts documents live at exact singleton document paths (`/portal_state/live`, `/portal_state/draft`, `/portal_state/analytics`, `/portal_admin/accounts`) with collection listing forbidden (`allow list: if false`).
-3. Every write must satisfy strict `keys().hasAll(...)` and `keys().hasOnly(...)` checks to block shadow fields (`isAdmin`, `evilField`, etc.).
-4. Every string and list property enforces bounded `.size()` limits to prevent document bloat / denial-of-wallet payloads.
-5. Audit logs are append-only (`create` allowed, `update` and `delete` denied).
+1. `config/calculator`: Publicly readable (`get` only); only `super_admin` or `root_admin` may update text/links; ONLY `root_admin` may modify the `layout` field.
+2. `analytics_events`: Any visitor can append a strictly schema-validated event with `createdAt == request.time` and zero PII; only active verified admins (`admin`, `super_admin`, `root_admin`) may read; only `super_admin` or `root_admin` may delete batches.
+3. `analytics_snapshots`: Only `root_admin` may read/restore; `super_admin` or `root_admin` may create immutable snapshots before clearing.
+4. `config_snapshots`: Append-only by `super_admin` or `root_admin` (storing both pre-edit and post-edit versions); updates and deletes are strictly forbidden (`false`).
+5. `staff_lookup`: `get`-only lookup mapping lowercase staff username to internal `@staff.engvault` auth email; `list` is strictly forbidden (`false`) to prevent enumeration; writable only by `root_admin` or `super_admin`.
+6. `admins`: Keyed by Firebase Auth UID (`@staff.engvault`); `root_admin` has full control over `admin` and `super_admin` accounts (usernames, passwords via rotated Auth UIDs, roles, status); `super_admin` may manage `admin` accounts only.
+7. `root_admins_v2`: Strictly isolated from `admins`, `super_admin`, and `admin`; accessible exclusively by `root_admin` (`@root.engvault` username/password auth).
+8. `admin_audit_logs`, `root_audit_logs`: Strictly append-only (`update: false, delete: false`). `root_audit_logs` is readable exclusively by `root_admin`.
+9. `admin_access_logs`: Stores signed-in admin identity and device telemetry only (zero geolocation); `root_admin` may delete legacy records.
+10. `system_meta`: `emergency_state`, `root_bootstrap_v2`, and `contact_settings` are readable via `get`; emergency lock state and root bootstrap are writable exclusively by `root_admin`, while `contact_settings` is writable by `root_admin` or active `super_admin`.
+11. `contact_messages`: Visitors may only `create` strictly validated contact messages with `status == 'unread'` and `createdAt == request.time`; ONLY `root_admin` or active `super_admin` may read (`get`/`list`), update (`status`, `updatedAt`), or delete contact messages.
 
-## 2. Adversarial Test Payloads ("Dirty Dozen")
-1. Write to `/portal_state/live` with extra shadow key `hacked: true` -> DENIED (`hasOnly`).
-2. Write to `/portal_state/live` missing required `config` -> DENIED (`hasAll`).
-3. Write to `/portal_state/live` with `updatedBy` length > 100 -> DENIED (`.size()`).
-4. Write to `/portal_state/live` with `categories` size > 100 -> DENIED (`.size()`).
-5. Write to `/portal_state/analytics` with negative `totalVisits: -5` -> DENIED (`>= 0`).
-6. Write to `/portal_admin/accounts` with `users` size > 50 -> DENIED (`.size()`).
-7. Write to `/portal_admin/accounts` with shadow field `bypass: true` -> DENIED (`hasOnly`).
-8. Create `/portal_snapshots/bad$id!` with invalid ID characters -> DENIED (`isValidId`).
-9. Create `/portal_snapshots/snap1` with `label` length > 200 -> DENIED (`.size()`).
-10. Update existing `/portal_logs/log1` -> DENIED (logs immutable).
-11. Delete `/portal_state/live` -> DENIED (`allow delete: if false`).
-12. Read/write unknown collection `/secret/leak` -> DENIED (default-deny catch-all).
+## 2. Dirty Dozen Payloads (Must Return PERMISSION_DENIED)
+1. Unauthenticated `update` on `config/calculator`.
+2. `super_admin` attempting to modify `config/calculator.layout`.
+3. `admin` attempting to update `config/calculator.siteName`.
+4. Visitor sending a shadow field (`isAdmin: true`) inside `analytics_events` or `contact_messages`.
+5. Visitor sending a forged past `createdAt` timestamp on `analytics_events` or `contact_messages`.
+6. Unauthenticated or non-admin attempting `list` on `staff_lookup`, `analytics_events`, or `contact_messages`.
+7. Regular `admin` attempting `get`, `list`, or `delete` on `analytics_snapshots` or `contact_messages`.
+8. Regular `admin` attempting to modify `system_meta/contact_settings` or change the recipient email.
+9. Regular `admin` attempting `create` on `admins/{uid}` to escalate to `super_admin`.
+10. Frozen `super_admin` (when `system_meta/emergency_state.adminsFrozen == true`) attempting any write on `config/calculator`, `system_meta/contact_settings`, or `contact_messages`.
+11. `super_admin` attempting to read or write `root_admins_v2` or `root_audit_logs`.
+12. Visitor attempting to `create` a `contact_messages` doc with `status: 'read'` or an oversized 5KB message body.

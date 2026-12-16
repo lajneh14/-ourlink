@@ -1,241 +1,238 @@
 {
   "entities": {
-    "CalculatorConfig": {
-      "title": "CalculatorConfig",
-      "description": "Live public configuration, branding copy, official links, and root-controlled layout settings.",
+    "PortalLiveState": {
+      "title": "PortalLiveState",
+      "description": "Live published portal configuration, categories, resources, and social links visible to students across all devices.",
       "type": "object",
       "properties": {
-        "siteName": { "type": "string", "maxLength": 150 },
-        "subtitle": { "type": "string", "maxLength": 250 },
-        "disclaimerTitle": { "type": "string", "maxLength": 150 },
-        "disclaimerText": { "type": "string", "maxLength": 1500 },
-        "footerText": { "type": "string", "maxLength": 400 },
-        "sections": {
+        "config": {
           "type": "object",
-          "description": "Section titles, eligibility guidelines, and digitalPortal configuration (enabled, title, description, url, buttonText, displayMode, placement, logoMode)."
+          "description": "Site branding, texts, colors, and section visibility toggles."
         },
-        "officialLinks": { "type": "array" },
-        "layout": { "type": "object" },
-        "updatedAt": { "type": "string", "format": "date-time" },
-        "updatedBy": { "type": "string", "maxLength": 160 }
+        "categories": {
+          "type": "array",
+          "description": "Ordered list of academic categories displayed in the sidebar."
+        },
+        "resources": {
+          "type": "array",
+          "description": "Academic resources and links belonging to categories."
+        },
+        "socialLinks": {
+          "type": "array",
+          "description": "Official committee social media pages and groups."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Unix epoch milliseconds of the last update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Username of the admin who made the last live update."
+        },
+        "brandingVersion": {
+          "type": "number",
+          "description": "Schema migration version for default header/footer branding."
+        }
       },
-      "required": ["siteName", "subtitle", "disclaimerTitle", "disclaimerText", "footerText", "sections", "officialLinks", "layout", "updatedAt", "updatedBy"]
+      "required": ["config", "categories", "resources", "socialLinks", "updatedAt", "updatedBy"]
     },
-    "AnalyticsEvent": {
-      "title": "AnalyticsEvent",
-      "description": "Anonymous visitor interaction and GPA calculation telemetry event.",
+    "PortalDraftState": {
+      "title": "PortalDraftState",
+      "description": "Pending draft edits created by Super Admin awaiting explicit publish.",
       "type": "object",
       "properties": {
-        "eventType": { "type": "string", "enum": ["visit", "calc_success", "calc_error", "print", "download_html"] },
-        "deviceType": { "type": "string", "enum": ["mobile", "tablet", "desktop"] },
-        "universityId": { "type": "string", "maxLength": 64 },
-        "governorate": { "type": "string", "maxLength": 64 },
-        "mode": { "type": "string", "maxLength": 64 },
-        "selectedItems": { "type": "array" },
-        "errorReason": { "type": "string", "maxLength": 200 },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "isPending": {
+          "type": "boolean",
+          "description": "Whether unpublished Super Admin edits exist."
+        },
+        "config": {
+          "type": "object",
+          "description": "Draft site configuration."
+        },
+        "categories": {
+          "type": "array",
+          "description": "Draft categories list."
+        },
+        "resources": {
+          "type": "array",
+          "description": "Draft resources list."
+        },
+        "socialLinks": {
+          "type": "array",
+          "description": "Draft social links list."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Unix epoch milliseconds of the last draft save."
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Username of the Super Admin who saved the draft."
+        }
       },
-      "required": ["eventType", "deviceType", "universityId", "governorate", "mode", "selectedItems", "createdAt"]
+      "required": ["isPending", "config", "categories", "resources", "socialLinks", "updatedAt", "updatedBy"]
     },
-    "AnalyticsSnapshot": {
-      "title": "AnalyticsSnapshot",
-      "description": "Root-protected backup snapshot of analytics events and summary counters.",
+    "PortalAnalytics": {
+      "title": "PortalAnalytics",
+      "description": "Real-time zero-initialized usage and visit counters across devices.",
       "type": "object",
       "properties": {
-        "label": { "type": "string", "maxLength": 160 },
-        "reason": { "type": "string", "maxLength": 200 },
-        "eventCount": { "type": "number" },
-        "summary": { "type": "object" },
-        "events": { "type": "array" },
-        "createdBy": { "type": "string", "maxLength": 160 },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "totalVisits": {
+          "type": "number",
+          "description": "Total real visits count."
+        },
+        "deviceStats": {
+          "type": "object",
+          "description": "Breakdown by mobile, desktop, tablet."
+        },
+        "loginAttempts": {
+          "type": "object",
+          "description": "Success and failed admin login counts."
+        },
+        "downloadsCount": {
+          "type": "number",
+          "description": "Total resource openings/downloads."
+        },
+        "printsCount": {
+          "type": "number",
+          "description": "Total prints count."
+        },
+        "calculatorUsage": {
+          "type": "object",
+          "description": "Counts for GPA and Loans calculator usage."
+        },
+        "socialClicks": {
+          "type": "array",
+          "description": "Click counters per social link."
+        },
+        "popularItems": {
+          "type": "array",
+          "description": "Open counters per resource item."
+        },
+        "categoryVisits": {
+          "type": "array",
+          "description": "Open counters per category."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Last analytics update timestamp."
+        },
+        "analyticsVersion": {
+          "type": "number",
+          "description": "Analytics reset version marker."
+        }
       },
-      "required": ["label", "reason", "eventCount", "summary", "events", "createdBy", "createdAt"]
+      "required": ["totalVisits", "deviceStats", "loginAttempts", "downloadsCount", "printsCount", "calculatorUsage", "socialClicks", "popularItems", "categoryVisits", "updatedAt"]
     },
-    "ConfigSnapshot": {
-      "title": "ConfigSnapshot",
-      "description": "Immutable automatic pre-edit and post-edit backup snapshot of CalculatorConfig.",
+    "PortalAccounts": {
+      "title": "PortalAccounts",
+      "description": "Synchronized admin tier credentials managed by the hidden Master owner.",
       "type": "object",
       "properties": {
-        "label": { "type": "string", "maxLength": 160 },
-        "snapshotType": { "type": "string", "enum": ["pre_edit", "post_edit", "restore", "manual"] },
-        "config": { "type": "object" },
-        "createdBy": { "type": "string", "maxLength": 160 },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "users": {
+          "type": "array",
+          "description": "List of admin, super_admin, and master_owner accounts."
+        },
+        "masterConfigured": {
+          "type": "boolean",
+          "description": "Whether the hidden master account has been configured."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Last update timestamp."
+        }
       },
-      "required": ["label", "config", "createdBy", "createdAt"]
+      "required": ["users", "masterConfigured", "updatedAt"]
     },
-    "StaffLookup": {
-      "title": "StaffLookup",
-      "description": "Username-to-internal-auth-email routing entry for non-Google admin sign-in (get-only, no list).",
+    "DatabaseSnapshot": {
+      "title": "DatabaseSnapshot",
+      "description": "Backup snapshot of portal state, supporting 24-hour expiration or permanent approval.",
       "type": "object",
       "properties": {
-        "authEmail": { "type": "string", "maxLength": 160 },
-        "uid": { "type": "string", "maxLength": 128 },
-        "updatedAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "timestamp": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "isPermanent": {
+          "type": "boolean"
+        },
+        "data": {
+          "type": "object"
+        }
       },
-      "required": ["authEmail", "uid", "updatedAt"]
-    },
-    "AdminUser": {
-      "title": "AdminUser",
-      "description": "Admin and Super Admin role and status record keyed by Firebase Auth UID (username/password auth only).",
-      "type": "object",
-      "properties": {
-        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "username": { "type": "string", "minLength": 2, "maxLength": 64 },
-        "authEmail": { "type": "string", "maxLength": 160 },
-        "displayName": { "type": "string", "maxLength": 120 },
-        "role": { "type": "string", "enum": ["admin", "super_admin"] },
-        "status": { "type": "string", "enum": ["active", "frozen", "wiped"] },
-        "sessionVersion": { "type": "number" },
-        "createdBy": { "type": "string", "maxLength": 160 },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["uid", "username", "authEmail", "displayName", "role", "status", "sessionVersion", "createdBy", "createdAt", "updatedAt"]
-    },
-    "RootAdminUser": {
-      "title": "RootAdminUser",
-      "description": "Isolated root owner record completely separated from standard admin accounts.",
-      "type": "object",
-      "properties": {
-        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "username": { "type": "string", "minLength": 2, "maxLength": 64 },
-        "email": { "type": "string", "maxLength": 160 },
-        "displayName": { "type": "string", "maxLength": 120 },
-        "status": { "type": "string", "enum": ["active"] },
-        "passcodeHash": { "type": "string", "maxLength": 128 },
-        "mustSetPasscode": { "type": "boolean" },
-        "sessionVersion": { "type": "number" },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["uid", "username", "email", "displayName", "status", "passcodeHash", "mustSetPasscode", "sessionVersion", "createdAt", "updatedAt"]
+      "required": ["id", "timestamp", "createdAt", "label", "isPermanent", "data"]
     },
     "AuditLog": {
       "title": "AuditLog",
-      "description": "Immutable admin or root action audit trail entry.",
+      "description": "Chronological log of admin actions.",
       "type": "object",
       "properties": {
-        "actorEmail": { "type": "string", "maxLength": 160 },
-        "actorRole": { "type": "string", "enum": ["admin", "super_admin", "root_admin"] },
-        "action": { "type": "string", "maxLength": 120 },
-        "target": { "type": "string", "maxLength": 160 },
-        "details": { "type": "string", "maxLength": 1000 },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "timestamp": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "username": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "action": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 500
+        }
       },
-      "required": ["actorEmail", "actorRole", "action", "target", "details", "createdAt"]
-    },
-    "AccessLog": {
-      "title": "AccessLog",
-      "description": "Admin and root sign-in access log capturing signed-in identity and device info without geolocation.",
-      "type": "object",
-      "properties": {
-        "username": { "type": "string", "maxLength": 160 },
-        "displayName": { "type": "string", "maxLength": 120 },
-        "uid": { "type": "string", "maxLength": 128 },
-        "portal": { "type": "string", "enum": ["sys_ctrl", "root_vault"] },
-        "outcome": { "type": "string", "enum": ["granted_admin", "granted_super", "granted_root", "denied_unauthorized", "frozen_blocked"] },
-        "deviceType": { "type": "string", "maxLength": 40 },
-        "os": { "type": "string", "maxLength": 80 },
-        "browser": { "type": "string", "maxLength": 80 },
-        "screenResolution": { "type": "string", "maxLength": 40 },
-        "createdAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["username", "displayName", "uid", "portal", "outcome", "deviceType", "os", "browser", "screenResolution", "createdAt"]
-    },
-    "SystemMeta": {
-      "title": "SystemMeta",
-      "description": "System bootstrap, emergency lock state, and admin-configured contact email settings documents.",
-      "type": "object",
-      "properties": {
-        "maintenanceMode": { "type": "boolean" },
-        "maintenanceMessage": { "type": "string", "maxLength": 500 },
-        "adminsFrozen": { "type": "boolean" },
-        "globalSessionCutoff": { "type": "number" },
-        "initialized": { "type": "boolean" },
-        "contactEnabled": { "type": "boolean" },
-        "recipientEmail": { "type": "string", "maxLength": 160 },
-        "emailSourceLabel": { "type": "string", "maxLength": 120 },
-        "sectionTitle": { "type": "string", "maxLength": 120 },
-        "sectionSubtitle": { "type": "string", "maxLength": 240 },
-        "submitButtonText": { "type": "string", "maxLength": 80 },
-        "successMessage": { "type": "string", "maxLength": 240 },
-        "messagePlaceholder": { "type": "string", "maxLength": 200 },
-        "categories": { "type": "array" },
-        "updatedBy": { "type": "string", "maxLength": 160 },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["updatedBy", "updatedAt"]
-    },
-    "ContactMessage": {
-      "title": "ContactMessage",
-      "description": "Visitor contact inquiry sent to the root-configured email and archived for the root admin inbox.",
-      "type": "object",
-      "properties": {
-        "senderName": { "type": "string", "minLength": 2, "maxLength": 100 },
-        "replyContact": { "type": "string", "minLength": 3, "maxLength": 120 },
-        "category": { "type": "string", "minLength": 2, "maxLength": 60 },
-        "subject": { "type": "string", "minLength": 2, "maxLength": 200 },
-        "message": { "type": "string", "minLength": 5, "maxLength": 2000 },
-        "sourceLabel": { "type": "string", "minLength": 2, "maxLength": 120 },
-        "targetEmail": { "type": "string", "maxLength": 160 },
-        "emailDelivered": { "type": "boolean" },
-        "status": { "type": "string", "enum": ["unread", "read", "archived"] },
-        "createdAt": { "type": "string", "format": "date-time" },
-        "updatedAt": { "type": "string", "format": "date-time" }
-      },
-      "required": ["senderName", "replyContact", "category", "subject", "message", "sourceLabel", "targetEmail", "emailDelivered", "status", "createdAt"]
+      "required": ["id", "timestamp", "createdAt", "username", "action", "details"]
     }
   },
   "firestore": {
-    "/config/{configId}": {
-      "schema": { "$ref": "#/entities/CalculatorConfig" },
-      "description": "Live site configuration document (/config/calculator)."
+    "/portal_state/live": {
+      "schema": { "$ref": "#/entities/PortalLiveState" },
+      "description": "Live portal configuration, categories, resources, and social links."
     },
-    "/analytics_events/{eventId}": {
-      "schema": { "$ref": "#/entities/AnalyticsEvent" },
-      "description": "Public write-only analytics events readable by authenticated admins."
+    "/portal_state/draft": {
+      "schema": { "$ref": "#/entities/PortalDraftState" },
+      "description": "Super Admin unpublished draft state."
     },
-    "/analytics_snapshots/{snapshotId}": {
-      "schema": { "$ref": "#/entities/AnalyticsSnapshot" },
-      "description": "Backup snapshots of analytics events readable/restorable by root_admin."
+    "/portal_state/analytics": {
+      "schema": { "$ref": "#/entities/PortalAnalytics" },
+      "description": "Aggregated portal visit and usage analytics."
     },
-    "/config_snapshots/{snapshotId}": {
-      "schema": { "$ref": "#/entities/ConfigSnapshot" },
-      "description": "Immutable pre-edit and post-edit configuration snapshots."
+    "/portal_admin/accounts": {
+      "schema": { "$ref": "#/entities/PortalAccounts" },
+      "description": "Admin, Super Admin, and Hidden Master account definitions."
     },
-    "/staff_lookup/{username}": {
-      "schema": { "$ref": "#/entities/StaffLookup" },
-      "description": "Username routing lookup for staff password authentication."
+    "/portal_snapshots/{snapId}": {
+      "schema": { "$ref": "#/entities/DatabaseSnapshot" },
+      "description": "Restorable 24-hour and permanent snapshots."
     },
-    "/admins/{adminId}": {
-      "schema": { "$ref": "#/entities/AdminUser" },
-      "description": "Admin and Super Admin accounts keyed by Firebase Auth UID."
-    },
-    "/root_admins_v2/{rootId}": {
-      "schema": { "$ref": "#/entities/RootAdminUser" },
-      "description": "Isolated hidden root owner accounts."
-    },
-    "/admin_audit_logs/{logId}": {
+    "/portal_logs/{logId}": {
       "schema": { "$ref": "#/entities/AuditLog" },
-      "description": "Immutable audit log for admin and super_admin changes."
-    },
-    "/admin_access_logs/{logId}": {
-      "schema": { "$ref": "#/entities/AccessLog" },
-      "description": "Sign-in logs recording admin username and device type without geolocation."
-    },
-    "/root_audit_logs/{logId}": {
-      "schema": { "$ref": "#/entities/AuditLog" },
-      "description": "Immutable audit log visible only to root_admin."
-    },
-    "/system_meta/{metaId}": {
-      "schema": { "$ref": "#/entities/SystemMeta" },
-      "description": "Bootstrap, emergency state, and root-managed contact email settings documents."
-    },
-    "/contact_messages/{msgId}": {
-      "schema": { "$ref": "#/entities/ContactMessage" },
-      "description": "Visitor contact submissions archived privately for root_admin."
+      "description": "Admin operation audit log entries."
     }
   }
 }

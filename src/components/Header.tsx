@@ -39,14 +39,14 @@ export const Header: React.FC<HeaderProps> = ({
     <>
       {/* 1) هيدر عنابي ثابت بالشعار واسم البوابة وشريط البحث */}
       <header className="sticky top-0 z-40 w-full bg-[#8F0012] text-[#FFF8EE]">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-[68px] sm:h-[74px] flex items-center justify-between gap-3 sm:gap-4">
           {/* الشعار واسم البوابة */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
             <button
               type="button"
               onClick={onLogoSecretClick}
               aria-label="شعار لجنة كلية الهندسة"
-              className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-[10px] bg-[#FFF8EE] p-0.5 cursor-pointer overflow-hidden transition-transform active:scale-95"
+              className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 rounded-[10px] bg-[#FFF8EE] p-0.5 cursor-pointer overflow-hidden transition-transform active:scale-95"
             >
               <img
                 src={config.logoUrl || PORTAL_CONFIG.logoUrl}
@@ -58,7 +58,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={onBrandReset}
-              className="text-sm sm:text-base font-extrabold text-[#FFF8EE] whitespace-nowrap truncate max-w-[200px] sm:max-w-none cursor-pointer"
+              className="text-[15.5px] sm:text-[21px] font-black text-[#FFF8EE] leading-tight text-right whitespace-nowrap truncate min-w-0 cursor-pointer"
             >
               {config.siteTitle || PORTAL_CONFIG.siteTitle}
             </button>

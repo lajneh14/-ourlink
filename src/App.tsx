@@ -498,16 +498,16 @@ export default function App() {
             <section className="relative w-full overflow-hidden bg-[#8F0012] text-[#FFF8EE]">
               <HeroMarqueeBg />
 
-              <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-10 pb-6 sm:pb-8">
-                <div className="max-w-3xl space-y-4 animate-fadeIn">
-                  <h1 className="text-[clamp(2rem,5vw,3.35rem)] font-black text-[#FFF8EE] leading-[1.3] text-balance">
+              <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-7 pb-6 sm:pt-9 sm:pb-8">
+                <div className="max-w-2xl space-y-2.5 sm:space-y-3 animate-fadeIn">
+                  <h1 className="text-[clamp(1.45rem,2.85vw,2.15rem)] font-black text-[#FFF8EE] leading-[1.35] text-balance">
                     {config.heroTitleBefore ?? PORTAL_CONFIG.hero.titleBefore}{' '}
                     <span className="text-[#E8A800]">
                       {config.heroTitleHighlight ?? PORTAL_CONFIG.hero.titleHighlight}
                     </span>
                   </h1>
 
-                  <p className="text-base sm:text-lg text-[#FFF8EE]/92 max-w-2xl leading-relaxed">
+                  <p className="text-[13.5px] sm:text-[15.5px] text-[#FFF8EE]/90 max-w-2xl leading-relaxed">
                     {config.heroSubtitle || config.introText || PORTAL_CONFIG.hero.subtitle}
                   </p>
                 </div>
@@ -547,25 +547,25 @@ export default function App() {
 
             {/* 4) الحاسبتان — بطاقتان صغيرتان جنب بعض بنفس الارتفاع */}
             {(config.showGpaCalculator !== false || config.showLoansCalculator !== false) && (
-              <section id="calculators" className="w-full bg-[#FFF8EE] pt-8 pb-6 sm:pt-9 sm:pb-6">
-                <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-4">
+              <section id="calculators" className="w-full bg-[#FFF8EE] pt-7 pb-6 sm:pt-9 sm:pb-7">
+                <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-4 sm:space-y-5">
                   <div className="space-y-1.5">
-                    <h2 className="text-2xl sm:text-3xl font-black text-[#6B0010]">
+                    <h2 className="text-xl sm:text-2xl font-black text-[#6B0010]">
                       {config.calculatorsSectionTitle || PORTAL_CONFIG.calculators.sectionTitle}
                     </h2>
                     <div className="w-10 h-[3px] bg-[#E8A800]" aria-hidden="true" />
                     {(config.calculatorsSectionSubtitle ?? PORTAL_CONFIG.calculators.sectionSubtitle) && (
-                      <p className="text-sm sm:text-base text-[#6B0010]/80 pt-0.5">
+                      <p className="text-xs sm:text-sm text-[#6B0010]/80 pt-0.5">
                         {config.calculatorsSectionSubtitle ?? PORTAL_CONFIG.calculators.sectionSubtitle}
                       </p>
                     )}
                   </div>
 
                   <div
-                    className={`grid gap-4 items-stretch ${
+                    className={`grid gap-4 sm:gap-5 items-stretch ${
                       config.showGpaCalculator !== false && config.showLoansCalculator !== false
-                        ? 'grid-cols-1 sm:grid-cols-2'
-                        : 'grid-cols-1 max-w-md'
+                        ? 'grid-cols-1 md:grid-cols-2'
+                        : 'grid-cols-1 max-w-lg'
                     }`}
                   >
                     {/* البطاقة الأولى: حاسبة المعدل الجامعي (#8F0012) */}
@@ -576,19 +576,19 @@ export default function App() {
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => db.trackCalculatorUsage('gpa')}
-                          className="calc-banner w-full h-full min-h-[176px] bg-[#8F0012] text-[#FFF8EE] p-5 sm:p-6 flex items-stretch justify-between gap-4 group"
+                          className="calc-banner w-full h-full min-h-[162px] sm:min-h-[172px] bg-[#8F0012] text-[#FFF8EE] p-5 sm:p-6 flex items-stretch justify-between gap-4 group"
                         >
                           <div className="flex-1 flex flex-col justify-between gap-3.5 min-w-0">
                             <div className="flex flex-col gap-1.5">
-                              <h3 className="text-[17px] sm:text-[19px] font-black text-[#FFF8EE] leading-snug min-h-[1.7rem]">
+                              <h3 className="text-[16.5px] sm:text-[18.5px] font-black text-[#FFF8EE] leading-snug min-h-[1.65rem]">
                                 {config.gpaCalculatorTitle || PORTAL_CONFIG.calculators.gpa.title}
                               </h3>
-                              <p className="text-xs sm:text-sm text-[#FFF8EE]/88 leading-relaxed line-clamp-2 min-h-[2.6rem]">
+                              <p className="text-xs sm:text-[13.5px] text-[#FFF8EE]/88 leading-relaxed line-clamp-2 min-h-[2.6rem]">
                                 {config.gpaCalculatorDesc || PORTAL_CONFIG.calculators.gpa.description}
                               </p>
                             </div>
 
-                            <div className="mt-auto self-start inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[144px] px-4 rounded-[9px] bg-[#FFF8EE] text-[#8F0012] text-xs sm:text-sm font-black">
+                            <div className="mt-auto self-start inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[140px] px-4 rounded-[9px] bg-[#FFF8EE] text-[#8F0012] text-xs sm:text-[13px] font-black">
                               <span>{config.gpaCalculatorCta || PORTAL_CONFIG.calculators.gpa.cta}</span>
                               <ArrowLeft
                                 strokeWidth={2}
@@ -612,19 +612,19 @@ export default function App() {
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => db.trackCalculatorUsage('loans')}
-                          className="calc-banner w-full h-full min-h-[176px] bg-[#6B0010] text-[#FFF8EE] p-5 sm:p-6 flex items-stretch justify-between gap-4 group"
+                          className="calc-banner w-full h-full min-h-[162px] sm:min-h-[172px] bg-[#6B0010] text-[#FFF8EE] p-5 sm:p-6 flex items-stretch justify-between gap-4 group"
                         >
                           <div className="flex-1 flex flex-col justify-between gap-3.5 min-w-0">
                             <div className="flex flex-col gap-1.5">
-                              <h3 className="text-[17px] sm:text-[19px] font-black text-[#FFF8EE] leading-snug min-h-[1.7rem]">
+                              <h3 className="text-[16.5px] sm:text-[18.5px] font-black text-[#FFF8EE] leading-snug min-h-[1.65rem]">
                                 {config.loansCalculatorTitle || PORTAL_CONFIG.calculators.loans.title}
                               </h3>
-                              <p className="text-xs sm:text-sm text-[#FFF8EE]/88 leading-relaxed line-clamp-2 min-h-[2.6rem]">
+                              <p className="text-xs sm:text-[13.5px] text-[#FFF8EE]/88 leading-relaxed line-clamp-2 min-h-[2.6rem]">
                                 {config.loansCalculatorDesc || PORTAL_CONFIG.calculators.loans.description}
                               </p>
                             </div>
 
-                            <div className="mt-auto self-start inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[144px] px-4 rounded-[9px] bg-[#FFF8EE] text-[#6B0010] text-xs sm:text-sm font-black">
+                            <div className="mt-auto self-start inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[140px] px-4 rounded-[9px] bg-[#FFF8EE] text-[#6B0010] text-xs sm:text-[13px] font-black">
                               <span>{config.loansCalculatorCta || PORTAL_CONFIG.calculators.loans.cta}</span>
                               <ArrowLeft
                                 strokeWidth={2}
@@ -646,17 +646,17 @@ export default function App() {
 
             {/* 5) خانة الأقسام والمصادر — ظاهرة دائماً ما لم يُخفِها الأدمن من لوحة التحكم */}
             {config.showSidebar !== false && (
-              <section id="sections" className="w-full bg-[#FFF8EE] py-6 sm:py-6 scroll-mt-24">
-                <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-4">
+              <section id="sections" className="w-full bg-[#FFF8EE] py-6 sm:py-8 scroll-mt-24">
+                <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-4 sm:space-y-5">
                   <div className="space-y-1.5">
-                    <h2 className="text-2xl sm:text-3xl font-black text-[#6B0010]">
+                    <h2 className="text-xl sm:text-2xl font-black text-[#6B0010]">
                       {config.sectionsTitle || PORTAL_CONFIG.sectionsTitle}
                     </h2>
                     <div className="w-10 h-[3px] bg-[#E8A800]" aria-hidden="true" />
                   </div>
 
                   {activeCategories.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 items-stretch">
                       {activeCategories.map((cat, idx) => {
                         const count = resources.filter(
                           (r) => r.categoryId === cat.id && r.isAvailable !== false
@@ -671,7 +671,7 @@ export default function App() {
                                 setSelectedCategory(cat);
                                 window.scrollTo({ top: 0, behavior: 'smooth' });
                               }}
-                              className="portal-card w-full h-full min-h-[140px] p-5 text-right flex flex-col justify-between gap-4 cursor-pointer group"
+                              className="portal-card w-full h-full min-h-[144px] sm:min-h-[154px] p-5 text-right flex flex-col justify-between gap-4 cursor-pointer group"
                             >
                               <div className="space-y-2">
                                 <div className="w-10 h-10 rounded-full bg-[#8F0012] text-[#E8A800] flex items-center justify-center">
@@ -708,16 +708,16 @@ export default function App() {
 
             {/* 6) الروابط الرسمية — الاسم فقط بدون نصوص صغيرة تحت الأسماء */}
             {showOfficialLinks && displayedSocialLinks.length > 0 && (
-              <section id="official-links" className="w-full bg-[#FFF8EE] pt-6 pb-10 sm:pt-6 sm:pb-12 scroll-mt-24">
-                <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-4">
+              <section id="official-links" className="w-full bg-[#FFF8EE] pt-6 pb-10 sm:pt-8 sm:pb-12 scroll-mt-24">
+                <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-4 sm:space-y-5">
                   <div className="space-y-1.5">
-                    <h2 className="text-2xl sm:text-3xl font-black text-[#6B0010]">
+                    <h2 className="text-xl sm:text-2xl font-black text-[#6B0010]">
                       {config.socialSectionTitle || PORTAL_CONFIG.officialLinksTitle}
                     </h2>
                     <div className="w-10 h-[3px] bg-[#E8A800]" aria-hidden="true" />
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 items-stretch">
                     {displayedSocialLinks.map((soc, idx) => (
                       <Reveal key={soc.id} delayMs={idx * 45} className="h-full">
                         <a

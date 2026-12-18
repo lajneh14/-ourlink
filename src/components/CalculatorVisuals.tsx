@@ -1,24 +1,23 @@
 import React from 'react';
 
 /**
- * رسمة متحركة لحاسبة المعدل الجامعي:
- * لوحة أرقام تضيء أزرارها بالتتابع وتتبدل أرقامها على شاشتها الصغيرة.
+ * أيقونة ثابتة لحاسبة المعدل الجامعي (بدون حركة).
  */
 export const GpaBannerVisual: React.FC = () => {
   const keys = [
-    { x: 18, y: 42, delay: '0s' },
-    { x: 40, y: 42, delay: '0.45s' },
-    { x: 62, y: 42, delay: '0.9s' },
-    { x: 18, y: 60, delay: '1.35s' },
-    { x: 40, y: 60, delay: '1.8s' },
-    { x: 62, y: 60, delay: '2.25s' },
-    { x: 18, y: 78, delay: '2.7s' },
-    { x: 40, y: 78, delay: '3.15s' },
-    { x: 62, y: 78, delay: '0.7s' },
+    { x: 18, y: 42 },
+    { x: 40, y: 42 },
+    { x: 62, y: 42 },
+    { x: 18, y: 60 },
+    { x: 40, y: 60 },
+    { x: 62, y: 60 },
+    { x: 18, y: 78 },
+    { x: 40, y: 78 },
+    { x: 62, y: 78, accent: true },
   ];
 
   return (
-    <div className="calc-visual-wrap relative w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center shrink-0 select-none" aria-hidden="true">
+    <div className="calc-visual-wrap relative w-16 h-16 sm:w-[76px] sm:h-[76px] flex items-center justify-center shrink-0 select-none" aria-hidden="true">
       <svg viewBox="0 0 98 106" fill="none" className="w-full h-full">
         {/* جسم الحاسبة */}
         <rect
@@ -30,22 +29,15 @@ export const GpaBannerVisual: React.FC = () => {
           fill="#6B0010"
           stroke="#E8A800"
           strokeWidth="2"
-          strokeOpacity="0.85"
+          strokeOpacity="0.88"
         />
         {/* شاشة الحاسبة */}
-        <rect x="16" y="16" width="66" height="18" rx="4" fill="#6B0010" stroke="#E8A800" strokeOpacity="0.65" />
-        {/* أرقام متبدلة بهدوء داخل الشاشة */}
-        <text x="74" y="29" textAnchor="end" fill="#E8A800" fontSize="11" fontWeight="700" className="calc-screen-val calc-val-1 tabular-nums">
+        <rect x="16" y="16" width="66" height="18" rx="4" fill="#6B0010" stroke="#E8A800" strokeOpacity="0.7" />
+        <text x="74" y="29" textAnchor="end" fill="#E8A800" fontSize="11" fontWeight="700" className="tabular-nums">
           3.72
         </text>
-        <text x="74" y="29" textAnchor="end" fill="#E8A800" fontSize="11" fontWeight="700" className="calc-screen-val calc-val-2 tabular-nums">
-          88.4
-        </text>
-        <text x="74" y="29" textAnchor="end" fill="#E8A800" fontSize="11" fontWeight="700" className="calc-screen-val calc-val-3 tabular-nums">
-          4.00
-        </text>
 
-        {/* أزرار لوحة الأرقام تضيء بالتتابع */}
+        {/* أزرار ثابتة */}
         {keys.map((k, i) => (
           <rect
             key={i}
@@ -54,10 +46,8 @@ export const GpaBannerVisual: React.FC = () => {
             width="18"
             height="12"
             rx="3"
-            fill="#FFF8EE"
-            fillOpacity="0.18"
-            className="calc-key"
-            style={{ animationDelay: k.delay }}
+            fill={k.accent ? '#E8A800' : '#FFF8EE'}
+            fillOpacity={k.accent ? 0.92 : 0.24}
           />
         ))}
       </svg>
@@ -66,12 +56,11 @@ export const GpaBannerVisual: React.FC = () => {
 };
 
 /**
- * رسمة متحركة لحاسبة القروض والمنح:
- * حلقة دائرية تمتلئ وتفرغ بحركة هادئة بدون أرقام حقيقية.
+ * أيقونة ثابتة لحاسبة القروض والمنح (بدون حركة).
  */
 export const LoansBannerVisual: React.FC = () => {
   return (
-    <div className="calc-visual-wrap relative w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center shrink-0 select-none" aria-hidden="true">
+    <div className="calc-visual-wrap relative w-16 h-16 sm:w-[76px] sm:h-[76px] flex items-center justify-center shrink-0 select-none" aria-hidden="true">
       <svg viewBox="0 0 110 110" fill="none" className="w-full h-full">
         {/* الحلقة الخلفية */}
         <circle
@@ -79,10 +68,10 @@ export const LoansBannerVisual: React.FC = () => {
           cy="55"
           r="42"
           stroke="#FFF8EE"
-          strokeOpacity="0.16"
+          strokeOpacity="0.18"
           strokeWidth="10"
         />
-        {/* الحلقة الممتلئة المتحركة */}
+        {/* الحلقة الذهبية الثابتة */}
         <circle
           cx="55"
           cy="55"
@@ -92,19 +81,19 @@ export const LoansBannerVisual: React.FC = () => {
           strokeLinecap="round"
           transform="rotate(-90 55 55)"
           pathLength={100}
-          className="loans-ring-fill"
+          strokeDasharray="72 100"
         />
-        {/* حلقة داخلية رفيعة هادئة */}
+        {/* حلقة داخلية ثابتة */}
         <circle
           cx="55"
           cy="55"
           r="26"
           stroke="#FFF8EE"
-          strokeOpacity="0.22"
+          strokeOpacity="0.24"
           strokeWidth="1.5"
           strokeDasharray="4 4"
         />
-        <circle cx="55" cy="55" r="7" fill="#E8A800" fillOpacity="0.9" className="loans-core-pulse" />
+        <circle cx="55" cy="55" r="7" fill="#E8A800" fillOpacity="0.92" />
       </svg>
     </div>
   );

@@ -1,47 +1,685 @@
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900;1000&display=swap');
 @import "tailwindcss";
 
+/* ----------------------------------------------------------------
+   الهوية البصرية الموحّدة: #8F0012، #6B0010، #E8A800، #FFF8EE فقط
+   ---------------------------------------------------------------- */
 @theme {
-  --font-sans: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-serif: 'Cairo', serif;
+  --font-sans: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+  --color-cream: #FFF8EE;
+  --color-burgundy: #8F0012;
+  --color-burgundy-dark: #6B0010;
+  --color-gold: #E8A800;
 }
 
-* {
-  font-family: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+:root {
+  color-scheme: light;
 }
 
-html, body, #root, input, button, select, textarea, p, span, h1, h2, h3, h4, h5, h6, a, div {
-  font-family: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+html {
+  scroll-behavior: smooth;
+  background-color: #FFF8EE;
 }
 
 body {
-  background-color: #FFF9EF;
-  color: #2D1517;
+  font-family: var(--font-sans);
+  background-color: #FFF8EE;
+  color: #6B0010;
   direction: rtl;
   text-align: right;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-.bg-burgundy-dark { background-color: #5E000B; }
-.bg-burgundy { background-color: #960112; }
-.bg-burgundy-light { background-color: #B31224; }
-.text-burgundy-dark { color: #5E000B; }
-.text-burgundy { color: #960112; }
-.text-burgundy-light { color: #B31224; }
-.bg-gold { background-color: #FFA800; }
-.text-gold { color: #FFA800; }
-.bg-cream { background-color: #FFF9EF; }
-.bg-cream-sec { background-color: #FBF2E3; }
-.border-gold { border-color: #FFA800; }
-.border-burgundy { border-color: #960112; }
-
-@keyframes float {
-  0%, 100% { transform: translateY(0px) rotate(0deg); }
-  50% { transform: translateY(-10px) rotate(1deg); }
+/* ----------------------------------------------------------------
+   البطاقات: استدارة متوسطة (13px)، حد ناعم من الهوية نفسها، رفع لطيف
+   ---------------------------------------------------------------- */
+.portal-card {
+  background-color: #FFF8EE;
+  border: 1px solid rgba(107, 0, 16, 0.16);
+  border-radius: 13px;
+  box-shadow: 0 1px 2px rgba(107, 0, 16, 0.05);
+  transition:
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease,
+    box-shadow 200ms ease;
 }
 
-.animate-float-slow {
-  animation: float 6s ease-in-out infinite;
+.portal-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(143, 0, 18, 0.4);
+  box-shadow: 0 6px 18px rgba(107, 0, 16, 0.09);
 }
-.animate-float-delayed {
-  animation: float 8s ease-in-out 2s infinite;
+
+.portal-card:active {
+  transform: translateY(0);
+}
+
+/* الأزرار الأساسية العنابية */
+.btn-burgundy {
+  background-color: #8F0012;
+  color: #FFF8EE;
+  border-radius: 10px;
+  transition:
+    background-color 180ms ease,
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-burgundy:hover {
+  background-color: #6B0010;
+}
+
+.btn-burgundy:active {
+  transform: scale(0.98);
+}
+
+/* حركة الظهور التدريجي الهادئ عند التمرير (Fade + انزلاق قصير) */
+.reveal-item {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity 480ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-item.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* حركة فتح النوافذ الهادئة */
+@keyframes softFadeIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.animate-fadeIn {
+  animation: softFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* ----------------------------------------------------------------
+   خلفية الـ Hero: شبكة مربعات خمرية داكنة (#6B0010) متحركة بهدوء LTR
+   ---------------------------------------------------------------- */
+@keyframes heroGridDriftLtr {
+  from {
+    transform: translate3d(-56px, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes heroGridDriftSlow {
+  from {
+    transform: translate3d(-112px, -28px, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hero-grid-layer {
+  position: absolute;
+  inset: -60px -120px;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.hero-grid-layer-main {
+  background-image:
+    linear-gradient(to right, rgba(107, 0, 16, 0.55) 1.5px, transparent 1.5px),
+    linear-gradient(to bottom, rgba(107, 0, 16, 0.55) 1.5px, transparent 1.5px);
+  background-size: 56px 56px;
+  animation: heroGridDriftLtr 14s linear infinite;
+}
+
+.hero-grid-layer-accent {
+  background-image:
+    linear-gradient(to right, rgba(107, 0, 16, 0.28) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(107, 0, 16, 0.28) 1px, transparent 1px);
+  background-size: 28px 28px;
+  animation: heroGridDriftSlow 22s linear infinite;
+}
+
+/* ----------------------------------------------------------------
+   شريط التخصصات الأفقي الرفيع (≤ 88px) على الخلفية الخمرية + تلاشي الأطراف
+   ---------------------------------------------------------------- */
+.dept-strip-scroller {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+}
+.dept-strip-scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.dept-chip {
+  background-color: #FFF8EE;
+  border: 1.5px solid #FFF8EE;
+  color: #6B0010;
+  box-shadow: 0 3px 10px rgba(107, 0, 16, 0.2);
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease,
+    color 200ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms ease;
+}
+
+.dept-chip:hover,
+.dept-chip:focus-visible,
+.dept-chip[aria-pressed='true'] {
+  background-color: #6B0010;
+  border-color: #E8A800;
+  color: #FFF8EE;
+  box-shadow: 0 6px 16px rgba(107, 0, 16, 0.32);
+}
+
+.dept-chip:hover {
+  transform: translateY(-2px);
+}
+
+.dept-chip .dept-chip-icon {
+  color: #6B0010;
+  transition: color 200ms ease;
+}
+
+.dept-chip:hover .dept-chip-icon,
+.dept-chip:focus-visible .dept-chip-icon,
+.dept-chip[aria-pressed='true'] .dept-chip-icon {
+  color: #E8A800;
+}
+
+/* لوحة شرح التخصص المغلقة افتراضياً (ارتفاع 0 وشفافية 0) */
+.dept-drawer {
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    max-height 340ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 260ms ease;
+}
+
+.dept-drawer.is-open {
+  max-height: 460px;
+  opacity: 1;
+}
+
+/* حركة دخول محتوى التخصص عند التبديل */
+@keyframes deptPanelEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.dept-panel-animate {
+  animation: deptPanelEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* الرسم الذاتي لخطوط الأيقونات عند الظهور */
+@keyframes deptStrokeDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.dept-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: deptStrokeDraw 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* 1) الكهربائية: وميض البرق + شرارات صغيرة */
+@keyframes deptBoltFlash {
+  0%, 100% {
+    opacity: 1;
+  }
+  18% {
+    opacity: 0.45;
+  }
+  26% {
+    opacity: 1;
+  }
+  42% {
+    opacity: 0.65;
+  }
+  52% {
+    opacity: 1;
+  }
+}
+
+@keyframes deptSparkPop {
+  0%, 60%, 100% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  72% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  88% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+.dept-bolt {
+  animation:
+    deptStrokeDraw 0.85s ease forwards,
+    deptBoltFlash 2.6s ease-in-out 0.85s infinite;
+}
+
+.dept-spark {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: deptSparkPop 2.4s ease-in-out infinite;
+}
+.dept-spark-1 { animation-delay: 0.1s; }
+.dept-spark-2 { animation-delay: 0.7s; }
+.dept-spark-3 { animation-delay: 1.3s; }
+
+/* 2) الميكانيكية: مكبس يصعد وينزل */
+@keyframes deptPistonMove {
+  0%, 100% {
+    transform: translateY(-4px);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+
+.dept-piston {
+  animation: deptPistonMove 2.2s ease-in-out infinite;
+}
+
+/* 3) الطيران: طائرة ركاب جانبية ترتفع بزاوية إقلاع نحو اليمين مع مسار متقطع يتلاشى */
+@keyframes deptPlaneGlide {
+  0%, 100% {
+    transform: translate(-1.5px, 1.5px) rotate(-12deg);
+  }
+  50% {
+    transform: translate(2.5px, -3.5px) rotate(-18deg);
+  }
+}
+
+@keyframes deptTrailDash {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.95;
+  }
+  70% {
+    stroke-dashoffset: 0;
+    opacity: 0.85;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+
+.dept-plane {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: deptPlaneGlide 3s ease-in-out infinite;
+}
+
+.dept-flight-trail {
+  stroke-dasharray: 0.22 0.16;
+  animation: deptTrailDash 2.6s ease-in-out infinite;
+}
+
+/* 4) المدنية: مبنى وجسر يرتفعان بهدوء من الأسفل */
+@keyframes deptRiseGentle {
+  0% {
+    transform: translateY(5px);
+    opacity: 0.25;
+  }
+  25%, 80% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(3px);
+    opacity: 0.65;
+  }
+}
+
+.dept-rise {
+  transform-origin: 50% 54px;
+  animation: deptRiseGentle 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+.dept-rise-2 {
+  animation-delay: 0.35s;
+}
+
+/* 5) الطبية الحيوية: نبض قلب متدفق */
+@keyframes deptEcgFlow {
+  0% {
+    stroke-dashoffset: 1;
+    opacity: 0.25;
+  }
+  18% {
+    opacity: 1;
+  }
+  65% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -1;
+    opacity: 0.2;
+  }
+}
+
+.dept-ecg {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: deptEcgFlow 2.5s ease-in-out infinite;
+}
+
+/* 6) الكيميائية: فقاعات صاعدة من الدورق */
+@keyframes deptBubbleRise {
+  0% {
+    transform: translateY(2px) scale(0.7);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(-20px) scale(1.1);
+    opacity: 0;
+  }
+}
+
+.dept-bubble {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: deptBubbleRise 2.4s ease-in-out infinite;
+}
+.dept-bubble-1 { animation-delay: 0s; }
+.dept-bubble-2 { animation-delay: 0.8s; }
+.dept-bubble-3 { animation-delay: 1.5s; }
+
+/* 7) الصناعية: سحب دخان خفيفة من المدخنة */
+@keyframes deptSmokeFloat {
+  0% {
+    transform: translate(0, 2px) scale(0.7);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translate(5px, -10px) scale(1.25);
+    opacity: 0;
+  }
+}
+
+.dept-smoke {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: deptSmokeFloat 3s ease-out infinite;
+}
+.dept-smoke-1 { animation-delay: 0s; }
+.dept-smoke-2 { animation-delay: 1s; }
+.dept-smoke-3 { animation-delay: 2s; }
+
+/* 8) النووية: مدارات تدور حول النواة */
+@keyframes deptOrbit1 {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes deptOrbit2 {
+  from { transform: rotate(60deg); }
+  to { transform: rotate(420deg); }
+}
+
+@keyframes deptOrbit3 {
+  from { transform: rotate(-60deg); }
+  to { transform: rotate(-420deg); }
+}
+
+@keyframes deptNucleusPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.18); }
+}
+
+.dept-orbit {
+  transform-box: view-box;
+  transform-origin: 32px 32px;
+}
+.dept-orbit-1 { animation: deptOrbit1 7s linear infinite; }
+.dept-orbit-2 { animation: deptOrbit2 9.5s linear infinite; }
+.dept-orbit-3 { animation: deptOrbit3 11.5s linear infinite; }
+
+.dept-nucleus {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: deptNucleusPulse 2.4s ease-in-out infinite;
+}
+
+/* تسريع حركة أيقونة التخصص عند hover / اللمس */
+.dept-chip:hover .dept-bolt,
+.dept-chip[aria-pressed='true'] .dept-bolt,
+.dept-panel-icon:hover .dept-bolt { animation-duration: 0.85s, 1s; }
+.dept-chip:hover .dept-spark,
+.dept-chip[aria-pressed='true'] .dept-spark,
+.dept-panel-icon:hover .dept-spark { animation-duration: 0.9s; }
+.dept-chip:hover .dept-piston,
+.dept-chip[aria-pressed='true'] .dept-piston,
+.dept-panel-icon:hover .dept-piston { animation-duration: 0.85s; }
+.dept-chip:hover .dept-plane,
+.dept-chip[aria-pressed='true'] .dept-plane,
+.dept-panel-icon:hover .dept-plane { animation-duration: 1.05s; }
+.dept-chip:hover .dept-flight-trail,
+.dept-chip[aria-pressed='true'] .dept-flight-trail,
+.dept-panel-icon:hover .dept-flight-trail { animation-duration: 0.85s; }
+.dept-chip:hover .dept-rise,
+.dept-chip[aria-pressed='true'] .dept-rise,
+.dept-panel-icon:hover .dept-rise { animation-duration: 1.5s; }
+.dept-chip:hover .dept-ecg,
+.dept-chip[aria-pressed='true'] .dept-ecg,
+.dept-panel-icon:hover .dept-ecg { animation-duration: 1.1s; }
+.dept-chip:hover .dept-bubble,
+.dept-chip[aria-pressed='true'] .dept-bubble,
+.dept-panel-icon:hover .dept-bubble { animation-duration: 1.05s; }
+.dept-chip:hover .dept-smoke,
+.dept-chip[aria-pressed='true'] .dept-smoke,
+.dept-panel-icon:hover .dept-smoke { animation-duration: 1.25s; }
+.dept-chip:hover .dept-orbit-1,
+.dept-chip[aria-pressed='true'] .dept-orbit-1,
+.dept-panel-icon:hover .dept-orbit-1 { animation-duration: 2.6s; }
+.dept-chip:hover .dept-orbit-2,
+.dept-chip[aria-pressed='true'] .dept-orbit-2,
+.dept-panel-icon:hover .dept-orbit-2 { animation-duration: 3.4s; }
+.dept-chip:hover .dept-orbit-3,
+.dept-chip[aria-pressed='true'] .dept-orbit-3,
+.dept-panel-icon:hover .dept-orbit-3 { animation-duration: 4.1s; }
+.dept-chip:hover .dept-nucleus,
+.dept-chip[aria-pressed='true'] .dept-nucleus,
+.dept-panel-icon:hover .dept-nucleus { animation-duration: 1s; }
+
+/* ----------------------------------------------------------------
+   أشرطة الحاسبتين العريضة + الرسومات المتحركة
+   ---------------------------------------------------------------- */
+.calc-banner {
+  border-radius: 16px;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+}
+
+.calc-banner:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 28px rgba(107, 0, 16, 0.24);
+}
+
+.calc-banner:active {
+  transform: translateY(-1px);
+}
+
+/* أزرار حاسبة المعدل تضيء بالتتابع */
+@keyframes calcKeyGlow {
+  0%, 72%, 100% {
+    fill: #FFF8EE;
+    fill-opacity: 0.16;
+  }
+  12%, 22% {
+    fill: #E8A800;
+    fill-opacity: 0.92;
+  }
+}
+
+.calc-key {
+  animation: calcKeyGlow 3.6s ease-in-out infinite;
+}
+
+/* تبدل الأرقام على شاشة حاسبة المعدل */
+@keyframes calcValSwap1 {
+  0%, 28% { opacity: 1; }
+  33%, 95% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes calcValSwap2 {
+  0%, 33% { opacity: 0; }
+  38%, 61% { opacity: 1; }
+  66%, 100% { opacity: 0; }
+}
+@keyframes calcValSwap3 {
+  0%, 66% { opacity: 0; }
+  71%, 94% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.calc-screen-val {
+  opacity: 0;
+}
+.calc-val-1 { animation: calcValSwap1 6s ease-in-out infinite; }
+.calc-val-2 { animation: calcValSwap2 6s ease-in-out infinite; }
+.calc-val-3 { animation: calcValSwap3 6s ease-in-out infinite; }
+
+/* حلقة حاسبة القروض والمنح تمتلئ وتفرغ بسلاسة بدون أرقام */
+@keyframes loansRingCycle {
+  0% {
+    stroke-dasharray: 6 100;
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dasharray: 78 100;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dasharray: 6 100;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes loansCoreBreath {
+  0%, 100% {
+    transform: scale(0.92);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 1;
+  }
+}
+
+.loans-ring-fill {
+  animation: loansRingCycle 4.2s ease-in-out infinite;
+}
+
+.loans-core-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: loansCoreBreath 4.2s ease-in-out infinite;
+}
+
+/* تسريع الرسومات عند تمرير المؤشر على الشريط */
+.calc-banner:hover .calc-key { animation-duration: 1.5s; }
+.calc-banner:hover .calc-screen-val { animation-duration: 2.8s; }
+.calc-banner:hover .loans-ring-fill { animation-duration: 1.9s; }
+.calc-banner:hover .loans-core-pulse { animation-duration: 1.9s; }
+
+/* وضوح حلقة التركيز للوحة المفاتيح */
+:focus-visible {
+  outline: 2px solid #8F0012;
+  outline-offset: 2px;
+}
+
+/* احترام تفضيل تقليل الحركة: إيقاف جميع الحركات المستمرة */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .reveal-item {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  .portal-card,
+  .calc-banner,
+  .btn-burgundy,
+  .animate-fadeIn,
+  .hero-grid-layer,
+  .dept-chip,
+  .dept-chip-icon,
+  .dept-drawer,
+  .dept-panel-animate,
+  .dept-draw,
+  .dept-bolt,
+  .dept-spark,
+  .dept-piston,
+  .dept-plane,
+  .dept-flight-trail,
+  .dept-rise,
+  .dept-ecg,
+  .dept-bubble,
+  .dept-smoke,
+  .dept-orbit,
+  .dept-nucleus,
+  .calc-key,
+  .calc-screen-val,
+  .loans-ring-fill,
+  .loans-core-pulse {
+    transition: none !important;
+    animation: none !important;
+  }
+  .dept-draw,
+  .dept-ecg {
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+  }
+  .dept-flight-trail {
+    stroke-dashoffset: 0 !important;
+    opacity: 0.65 !important;
+  }
+  .dept-spark {
+    opacity: 0 !important;
+  }
+  .calc-val-1 {
+    opacity: 1 !important;
+  }
+  .loans-ring-fill {
+    stroke-dasharray: 62 100 !important;
+  }
 }

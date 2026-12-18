@@ -1,10 +1,16 @@
 import React, { useState } from 'react';
 import { Category, Resource } from '../types';
-import { 
-  ArrowRight, Search, FileText, ExternalLink, Download, 
-  Calendar, CheckCircle2, AlertCircle, Heart, Share2, Filter 
+import {
+  ArrowRight,
+  Search,
+  ExternalLink,
+  Download,
+  Calendar,
+  Heart,
+  Filter,
 } from 'lucide-react';
 import { db } from '../services/db';
+import { getResourceTypeLabel } from './ResourceModal';
 
 interface CategoryDetailViewProps {
   category: Category;
@@ -15,172 +21,192 @@ interface CategoryDetailViewProps {
   onToggleFavourite: (id: string) => void;
 }
 
+/**
+ * واجهة عرض محتويات القسم المختار بنفس الأسلوب الكريمي النظيف والهادئ
+ */
 export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
   category,
   resources,
   onBack,
   onSelectResource,
   favourites,
-  onToggleFavourite
+  onToggleFavourite,
 }) => {
   const [filterSpec, setFilterSpec] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState<string>('');
 
-  const availableCategoryResources = resources.filter(res => res.categoryId === category.id && res.isAvailable !== false);
+  const availableCategoryResources = resources.filter(
+    (res) => res.categoryId === category.id && res.isAvailable !== false
+  );
 
-  const filteredResources = availableCategoryResources.filter(res => {
+  const filteredResources = availableCategoryResources.filter((res) => {
     const matchesSpec = filterSpec === 'all' || res.specialization === filterSpec;
-    const matchesSearch = res.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                          res.description.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch =
+      res.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      res.description.toLowerCase().includes(searchTerm.toLowerCase());
     return matchesSpec && matchesSearch;
   });
 
-  // Unique specializations for filter dropdown
-  const specializations = Array.from(new Set(availableCategoryResources.filter(r => r.specialization).map(r => r.specialization!)));
+  const specializations = Array.from(
+    new Set(
+      availableCategoryResources
+        .filter((r) => r.specialization)
+        .map((r) => r.specialization!)
+    )
+  );
 
   return (
-    <div className="bg-white min-h-[85vh] rounded-3xl p-6 md:p-10 shadow-sm border border-gray-200 animate-fadeIn max-w-7xl mx-auto px-4 py-8">
-      {/* Top Navigation Back */}
+    <div className="space-y-6 animate-fadeIn">
+      {/* زر الرجوع */}
       <button
+        type="button"
         onClick={onBack}
-        className="mb-6 px-4 py-2 bg-[#FFF9EF] hover:bg-[#FBF2E3] text-[#5E000B] rounded-xl font-bold flex items-center gap-2 shadow-sm border border-[#EEDDBF] transition"
+        className="min-h-[44px] px-4 rounded-[10px] bg-white border border-[#E6D9C6] hover:bg-[#F4E9D8] text-sm font-bold text-[#2B1416] inline-flex items-center gap-2 transition-colors cursor-pointer"
       >
-        <ArrowRight className="w-4 h-4 text-[#FFA800]" />
+        <ArrowRight strokeWidth={1.6} className="w-4 h-4 text-[#8F0012]" />
         <span>العودة للرئيسية</span>
       </button>
 
-      {/* Category Header Banner */}
-      <div 
-        className="rounded-3xl p-6 md:p-10 text-white mb-8 shadow-xl relative overflow-hidden flex flex-col md:flex-row items-center justify-between gap-6"
-        style={{ backgroundColor: category.color || '#960112' }}
-      >
-        <div className="absolute -left-10 -bottom-10 w-48 h-48 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-        <div className="relative z-10">
-          <span className="bg-[#FFA800] text-[#5E000B] text-xs font-black px-3 py-1 rounded-full uppercase tracking-wider mb-3 inline-block shadow">
-            قسم تصنيف رسمي
-          </span>
-          <h2 className="text-2xl md:text-4xl font-black mb-3">{category.name}</h2>
-          <p className="text-sm md:text-base text-[#FFF9EF]/90 max-w-2xl leading-relaxed">
-            {category.description}
-          </p>
-        </div>
-        <div className="bg-white/10 backdrop-blur-md px-6 py-4 rounded-2xl border border-white/20 text-center shrink-0">
-          <div className="text-3xl font-black text-[#FFA800]">{filteredResources.length}</div>
-          <div className="text-xs text-[#FFF9EF] font-medium">مورد متاح</div>
-        </div>
+      {/* عنوان القسم ووصفه */}
+      <div className="space-y-2 pb-6 border-b border-[#E6D9C6]">
+        <h2 className="text-2xl sm:text-3xl font-black text-[#2B1416]">
+          {category.name}
+        </h2>
+        <div className="w-10 h-[3px] bg-[#E8A800]" aria-hidden="true" />
+        <p className="text-sm sm:text-base text-[#664D4F] max-w-2xl leading-relaxed pt-1">
+          {category.description}
+        </p>
       </div>
 
-      {/* Filters and Search Bar */}
-      <div className="bg-white p-4 rounded-2xl shadow-md border border-gray-200 mb-8 flex flex-col md:flex-row items-center gap-4">
-        <div className="relative flex-1 w-full">
-          <span className="absolute inset-y-0 right-0 flex items-center pr-3 pointer-events-none text-gray-400">
-            <Search className="w-4 h-4 text-[#FFA800]" />
-          </span>
+      {/* شريط البحث والتصفية */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="relative flex-1">
+          <Search
+            strokeWidth={1.6}
+            className="w-4 h-4 text-[#664D4F] absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+          />
           <input
-            type="text"
+            type="search"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="بحث داخل هذا التصنيف..."
-            className="w-full pr-10 pl-4 py-2.5 bg-[#FFF9EF] text-[#2D1517] placeholder-gray-500 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-[#FFA800] font-medium border border-gray-200"
+            placeholder="ابحث داخل هذا القسم..."
+            className="w-full h-11 pr-10 pl-4 bg-white text-[#2B1416] placeholder:text-[#664D4F]/70 text-sm border border-[#E6D9C6] focus:border-[#8F0012] rounded-[10px] focus:outline-none"
           />
         </div>
 
         {specializations.length > 0 && (
-          <div className="flex items-center gap-2 w-full md:w-auto">
-            <Filter className="w-4 h-4 text-[#960112]" />
+          <div className="flex items-center gap-2 shrink-0">
+            <Filter strokeWidth={1.6} className="w-4 h-4 text-[#664D4F]" />
             <select
               value={filterSpec}
               onChange={(e) => setFilterSpec(e.target.value)}
-              className="bg-[#FFF9EF] text-[#2D1517] border border-gray-200 rounded-xl px-4 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#FFA800] w-full md:w-48"
+              className="h-11 bg-white text-[#2B1416] border border-[#E6D9C6] focus:border-[#8F0012] rounded-[10px] px-3.5 text-sm font-medium focus:outline-none w-full sm:w-48"
             >
               <option value="all">جميع التخصصات</option>
-              {specializations.map(spec => (
-                <option key={spec} value={spec}>{spec}</option>
+              {specializations.map((spec) => (
+                <option key={spec} value={spec}>
+                  {spec}
+                </option>
               ))}
             </select>
           </div>
         )}
       </div>
 
-      {/* Resources Grid */}
+      {/* بطاقات الموارد */}
       {filteredResources.length === 0 ? (
-        <div className="bg-white rounded-3xl p-12 text-center shadow-md border border-gray-200 my-8">
-          <div className="w-16 h-16 bg-[#FFF9EF] text-[#960112] rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold border border-[#FFA800]">
-            📂
-          </div>
-          <h3 className="text-lg font-bold text-[#5E000B] mb-2">لا توجد موارد مطابقة للبحث</h3>
-          <p className="text-sm text-gray-500">جرب تغيير كلمات البحث أو إلغاء التصفية.</p>
+        <div className="portal-card p-10 text-center">
+          <h3 className="text-base font-bold text-[#2B1416] mb-1">
+            لا توجد ملفات مطابقة
+          </h3>
+          <p className="text-sm text-[#664D4F]">جرِّب تعديل كلمات البحث أو إزالة التصفية.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
           {filteredResources.map((res) => {
             const isFav = favourites.includes(res.id);
+            const hasUrl = Boolean(res.url && res.url.trim() && res.url.trim() !== '#');
             return (
               <div
                 key={res.id}
-                className="bg-white rounded-2xl p-6 shadow-md hover:shadow-xl transition duration-300 border border-gray-200 hover:border-[#FFA800] flex flex-col justify-between group"
+                className="portal-card p-5 flex flex-col justify-between gap-4"
               >
                 <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="bg-[#FFF9EF] text-[#960112] text-xs font-bold px-3 py-1 rounded-full border border-[#FFA800]/50">
-                      {res.type.toUpperCase()}
+                  <div className="flex items-center justify-between gap-2 mb-2">
+                    <span className="text-xs text-[#664D4F]">
+                      {getResourceTypeLabel(res.type)}
                     </span>
                     <button
+                      type="button"
                       onClick={() => onToggleFavourite(res.id)}
-                      className="p-1.5 hover:bg-red-50 rounded-full transition text-red-600"
-                      title="المفضلة"
+                      aria-label={isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
+                      className="min-w-[44px] min-h-[44px] -m-2 flex items-center justify-center text-[#8F0012] cursor-pointer"
                     >
-                      <Heart className={`w-5 h-5 ${isFav ? 'fill-red-600' : 'text-gray-400'}`} />
+                      <Heart
+                        strokeWidth={1.6}
+                        className={`w-4 h-4 ${isFav ? 'fill-[#8F0012]' : 'text-[#664D4F]'}`}
+                      />
                     </button>
                   </div>
 
-                  <h3 
+                  <button
+                    type="button"
                     onClick={() => onSelectResource(res)}
-                    className="text-lg font-bold text-[#5E000B] group-hover:text-[#FFA800] transition cursor-pointer mb-2 leading-tight"
+                    className="text-right w-full cursor-pointer"
                   >
-                    {res.title}
-                  </h3>
+                    <h3 className="text-base font-extrabold text-[#2B1416] hover:text-[#8F0012] transition-colors leading-snug mb-1.5">
+                      {res.title}
+                    </h3>
+                  </button>
 
-                  <p className="text-xs text-gray-600 leading-relaxed line-clamp-3 mb-4">
+                  <p className="text-xs sm:text-[13px] text-[#664D4F] leading-relaxed line-clamp-3">
                     {res.description}
                   </p>
                 </div>
 
-                <div>
-                  {/* Meta tags */}
-                  <div className="flex items-center gap-2 text-xs text-gray-500 mb-4 pt-3 border-t border-gray-100">
-                    <Calendar className="w-3.5 h-3.5 text-[#FFA800]" />
+                <div className="space-y-3">
+                  <div className="flex items-center gap-2 text-xs text-[#664D4F] pt-3 border-t border-[#F4E9D8]">
+                    <Calendar strokeWidth={1.6} className="w-3.5 h-3.5" />
                     <span>{res.updatedAt}</span>
-                    {res.fileSize && <span className="mr-auto font-bold text-[#960112]">{res.fileSize}</span>}
+                    {res.fileSize && (
+                      <span className="mr-auto font-medium text-[#2B1416]">{res.fileSize}</span>
+                    )}
                   </div>
 
-                  {/* Actions */}
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => onSelectResource(res)}
-                      className="flex-1 bg-[#960112] hover:bg-[#B31224] text-white py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition shadow"
+                      type="button"
+                      onClick={() => {
+                        db.trackDownload(res.id, res.title);
+                        onSelectResource(res);
+                      }}
+                      className="btn-burgundy flex-1 min-h-[44px] px-4 text-xs sm:text-sm font-bold cursor-pointer"
                     >
-                      <span>عرض التفاصيل</span>
+                      عرض التفاصيل
                     </button>
-                    <a
-                      href={res.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => db.trackDownload(res.id, res.title)}
-                      className="p-2.5 bg-[#FFF9EF] hover:bg-[#FFA800] hover:text-[#5E000B] text-[#960112] rounded-xl border border-[#FFA800]/40 transition"
-                      title="فتح أو تحميل مباشر"
-                    >
-                      {res.type === 'pdf' ? <Download className="w-4 h-4" /> : <ExternalLink className="w-4 h-4" />}
-                    </a>
+                    {hasUrl && (
+                      <a
+                        href={res.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => db.trackDownload(res.id, res.title)}
+                        aria-label="فتح أو تحميل مباشر"
+                        className="w-11 h-11 rounded-[10px] border border-[#E6D9C6] bg-white hover:bg-[#F4E9D8] text-[#8F0012] inline-flex items-center justify-center shrink-0 transition-colors"
+                      >
+                        {res.type === 'pdf' ? (
+                          <Download strokeWidth={1.6} className="w-4 h-4" />
+                        ) : (
+                          <ExternalLink strokeWidth={1.6} className="w-4 h-4" />
+                        )}
+                      </a>
+                    )}
                   </div>
                 </div>
-
               </div>
             );
           })}
         </div>
       )}
-
     </div>
   );
 };

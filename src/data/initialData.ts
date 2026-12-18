@@ -1,25 +1,52 @@
 import { Category, Resource, SiteConfig, SocialLink, UserAccount, AuditLog, AnalyticsData } from '../types';
+import { PORTAL_CONFIG } from './portalConfig';
 
 export const initialConfig: SiteConfig = {
-  siteTitle: 'البوابة الرقمية للجنة كلية الهندسة',
+  siteTitle: PORTAL_CONFIG.siteTitle,
   siteSubtitle: 'البوابة الرقمية الموحدة لطلبة كلية الهندسة - جميع الروابط، الخطط، والأدلة في مكان واحد',
-  announcementText: 'تنويه: هذا موقع طلابي غير رسمي يمثل البوابة الرقمية للجنة كلية الهندسة',
+  announcementText: PORTAL_CONFIG.announcementText,
   showAnnouncement: true,
-  logoUrl: '/assets/committee_logo.jpeg',
-  footerText: 'البوابة الرقمية للجنة كلية الهندسة، منصة طلابية موحدة تهدف إلى خدمة طلبة الكلية وتسهيل مسيرتهم الأكاديمية، من خلال جمع أهم الروابط الرسمية، والخطط الدراسية والاسترشادية، والأدلة الإرشادية، والحاسبات الأكاديمية، ومختلف المصادر والخدمات الطلابية في مكان واحد منظم وسهل الوصول.',
-  primaryColor: '#5E000B',
-  accentColor: '#FFA800',
+  logoUrl: PORTAL_CONFIG.logoUrl,
+  tasharukLogoUrl: PORTAL_CONFIG.tasharukLogoUrl,
+  footerText: PORTAL_CONFIG.footerText,
+  footerNote: PORTAL_CONFIG.footerNote,
+  primaryColor: '#8F0012',
+  accentColor: '#E8A800',
+  heroTitleBefore: PORTAL_CONFIG.hero.titleBefore,
+  heroTitleHighlight: PORTAL_CONFIG.hero.titleHighlight,
+  heroSubtitle: PORTAL_CONFIG.hero.subtitle,
+  heroShowStats: PORTAL_CONFIG.hero.showStats,
+  heroStats: PORTAL_CONFIG.hero.stats.map((s) => ({ ...s })),
+  showDepartments: true,
+  departments: PORTAL_CONFIG.departments.map((d) => ({
+    ...d,
+    studies: [...d.studies],
+    careers: [...d.careers],
+    links: { ...d.links },
+    isActive: true,
+  })),
+  deptStudiesHeading: 'ماذا ستدرس',
+  deptCareersHeading: 'مجالات العمل',
+  deptStudyPlanLabel: 'الخطة الدراسية',
+  deptResourcesLabel: 'المصادر والمذكرات',
+  deptGroupLabel: 'جروب التخصص',
   showGpaCalculator: true,
   showLoansCalculator: true,
   showSidebar: true,
-  gpaCalculatorTitle: 'حاسبة المعدل الجامعي',
-  gpaCalculatorDesc: 'لجميع الكليات والجامعات الحكومية الأردنية',
-  gpaCalculatorUrl: 'https://gpacalculator-blond.vercel.app/',
-  loansCalculatorTitle: 'حاسبة نقاط القروض والمنح',
-  loansCalculatorDesc: 'لجميع الكليات والجامعات الحكومية الأردنية',
-  loansCalculatorUrl: 'https://2-lajneh2.vercel.app/',
-  socialSectionTitle: '📌 الصفحات والجروبات الرسمية:',
-  introText: 'البوابة الرقمية الموحدة لطلبة كلية الهندسة - نضع بين أيديكم أهم الخدمات والحاسبات والخطط الدراسية لتسهيل مسيرتكم الأكاديمية.'
+  showOfficialLinks: true,
+  calculatorsSectionTitle: PORTAL_CONFIG.calculators.sectionTitle,
+  calculatorsSectionSubtitle: PORTAL_CONFIG.calculators.sectionSubtitle,
+  gpaCalculatorTitle: PORTAL_CONFIG.calculators.gpa.title,
+  gpaCalculatorDesc: PORTAL_CONFIG.calculators.gpa.description,
+  gpaCalculatorCta: PORTAL_CONFIG.calculators.gpa.cta,
+  gpaCalculatorUrl: PORTAL_CONFIG.calculators.gpa.defaultUrl,
+  loansCalculatorTitle: PORTAL_CONFIG.calculators.loans.title,
+  loansCalculatorDesc: PORTAL_CONFIG.calculators.loans.description,
+  loansCalculatorCta: PORTAL_CONFIG.calculators.loans.cta,
+  loansCalculatorUrl: PORTAL_CONFIG.calculators.loans.defaultUrl,
+  sectionsTitle: PORTAL_CONFIG.sectionsTitle,
+  socialSectionTitle: PORTAL_CONFIG.officialLinksTitle,
+  introText: PORTAL_CONFIG.hero.subtitle,
 };
 
 export const initialCategories: Category[] = [
@@ -251,18 +278,20 @@ export const initialSocialLinks: SocialLink[] = [
   {
     id: 'soc-3',
     platform: 'facebook',
-    title: 'جروب الفيسبوك الأول (مجتمع طلبة الهندسة)',
+    title: 'مجموعة الطلبة المستجدين 2026',
     url: 'https://facebook.com/groups/eng.group1',
-    icon: 'Facebook',
-    order: 3
+    icon: 'Users',
+    order: 3,
+    isActive: true
   },
   {
     id: 'soc-4',
     platform: 'facebook',
-    title: 'جروب الفيسبوك الثاني (استفسارات ومواد الهندسة)',
+    title: 'مجموعة اللجنة العامة',
     url: 'https://facebook.com/groups/eng.group2',
-    icon: 'Facebook',
-    order: 4
+    icon: 'MessageSquare',
+    order: 4,
+    isActive: true
   },
   {
     id: 'soc-5',

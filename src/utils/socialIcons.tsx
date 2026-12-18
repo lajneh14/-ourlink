@@ -44,54 +44,60 @@ export const SOCIAL_ICON_OPTIONS: SocialIconOption[] = [
   { key: 'Megaphone', label: 'قناة أخبار', platform: 'other' },
 ];
 
-export const renderSocialIcon = (iconName: string, className = 'w-4 h-4 text-white'): React.ReactNode => {
+export const renderSocialIcon = (
+  iconName: string,
+  className = 'w-4 h-4 text-white',
+  strokeWidth = 1.6
+): React.ReactNode => {
+  const iconProps = { className, strokeWidth };
   switch ((iconName || '').toLowerCase()) {
     case 'instagram':
-      return <Instagram className={className} />;
+      return <Instagram {...iconProps} />;
     case 'send':
     case 'telegram':
-      return <Send className={className} />;
+      return <Send {...iconProps} />;
     case 'messagecircle':
+    case 'messagesquare':
     case 'whatsapp':
-      return <MessageCircle className={className} />;
+      return <MessageCircle {...iconProps} />;
     case 'facebook':
-      return <Facebook className={className} />;
+      return <Facebook {...iconProps} />;
     case 'youtube':
-      return <Youtube className={className} />;
+      return <Youtube {...iconProps} />;
     case 'video':
     case 'tiktok':
-      return <Video className={className} />;
+      return <Video {...iconProps} />;
     case 'share2':
     case 'x':
     case 'twitter':
-      return <Share2 className={className} />;
+      return <Share2 {...iconProps} />;
     case 'users':
     case 'group':
-      return <Users className={className} />;
+      return <Users {...iconProps} />;
     case 'mail':
     case 'email':
-      return <Mail className={className} />;
+      return <Mail {...iconProps} />;
     case 'phone':
-      return <Phone className={className} />;
+      return <Phone {...iconProps} />;
     case 'link2':
     case 'link':
-      return <Link2 className={className} />;
+      return <Link2 {...iconProps} />;
     case 'bookopen':
     case 'lms':
-      return <BookOpen className={className} />;
+      return <BookOpen {...iconProps} />;
     case 'mappin':
     case 'location':
-      return <MapPin className={className} />;
+      return <MapPin {...iconProps} />;
     case 'atsign':
     case 'social':
-      return <AtSign className={className} />;
+      return <AtSign {...iconProps} />;
     case 'megaphone':
     case 'channel':
-      return <Megaphone className={className} />;
+      return <Megaphone {...iconProps} />;
     case 'globe':
     case 'website':
     default:
-      return <Globe className={className} />;
+      return <Globe {...iconProps} />;
   }
 };
 

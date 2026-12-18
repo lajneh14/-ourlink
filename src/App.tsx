@@ -1,22 +1,90 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { db } from './services/db';
 import { Category, Resource, SiteConfig, SocialLink } from './types';
+import { PORTAL_CONFIG } from './data/portalConfig';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
-import { CategoryCard } from './components/CategoryCard';
+import { Reveal } from './components/Reveal';
+import { CountUp } from './components/CountUp';
+import { HeroMarqueeBg } from './components/HeroMarqueeBg';
+import { DepartmentsIndex } from './components/DepartmentsIndex';
+import { GpaBannerVisual, LoansBannerVisual } from './components/CalculatorVisuals';
 import { CategoryDetailView } from './components/CategoryDetailView';
 import { ResourceModal, getResourceTypeLabel } from './components/ResourceModal';
 import { AdminLoginModal } from './components/AdminLoginModal';
 import { MasterLoginModal } from './components/MasterLoginModal';
 import { AdminDashboard } from './components/AdminDashboard';
-import { MasterVaultDashboard } from './components/MasterVaultDashboard';
-import { GpaCalculatorModal } from './components/GpaCalculatorModal';
-import { LoansCalculatorModal } from './components/LoansCalculatorModal';
 import { renderSocialIcon } from './utils/socialIcons';
-import { 
-  Heart, Search, ExternalLink, ArrowRight,
-  Calculator, Award, Sparkles, BookOpen, Layers, ChevronDown, FileText 
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  Compass,
+  Folder,
+  Calendar,
+  Briefcase,
+  GraduationCap,
+  Cpu,
+  TrendingUp,
+  FileText,
+  Bell,
+  Share2,
+  Layers,
+  Heart,
+  Users,
+  MessageCircle,
+  X,
 } from 'lucide-react';
+
+/**
+ * أيقونات المنصات الحقيقية لشبكة الروابط الرسمية (2×2)
+ */
+const renderPlatformBrandIcon = (iconName: string, title = '') => {
+  const key = `${iconName} ${title}`.toLowerCase();
+  if (key.includes('instagram') || key.includes('انست')) {
+    return (
+      <svg viewBox="0 0 24 24" className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+  if (key.includes('facebook') || key.includes('فيسب')) {
+    return (
+      <svg viewBox="0 0 24 24" className="w-6 h-6" fill="currentColor" aria-hidden="true">
+        <path d="M13.5 21v-7.8h2.6l.4-3h-3V8.3c0-.9.3-1.5 1.5-1.5h1.6V4.1c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.5-4 4.1v2.1H7.5v3h2.7V21h3.3z" />
+      </svg>
+    );
+  }
+  if (key.includes('users') || key.includes('مستجد')) {
+    return <Users strokeWidth={1.8} className="w-6 h-6" />;
+  }
+  if (key.includes('message') || key.includes('عامة') || key.includes('مجموعة')) {
+    return <MessageCircle strokeWidth={1.8} className="w-6 h-6" />;
+  }
+  return renderSocialIcon(iconName, 'w-6 h-6', 1.8);
+};
+
+/**
+ * أيقونات خطية بسيطة موحدة السماكة للأقسام
+ */
+const renderCategoryIcon = (iconName: string, className = 'w-5 h-5') => {
+  const props = { className, strokeWidth: 1.6 };
+  const key = (iconName || '').toLowerCase();
+  if (key.includes('book') || key.includes('plan')) return <BookOpen {...props} />;
+  if (key.includes('compass') || key.includes('map') || key.includes('guide')) return <Compass {...props} />;
+  if (key.includes('folder') || key.includes('drive')) return <Folder {...props} />;
+  if (key.includes('calendar')) return <Calendar {...props} />;
+  if (key.includes('briefcase') || key.includes('work')) return <Briefcase {...props} />;
+  if (key.includes('graduation') || key.includes('smile') || key.includes('fresh')) return <GraduationCap {...props} />;
+  if (key.includes('cpu')) return <Cpu {...props} />;
+  if (key.includes('trend')) return <TrendingUp {...props} />;
+  if (key.includes('file')) return <FileText {...props} />;
+  if (key.includes('bell')) return <Bell {...props} />;
+  if (key.includes('share')) return <Share2 {...props} />;
+  return <Layers {...props} />;
+};
 
 export default function App() {
   const [config, setConfig] = useState<SiteConfig>(db.getConfig());
@@ -24,24 +92,22 @@ export default function App() {
   const [resources, setResources] = useState<Resource[]>(db.getResources());
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>(db.getSocialLinks());
 
-  // Navigation states
+  // حالات التنقل والبحث والمفضلة
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
-  const [expandedCategoryId, setExpandedCategoryId] = useState<string | null>(null);
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showFavouritesView, setShowFavouritesView] = useState<boolean>(false);
   const [favourites, setFavourites] = useState<string[]>(db.getFavourites());
 
-  // Calculators modals
-  const [showGpaModal, setShowGpaModal] = useState<boolean>(false);
-  const [showLoansModal, setShowLoansModal] = useState<boolean>(false);
-
-  // Admin & Master auth states
-  const [adminAuth, setAdminAuth] = useState<{ role: 'admin' | 'super_admin' | 'master_owner'; username: string } | null>(null);
+  // حالات الدخول الإداري (محفوظة بالكامل)
+  const [adminAuth, setAdminAuth] = useState<{
+    role: 'admin' | 'super_admin' | 'master_owner';
+    username: string;
+  } | null>(null);
   const [showAdminLoginModal, setShowAdminLoginModal] = useState<boolean>(false);
   const [showMasterLoginModal, setShowMasterLoginModal] = useState<boolean>(false);
 
-  // Secret gesture tracking
+  // تتبع الضغطات السرية على الشعارين والتنويه
   const [logoClickCount, setLogoClickCount] = useState<number>(0);
   const [tasharukClickCount, setTasharukClickCount] = useState<number>(0);
   const [noticeClickCount, setNoticeClickCount] = useState<number>(0);
@@ -62,57 +128,57 @@ export default function App() {
     };
   }, []);
 
-  // Handle URL hash changes for direct admin / master links
+  // روابط الهاش الخاصة بالدخول الإداري
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash;
-      if (hash === '#/sys-ctrl-9x4k7m2q-j0rd4n') {
+      if (hash === PORTAL_CONFIG.routes.adminHash) {
         setShowAdminLoginModal(true);
-      } else if (hash === '#/root-vault-8z3p6w9n-master') {
+      } else if (hash === PORTAL_CONFIG.routes.masterHash) {
         setShowMasterLoginModal(true);
       }
     };
-
     handleHashChange();
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  // Secret gesture handlers: 2 clicks on Committee Logo AND 2 clicks on Tasharuk Logo
+  // ضغطتان على شعار اللجنة + ضغطتان على شعار نشارك لفتح بوابة الإدارة
   const handleLogoSecretClick = () => {
-    setLogoClickCount(prev => {
+    setLogoClickCount((prev) => {
       const next = prev + 1;
       if (next >= 2 && tasharukClickCount >= 2) {
         setShowAdminLoginModal(true);
         setTasharukClickCount(0);
         return 0;
       }
-      setTimeout(() => setLogoClickCount(0), 4000);
+      window.setTimeout(() => setLogoClickCount(0), 4000);
       return next;
     });
   };
 
   const handleTasharukSecretClick = () => {
-    setTasharukClickCount(prev => {
+    setTasharukClickCount((prev) => {
       const next = prev + 1;
       if (logoClickCount >= 2 && next >= 2) {
         setShowAdminLoginModal(true);
         setLogoClickCount(0);
         return 0;
       }
-      setTimeout(() => setTasharukClickCount(0), 4000);
+      window.setTimeout(() => setTasharukClickCount(0), 4000);
       return next;
     });
   };
 
+  // 5 ضغطات على شريط التنويه لفتح بوابة الإدارة المخفية
   const handleNoticeFiveClick = () => {
-    setNoticeClickCount(prev => {
+    setNoticeClickCount((prev) => {
       const next = prev + 1;
       if (next >= 5) {
         setShowMasterLoginModal(true);
         return 0;
       }
-      setTimeout(() => setNoticeClickCount(0), 5000);
+      window.setTimeout(() => setNoticeClickCount(0), 5000);
       return next;
     });
   };
@@ -122,171 +188,300 @@ export default function App() {
     setFavourites([...updated]);
   };
 
-  const getSocialIcon = (iconName: string) => {
-    return renderSocialIcon(iconName, 'w-4 h-4 text-white');
+  const handleBrandReset = () => {
+    setSelectedCategory(null);
+    setShowFavouritesView(false);
+    setSearchQuery('');
   };
 
-  const activeCategoryIds = new Set(categories.filter(c => c.isActive !== false).map(c => c.id));
+  // الأقسام الظاهرة فقط (تخضع لتحكم الأدمن المخفي والسوبر أدمن)
+  const activeCategories = useMemo(
+    () => categories.filter((c) => c.isActive !== false),
+    [categories]
+  );
 
-  const globalFilteredResources = searchQuery.trim()
-    ? resources.filter(res =>
+  const activeCategoryIds = useMemo(
+    () => new Set(activeCategories.map((c) => c.id)),
+    [activeCategories]
+  );
+
+  // البحث المباشر في الأقسام والملفات
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return { cats: [] as Category[], items: [] as Resource[] };
+    const cats = activeCategories.filter(
+      (c) =>
+        c.name.toLowerCase().includes(q) ||
+        (c.description || '').toLowerCase().includes(q)
+    );
+    const items = resources.filter(
+      (res) =>
         res.isAvailable !== false &&
         activeCategoryIds.has(res.categoryId) &&
-        (
-          res.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          res.description.toLowerCase().includes(searchQuery.toLowerCase())
-        )
-      )
-    : [];
+        (res.title.toLowerCase().includes(q) ||
+          (res.description || '').toLowerCase().includes(q) ||
+          (res.specialization || '').toLowerCase().includes(q))
+    );
+    return { cats, items };
+  }, [searchQuery, activeCategories, activeCategoryIds, resources]);
+
+  // الروابط الرسمية (تخضع لتحكم الأدمن بالكامل بدون حد 4 روابط)
+  const displayedSocialLinks = useMemo(() => {
+    const active = socialLinks.filter((s) => s.isActive !== false);
+    if (active.length === 0) {
+      return PORTAL_CONFIG.officialLinks.map((l) => ({
+        id: l.id,
+        title: l.label,
+        url: l.url,
+        icon: l.icon,
+      }));
+    }
+    return active.map((s) => ({
+      id: s.id,
+      title: s.title,
+      url: s.url,
+      icon: s.icon,
+    }));
+  }, [socialLinks]);
+
+  const gpaUrl = (config.gpaCalculatorUrl || '').trim() || PORTAL_CONFIG.calculators.gpa.defaultUrl;
+  const loansUrl = (config.loansCalculatorUrl || '').trim() || PORTAL_CONFIG.calculators.loans.defaultUrl;
+
+  const totalVisibleResources = resources.filter(
+    (r) => r.isAvailable !== false && activeCategoryIds.has(r.categoryId)
+  ).length;
+
+  const configuredHeroStats =
+    Array.isArray(config.heroStats) && config.heroStats.length > 0
+      ? config.heroStats
+      : PORTAL_CONFIG.hero.stats;
+
+  const heroStats = configuredHeroStats.map((stat) => ({
+    id: stat.id,
+    label: stat.label,
+    value:
+      stat.id === 'courses'
+        ? Math.max(Number(stat.value) || 0, activeCategories.length * 18)
+        : stat.id === 'resources'
+        ? Math.max(Number(stat.value) || 0, totalVisibleResources)
+        : Number(stat.value) || 0,
+    suffix: stat.suffix || '',
+  }));
+
+  const showHeroStats = config.heroShowStats ?? PORTAL_CONFIG.hero.showStats;
+  const showDepartments = config.showDepartments !== false;
+  const showOfficialLinks = config.showOfficialLinks !== false;
+
+  // واجهة لوحة تحكم الأدمن
+  if (adminAuth) {
+    return (
+      <div className="min-h-screen bg-[#FFF8EE] text-[#6B0010] flex flex-col">
+        <Header
+          config={config}
+          searchQuery=""
+          onSearchChange={() => {}}
+          onLogoSecretClick={handleLogoSecretClick}
+          onNoticeTripleClick={handleNoticeFiveClick}
+          onBrandReset={() => {}}
+          hidePublicNav
+        />
+        <main className="flex-1 w-full">
+          <AdminDashboard
+            role={adminAuth.role}
+            username={adminAuth.username}
+            onDataUpdated={refreshFromDb}
+            onLogout={() => {
+              setAdminAuth(null);
+              window.location.hash = '';
+              refreshFromDb();
+            }}
+          />
+        </main>
+        <Footer
+          config={config}
+          onLogoSecretClick={handleLogoSecretClick}
+          onTasharukSecretClick={handleTasharukSecretClick}
+        />
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-[#FFF9EF] text-[#2D1517] flex flex-col font-sans">
-      
-      {/* Header: Only Committee Logo & Title, and separate notice below */}
+    <div id="top" className="min-h-screen flex flex-col bg-[#FFF8EE] text-[#6B0010]">
+      {/* الهيدر العنابي #8F0012 + شريط التنويه الرفيع */}
       <Header
         config={config}
+        searchQuery={searchQuery}
+        onSearchChange={(val) => {
+          setSearchQuery(val);
+          if (val.trim()) {
+            setSelectedCategory(null);
+            setShowFavouritesView(false);
+          }
+        }}
         onLogoSecretClick={handleLogoSecretClick}
         onNoticeTripleClick={handleNoticeFiveClick}
+        onBrandReset={handleBrandReset}
       />
 
-      {/* Main Layout: Right Sidebar (Categories & Plans) + Center Link-in-Bio Profile */}
-      <div className="max-w-7xl mx-auto px-4 py-6 w-full flex-1 flex flex-col lg:flex-row gap-6">
-        
-        {/* Right Sidebar: Categories, Study Plans, Guides with Inline Branch Dropdowns */}
-        {config.showSidebar !== false && !adminAuth && (
-          <aside className="w-full lg:w-80 shrink-0 space-y-6 order-2 lg:order-1">
-            <div className="bg-white rounded-2xl p-5 shadow-sm border border-[#EEDDBF]">
-              <h3 
-                className="text-sm font-black mb-4 pb-2 border-b border-[#EEDDBF] flex items-center gap-2"
-                style={{ color: config.primaryColor || '#5E000B' }}
-              >
-                <Layers className="w-4 h-4 shrink-0" style={{ color: config.accentColor || '#FFA800' }} />
-                <span>الأقسام والخطط الدراسية</span>
-              </h3>
-              <div className="space-y-2">
-                {categories.filter(c => c.isActive !== false).map((cat) => {
-                  const isExpanded = expandedCategoryId === cat.id;
-                  const catResources = resources.filter(r => r.categoryId === cat.id && r.isAvailable !== false);
-                  const primaryCol = config.primaryColor || '#5E000B';
-                  const accentCol = config.accentColor || '#FFA800';
-                  return (
-                    <div key={cat.id} className="space-y-1">
-                      <button
-                        onClick={() => {
-                          if (!isExpanded) {
-                            db.trackCategoryVisit(cat.id);
-                          }
-                          setExpandedCategoryId(isExpanded ? null : cat.id);
-                        }}
-                        className={`w-full p-2.5 rounded-xl text-xs font-bold flex items-center justify-between transition-all duration-200 border text-right ${
-                          isExpanded
-                            ? 'text-white shadow-md'
-                            : 'bg-[#FFF9EF] hover:bg-[#5E000B] hover:text-white border-[#EEDDBF] group'
-                        }`}
-                        style={isExpanded ? { backgroundColor: primaryCol, borderColor: accentCol } : { color: primaryCol }}
-                      >
-                        <div className="flex items-center gap-2 truncate">
-                          <Layers className="w-3.5 h-3.5 shrink-0" style={{ color: accentCol }} />
-                          <span className="truncate">{cat.name}</span>
-                        </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <span className={`text-[10px] px-1.5 py-0.5 rounded-md font-bold ${
-                            isExpanded ? 'bg-white/20 text-white' : 'bg-[#DFCEB4]/70 text-[#5E000B] group-hover:bg-white/20 group-hover:text-white'
-                          }`}>
-                            {catResources.length}
-                          </span>
-                          <ChevronDown 
-                            className={`w-4 h-4 transition-transform duration-200 ${isExpanded ? 'rotate-180 text-[#FFA800]' : 'text-[#5E000B] group-hover:text-white'}`}
-                          />
-                        </div>
-                      </button>
-
-                      {/* Inline Dropdown Branches directly below category with distinct color */}
-                      {isExpanded && (
-                        <div 
-                          className="mr-3 pr-3 py-2 pl-2 rounded-xl bg-[#F3E5CE] border-r-4 space-y-1.5 animate-fadeIn shadow-inner"
-                          style={{ borderRightColor: accentCol }}
-                        >
-                          {catResources.length === 0 ? (
-                            <div className="text-[11px] text-[#5E000B]/70 font-medium py-1.5 px-2">
-                              لا توجد عناصر مضافة في هذا القسم حالياً
-                            </div>
-                          ) : (
-                            catResources.map((res) => (
-                              <button
-                                key={res.id}
-                                onClick={() => {
-                                  db.trackDownload(res.id, res.title);
-                                  setSelectedResource(res);
-                                }}
-                                className="w-full py-2 px-2.5 bg-[#FFFDF8] hover:bg-[#960112] text-[#2D1517] hover:text-white rounded-lg text-[11px] font-bold flex items-center gap-2 border border-[#DFC7A0] shadow-xs transition text-right group/branch"
-                              >
-                                <FileText className="w-3.5 h-3.5 text-[#960112] group-hover/branch:text-[#FFA800] shrink-0" />
-                                <span className="flex-1 truncate">{res.title}</span>
-                                <span className="text-[9px] px-1.5 py-0.5 rounded bg-[#DFCEB4] text-[#5E000B] group-hover/branch:bg-[#FFA800] group-hover/branch:text-[#5E000B] font-extrabold shrink-0">
-                                  {getResourceTypeLabel(res.type)}
-                                </span>
-                              </button>
-                            ))
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
+      <main className="flex-1 w-full">
+        {searchQuery.trim() ? (
+          /* نتائج البحث المباشر */
+          <section className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6 animate-fadeIn">
+            <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#6B0010]/15">
+              <div>
+                <p className="text-xs font-medium text-[#6B0010]/75 mb-1">نتائج البحث</p>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-[#6B0010]">
+                  «{searchQuery}»
+                </h2>
               </div>
-            </div>
-          </aside>
-        )}
-
-        {/* Center Main Area: Influencer Link-in-Bio Style Profile & Social Links */}
-        <main className="flex-1 order-1 lg:order-2">
-          
-          {adminAuth ? (
-            <AdminDashboard
-              role={adminAuth.role}
-              username={adminAuth.username}
-              onDataUpdated={refreshFromDb}
-              onLogout={() => {
-                setAdminAuth(null);
-                window.location.hash = '';
-                refreshFromDb();
-              }}
-            />
-          ) : showFavouritesView ? (
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#EEDDBF]">
               <button
-                onClick={() => setShowFavouritesView(false)}
-                className="mb-4 px-3 py-1.5 bg-[#FFF9EF] text-[#5E000B] rounded-xl text-xs font-bold flex items-center gap-1.5 border border-[#EEDDBF]"
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="min-h-[44px] px-4 rounded-[10px] border border-[#6B0010]/20 bg-[#FFF8EE] hover:bg-[#6B0010]/8 text-sm font-bold text-[#6B0010] inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
-                <ArrowRight className="w-3.5 h-3.5 text-[#FFA800]" />
+                <X strokeWidth={1.6} className="w-4 h-4" />
+                <span>مسح</span>
+              </button>
+            </div>
+
+            {searchResults.cats.length === 0 && searchResults.items.length === 0 ? (
+              <div className="portal-card p-10 text-center">
+                <p className="text-base font-bold text-[#6B0010]">لا توجد نتائج مطابقة لهذا البحث.</p>
+                <p className="text-sm text-[#6B0010]/75 mt-1.5">جرِّب كلمة بحث أخرى أو تصفَّح الأقسام.</p>
+              </div>
+            ) : (
+              <div className="space-y-8">
+                {searchResults.cats.length > 0 && (
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-bold text-[#6B0010]/75">الأقسام</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {searchResults.cats.map((cat) => (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => {
+                            db.trackCategoryVisit(cat.id);
+                            setSelectedCategory(cat);
+                            setSearchQuery('');
+                          }}
+                          className="portal-card p-5 text-right flex flex-col justify-between gap-3 cursor-pointer"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <h4 className="text-base font-bold text-[#6B0010]">{cat.name}</h4>
+                            <span className="text-[#8F0012] shrink-0 mt-0.5">
+                              {renderCategoryIcon(cat.iconName, 'w-5 h-5')}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[#6B0010]/75 line-clamp-2 leading-relaxed">
+                            {cat.description}
+                          </p>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {searchResults.items.length > 0 && (
+                  <div className="space-y-3">
+                    <h3 className="text-sm font-bold text-[#6B0010]/75">الملفات والمصادر</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                      {searchResults.items.map((res) => (
+                        <button
+                          key={res.id}
+                          type="button"
+                          onClick={() => {
+                            db.trackDownload(res.id, res.title);
+                            setSelectedResource(res);
+                          }}
+                          className="portal-card p-5 text-right flex flex-col justify-between gap-3 cursor-pointer"
+                        >
+                          <div>
+                            <p className="text-xs text-[#6B0010]/75 mb-1.5">
+                              {getResourceTypeLabel(res.type)}
+                            </p>
+                            <h4 className="text-sm sm:text-base font-bold text-[#6B0010] leading-snug">
+                              {res.title}
+                            </h4>
+                            <p className="text-xs text-[#6B0010]/75 line-clamp-2 mt-1.5 leading-relaxed">
+                              {res.description}
+                            </p>
+                          </div>
+                          <span className="text-xs font-bold text-[#8F0012] inline-flex items-center gap-1 pt-2">
+                            <span>عرض التفاصيل</span>
+                            <ArrowLeft strokeWidth={1.6} className="w-3.5 h-3.5" />
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+        ) : showFavouritesView ? (
+          /* واجهة المفضلة */
+          <section className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6 animate-fadeIn">
+            <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#6B0010]/15">
+              <h2 className="text-2xl font-extrabold text-[#6B0010]">المفضلة</h2>
+              <button
+                type="button"
+                onClick={() => setShowFavouritesView(false)}
+                className="min-h-[44px] px-4 rounded-[10px] border border-[#6B0010]/20 bg-[#FFF8EE] hover:bg-[#6B0010]/8 text-sm font-bold text-[#6B0010] inline-flex items-center gap-2 transition-colors cursor-pointer"
+              >
+                <ArrowRight strokeWidth={1.6} className="w-4 h-4" />
                 <span>العودة</span>
               </button>
-              <h2 className="text-xl font-bold text-[#5E000B] mb-4">المفضلة المحفوظة</h2>
-              {favourites.length === 0 ? (
-                <p className="text-xs text-gray-500 py-8 text-center">لا توجد عناصر مفضلة.</p>
-              ) : (
-                <div className="space-y-3">
-                  {resources
-                    .filter(r => favourites.includes(r.id) && r.isAvailable !== false && activeCategoryIds.has(r.categoryId))
-                    .map(res => (
-                    <div key={res.id} className="p-4 bg-[#FFF9EF] rounded-xl border border-[#EEDDBF] flex items-center justify-between">
+            </div>
+            {favourites.length === 0 ? (
+              <div className="portal-card p-10 text-center text-sm text-[#6B0010]/75">
+                لم تحفظ أي ملف في المفضلة بعد.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {resources
+                  .filter(
+                    (r) =>
+                      favourites.includes(r.id) &&
+                      r.isAvailable !== false &&
+                      activeCategoryIds.has(r.categoryId)
+                  )
+                  .map((res) => (
+                    <div key={res.id} className="portal-card p-5 flex flex-col justify-between gap-4">
                       <div>
-                        <h4 className="font-bold text-sm text-[#5E000B]">{res.title}</h4>
-                        <p className="text-xs text-gray-600">{res.description}</p>
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-xs text-[#6B0010]/75">
+                            {getResourceTypeLabel(res.type)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleFavourite(res.id)}
+                            aria-label="إزالة من المفضلة"
+                            className="min-w-[44px] min-h-[44px] -m-2 flex items-center justify-center text-[#8F0012] cursor-pointer"
+                          >
+                            <Heart strokeWidth={1.6} className="w-4 h-4 fill-[#8F0012]" />
+                          </button>
+                        </div>
+                        <h3 className="text-base font-bold text-[#6B0010]">{res.title}</h3>
+                        <p className="text-xs text-[#6B0010]/75 mt-1.5 line-clamp-2 leading-relaxed">
+                          {res.description}
+                        </p>
                       </div>
                       <button
+                        type="button"
                         onClick={() => setSelectedResource(res)}
-                        className="px-3 py-1.5 bg-[#5E000B] text-white rounded-lg text-xs font-bold"
+                        className="btn-burgundy min-h-[44px] w-full text-sm font-bold cursor-pointer"
                       >
-                        عرض
+                        عرض التفاصيل
                       </button>
                     </div>
                   ))}
-                </div>
-              )}
-            </div>
-          ) : selectedCategory ? (
+              </div>
+            )}
+          </section>
+        ) : selectedCategory ? (
+          /* واجهة القسم المختار */
+          <section className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
             <CategoryDetailView
               category={selectedCategory}
               resources={resources}
@@ -295,151 +490,275 @@ export default function App() {
               favourites={favourites}
               onToggleFavourite={handleToggleFavourite}
             />
-          ) : searchQuery.trim() ? (
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-[#EEDDBF]">
-              <button
-                onClick={() => setSearchQuery('')}
-                className="mb-4 px-3 py-1.5 bg-[#FFF9EF] text-[#5E000B] rounded-xl text-xs font-bold flex items-center gap-1.5 border border-[#EEDDBF]"
-              >
-                <ArrowRight className="w-3.5 h-3.5 text-[#FFA800]" />
-                <span>إلغاء البحث</span>
-              </button>
-              <h2 className="text-xl font-bold text-[#5E000B] mb-4">نتائج البحث: "{searchQuery}"</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {globalFilteredResources.map(res => (
-                  <div key={res.id} className="p-4 bg-[#FFF9EF] rounded-xl border border-[#EEDDBF] flex flex-col justify-between">
-                    <div>
-                      <h4 className="font-bold text-sm text-[#5E000B] mb-1">{res.title}</h4>
-                      <p className="text-xs text-gray-600 line-clamp-2 mb-3">{res.description}</p>
-                    </div>
-                    <button
-                      onClick={() => setSelectedResource(res)}
-                      className="w-full py-2 bg-[#5E000B] text-white rounded-lg text-xs font-bold"
-                    >
-                      عرض التفاصيل
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              {/* Introductory Text Box before Calculators */}
-              {config.introText && config.introText.trim() !== '' && (
-                <div className="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-[#EEDDBF] text-right">
-                  <p className="text-xs sm:text-sm font-bold text-[#5E000B] leading-relaxed">
-                    {config.introText}
+          </section>
+        ) : (
+          /* ======================== الصفحة الرئيسية ======================== */
+          <>
+            {/* 1) Hero كتلة عنابية #8F0012 + شبكة مربعات خمرية داكنة متحركة (بدون مستطيل خلف "مكان واحد") */}
+            <section className="relative w-full overflow-hidden bg-[#8F0012] text-[#FFF8EE]">
+              <HeroMarqueeBg />
+
+              <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-8 sm:pt-10 pb-6 sm:pb-8">
+                <div className="max-w-3xl space-y-4 animate-fadeIn">
+                  <h1 className="text-[clamp(2rem,5vw,3.35rem)] font-black text-[#FFF8EE] leading-[1.3] text-balance">
+                    {config.heroTitleBefore ?? PORTAL_CONFIG.hero.titleBefore}{' '}
+                    <span className="text-[#E8A800]">
+                      {config.heroTitleHighlight ?? PORTAL_CONFIG.hero.titleHighlight}
+                    </span>
+                  </h1>
+
+                  <p className="text-base sm:text-lg text-[#FFF8EE]/92 max-w-2xl leading-relaxed">
+                    {config.heroSubtitle || config.introText || PORTAL_CONFIG.hero.subtitle}
                   </p>
                 </div>
-              )}
 
-              {/* The Two Calculators: Always side-by-side on mobile and desktop */}
-              {(config.showGpaCalculator !== false || config.showLoansCalculator !== false) && (
-                <div className="grid grid-cols-2 gap-2 sm:gap-4 text-right">
-                  {/* Calculator 1: حاسبة المعدل الجامعي */}
-                  {config.showGpaCalculator !== false && (
-                    <div className="bg-[#FFF9EF] rounded-2xl p-3 sm:p-5 shadow-sm border border-[#EEDDBF] flex flex-col justify-between h-full hover:shadow-md transition">
-                      <div>
-                        <div className="flex items-center gap-2 sm:gap-3 mb-2">
-                          <div className="w-8 h-8 sm:w-10 sm:h-10 bg-[#5E000B] text-white rounded-xl flex items-center justify-center shrink-0 shadow-sm">
-                            <Calculator className="w-4 h-4 sm:w-5 sm:h-5 text-[#FFA800]" />
-                          </div>
-                          <h3 className="text-xs sm:text-base font-black text-[#5E000B] leading-tight">
-                            {config.gpaCalculatorTitle || 'حاسبة المعدل الجامعي'}
-                          </h3>
-                        </div>
-                        <p className="text-[10px] sm:text-xs text-gray-600 mb-4 font-medium leading-relaxed">
-                          {config.gpaCalculatorDesc || 'لجميع الكليات والجامعات الحكومية الأردنية'}
-                        </p>
-                      </div>
-                      
-                      {/* Distinct burgundy box button with icon on the RIGHT */}
-                      <a
-                        href={(config.gpaCalculatorUrl || '').trim() || 'https://gpacalculator-blond.vercel.app/'}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => db.trackCalculatorUsage('gpa')}
-                        className="w-full py-2.5 px-2 sm:px-3 text-white rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 shadow-md transition active:scale-95 border hover:opacity-95"
-                        style={{ backgroundColor: config.primaryColor || '#5E000B', borderColor: `${config.accentColor || '#FFA800'}33` }}
+                {/* صف الإحصائيات قابل للإظهار/الإخفاء والتعديل من لوحة التحكم */}
+                {showHeroStats && (
+                  <div className="mt-8 pt-5 border-t border-[#FFF8EE]/20 grid grid-cols-3 gap-4 sm:gap-10 max-w-xl">
+                    {heroStats.map((stat, idx) => (
+                      <div
+                        key={stat.id}
+                        className={idx > 0 ? 'border-r border-[#FFF8EE]/20 pr-4 sm:pr-8' : ''}
                       >
-                        <Calculator className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" style={{ color: config.accentColor || '#FFA800' }} />
-                        <span>فتح الحاسبة</span>
-                      </a>
-                    </div>
-                  )}
-
-                  {/* Calculator 2: حاسبة نقاط القروض والمنح */}
-                  {config.showLoansCalculator !== false && (
-                    <div className="bg-[#FFF9EF] rounded-2xl p-3 sm:p-5 shadow-sm border border-[#EEDDBF] flex flex-col justify-between h-full hover:shadow-md transition">
-                      <div>
-                        <div className="flex items-center gap-2 sm:gap-3 mb-2">
-                          <div 
-                            className="w-8 h-8 sm:w-10 sm:h-10 text-white rounded-xl flex items-center justify-center shrink-0 shadow-sm"
-                            style={{ backgroundColor: config.primaryColor || '#5E000B' }}
-                          >
-                            <Award className="w-4 h-4 sm:w-5 sm:h-5" style={{ color: config.accentColor || '#FFA800' }} />
-                          </div>
-                          <h3 className="text-xs sm:text-base font-black leading-tight" style={{ color: config.primaryColor || '#5E000B' }}>
-                            {config.loansCalculatorTitle || 'حاسبة نقاط القروض والمنح'}
-                          </h3>
+                        <div className="text-2xl sm:text-4xl font-black text-[#E8A800] leading-none">
+                          <CountUp target={stat.value} suffix={stat.suffix} />
                         </div>
-                        <p className="text-[10px] sm:text-xs text-gray-600 mb-4 font-medium leading-relaxed">
-                          {config.loansCalculatorDesc || 'لجميع الكليات والجامعات الحكومية الأردنية'}
-                        </p>
+                        <div className="mt-2 text-xs sm:text-sm font-bold text-[#FFF8EE]/85">
+                          {stat.label}
+                        </div>
                       </div>
-                      
-                      {/* Distinct burgundy box button with icon on the RIGHT */}
-                      <a
-                        href={(config.loansCalculatorUrl || '').trim() || 'https://2-lajneh2.vercel.app/'}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => db.trackCalculatorUsage('loans')}
-                        className="w-full py-2.5 px-2 sm:px-3 text-white rounded-xl text-[11px] sm:text-xs font-black flex items-center justify-center gap-1.5 sm:gap-2 shadow-md transition active:scale-95 border hover:opacity-95"
-                        style={{ backgroundColor: config.primaryColor || '#5E000B', borderColor: `${config.accentColor || '#FFA800'}33` }}
-                      >
-                        <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" style={{ color: config.accentColor || '#FFA800' }} />
-                        <span>فتح الحاسبة</span>
-                      </a>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Social Pages & Facebook Groups Stack: Icons on the RIGHT */}
-              <div className="space-y-3 max-w-lg mx-auto">
-                <div className="text-xs sm:text-sm font-black text-right mb-2" style={{ color: config.primaryColor || '#5E000B' }}>
-                  {config.socialSectionTitle || '📌 الصفحات والجروبات الرسمية:'}
-                </div>
-                {socialLinks.filter(s => s.isActive !== false).map((soc) => (
-                  <a
-                    key={soc.id}
-                    href={soc.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => db.trackSocialClick(soc.id, soc.title)}
-                    className="w-full py-3 px-4 text-white rounded-2xl font-bold text-xs sm:text-sm flex items-center gap-3 shadow-md hover:shadow-xl transform hover:-translate-y-0.5 active:scale-95 transition-all duration-200 border group hover:opacity-95"
-                    style={{ backgroundColor: config.primaryColor || '#5E000B', borderColor: `${config.accentColor || '#FFA800'}4D` }}
-                  >
-                    {/* Icon on the RIGHT */}
-                    <div 
-                      className="w-8 h-8 sm:w-9 sm:h-9 bg-[#960112] rounded-xl flex items-center justify-center shrink-0 border text-white"
-                      style={{ borderColor: `${config.accentColor || '#FFA800'}4D` }}
-                    >
-                      {getSocialIcon(soc.icon)}
-                    </div>
-                    {/* Text */}
-                    <span className="flex-1 text-right font-bold transition">{soc.title}</span>
-                  </a>
-                ))}
+                    ))}
+                  </div>
+                )}
               </div>
-            </div>
-          )}
+            </section>
 
-        </main>
+            {/* 2) شريط التخصصات الأفقي الرفيع على الخلفية الخمرية (LTR) + 3) لوحة شرح مغلقة افتراضياً */}
+            {showDepartments && (
+              <DepartmentsIndex
+                departments={config.departments || PORTAL_CONFIG.departments}
+                studiesHeading={config.deptStudiesHeading || 'ماذا ستدرس'}
+                careersHeading={config.deptCareersHeading || 'مجالات العمل'}
+                studyPlanLabel={config.deptStudyPlanLabel || 'الخطة الدراسية'}
+                resourcesLabel={config.deptResourcesLabel || 'المصادر والمذكرات'}
+                groupLabel={config.deptGroupLabel || 'جروب التخصص'}
+              />
+            )}
 
-      </div>
+            {/* 4) الحاسبتان — بطاقتان صغيرتان جنب بعض بنفس الارتفاع */}
+            {(config.showGpaCalculator !== false || config.showLoansCalculator !== false) && (
+              <section id="calculators" className="w-full bg-[#FFF8EE] pt-8 pb-6 sm:pt-9 sm:pb-6">
+                <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-4">
+                  <div className="space-y-1.5">
+                    <h2 className="text-2xl sm:text-3xl font-black text-[#6B0010]">
+                      {config.calculatorsSectionTitle || PORTAL_CONFIG.calculators.sectionTitle}
+                    </h2>
+                    <div className="w-10 h-[3px] bg-[#E8A800]" aria-hidden="true" />
+                    {(config.calculatorsSectionSubtitle ?? PORTAL_CONFIG.calculators.sectionSubtitle) && (
+                      <p className="text-sm sm:text-base text-[#6B0010]/80 pt-0.5">
+                        {config.calculatorsSectionSubtitle ?? PORTAL_CONFIG.calculators.sectionSubtitle}
+                      </p>
+                    )}
+                  </div>
 
-      {/* Resource Modal */}
+                  <div
+                    className={`grid gap-4 items-stretch ${
+                      config.showGpaCalculator !== false && config.showLoansCalculator !== false
+                        ? 'grid-cols-1 sm:grid-cols-2'
+                        : 'grid-cols-1 max-w-md'
+                    }`}
+                  >
+                    {/* البطاقة الأولى: حاسبة المعدل الجامعي (#8F0012) */}
+                    {config.showGpaCalculator !== false && (
+                      <Reveal delayMs={40} className="h-full">
+                        <a
+                          href={gpaUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => db.trackCalculatorUsage('gpa')}
+                          className="calc-banner w-full h-full min-h-[176px] bg-[#8F0012] text-[#FFF8EE] p-5 sm:p-6 flex items-stretch justify-between gap-4 group"
+                        >
+                          <div className="flex-1 flex flex-col justify-between gap-3.5 min-w-0">
+                            <div className="flex flex-col gap-1.5">
+                              <h3 className="text-[17px] sm:text-[19px] font-black text-[#FFF8EE] leading-snug min-h-[1.7rem]">
+                                {config.gpaCalculatorTitle || PORTAL_CONFIG.calculators.gpa.title}
+                              </h3>
+                              <p className="text-xs sm:text-sm text-[#FFF8EE]/88 leading-relaxed line-clamp-2 min-h-[2.6rem]">
+                                {config.gpaCalculatorDesc || PORTAL_CONFIG.calculators.gpa.description}
+                              </p>
+                            </div>
+
+                            <div className="mt-auto self-start inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[144px] px-4 rounded-[9px] bg-[#FFF8EE] text-[#8F0012] text-xs sm:text-sm font-black">
+                              <span>{config.gpaCalculatorCta || PORTAL_CONFIG.calculators.gpa.cta}</span>
+                              <ArrowLeft
+                                strokeWidth={2}
+                                className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-1"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-center shrink-0 self-center">
+                            <GpaBannerVisual />
+                          </div>
+                        </a>
+                      </Reveal>
+                    )}
+
+                    {/* البطاقة الثانية: حاسبة نقاط القروض والمنح (#6B0010) */}
+                    {config.showLoansCalculator !== false && (
+                      <Reveal delayMs={90} className="h-full">
+                        <a
+                          href={loansUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => db.trackCalculatorUsage('loans')}
+                          className="calc-banner w-full h-full min-h-[176px] bg-[#6B0010] text-[#FFF8EE] p-5 sm:p-6 flex items-stretch justify-between gap-4 group"
+                        >
+                          <div className="flex-1 flex flex-col justify-between gap-3.5 min-w-0">
+                            <div className="flex flex-col gap-1.5">
+                              <h3 className="text-[17px] sm:text-[19px] font-black text-[#FFF8EE] leading-snug min-h-[1.7rem]">
+                                {config.loansCalculatorTitle || PORTAL_CONFIG.calculators.loans.title}
+                              </h3>
+                              <p className="text-xs sm:text-sm text-[#FFF8EE]/88 leading-relaxed line-clamp-2 min-h-[2.6rem]">
+                                {config.loansCalculatorDesc || PORTAL_CONFIG.calculators.loans.description}
+                              </p>
+                            </div>
+
+                            <div className="mt-auto self-start inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[144px] px-4 rounded-[9px] bg-[#FFF8EE] text-[#6B0010] text-xs sm:text-sm font-black">
+                              <span>{config.loansCalculatorCta || PORTAL_CONFIG.calculators.loans.cta}</span>
+                              <ArrowLeft
+                                strokeWidth={2}
+                                className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-1"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-center shrink-0 self-center">
+                            <LoansBannerVisual />
+                          </div>
+                        </a>
+                      </Reveal>
+                    )}
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {/* 5) خانة الأقسام والمصادر — ظاهرة دائماً ما لم يُخفِها الأدمن من لوحة التحكم */}
+            {config.showSidebar !== false && (
+              <section id="sections" className="w-full bg-[#FFF8EE] py-6 sm:py-6 scroll-mt-24">
+                <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-4">
+                  <div className="space-y-1.5">
+                    <h2 className="text-2xl sm:text-3xl font-black text-[#6B0010]">
+                      {config.sectionsTitle || PORTAL_CONFIG.sectionsTitle}
+                    </h2>
+                    <div className="w-10 h-[3px] bg-[#E8A800]" aria-hidden="true" />
+                  </div>
+
+                  {activeCategories.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
+                      {activeCategories.map((cat, idx) => {
+                        const count = resources.filter(
+                          (r) => r.categoryId === cat.id && r.isAvailable !== false
+                        ).length;
+
+                        return (
+                          <Reveal key={cat.id} delayMs={(idx % 3) * 40} className="h-full">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                db.trackCategoryVisit(cat.id);
+                                setSelectedCategory(cat);
+                                window.scrollTo({ top: 0, behavior: 'smooth' });
+                              }}
+                              className="portal-card w-full h-full min-h-[140px] p-5 text-right flex flex-col justify-between gap-4 cursor-pointer group"
+                            >
+                              <div className="space-y-2">
+                                <div className="w-10 h-10 rounded-full bg-[#8F0012] text-[#E8A800] flex items-center justify-center">
+                                  {renderCategoryIcon(cat.iconName, 'w-5 h-5')}
+                                </div>
+                                <h3 className="text-base font-extrabold text-[#6B0010] group-hover:text-[#8F0012] transition-colors">
+                                  {cat.name}
+                                </h3>
+                                <p className="text-xs sm:text-[13px] text-[#6B0010]/75 line-clamp-2 leading-relaxed">
+                                  {cat.description}
+                                </p>
+                              </div>
+
+                              <div className="flex items-center justify-between text-xs pt-2 border-t border-[#6B0010]/12 text-[#6B0010]/75">
+                                <span>{count} {count === 1 ? 'ملف' : 'ملفات'}</span>
+                                <ArrowLeft
+                                  strokeWidth={1.7}
+                                  className="w-4 h-4 text-[#8F0012] transition-transform duration-150 group-hover:-translate-x-1"
+                                />
+                              </div>
+                            </button>
+                          </Reveal>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="portal-card p-6 text-center text-sm font-bold text-[#6B0010]/75">
+                      لا توجد أقسام مفعّلة حالياً. يمكن تفعيلها أو إضافتها من لوحة التحكم.
+                    </div>
+                  )}
+                </div>
+              </section>
+            )}
+
+            {/* 6) الروابط الرسمية — الاسم فقط بدون نصوص صغيرة تحت الأسماء */}
+            {showOfficialLinks && displayedSocialLinks.length > 0 && (
+              <section id="official-links" className="w-full bg-[#FFF8EE] pt-6 pb-10 sm:pt-6 sm:pb-12 scroll-mt-24">
+                <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-4">
+                  <div className="space-y-1.5">
+                    <h2 className="text-2xl sm:text-3xl font-black text-[#6B0010]">
+                      {config.socialSectionTitle || PORTAL_CONFIG.officialLinksTitle}
+                    </h2>
+                    <div className="w-10 h-[3px] bg-[#E8A800]" aria-hidden="true" />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-stretch">
+                    {displayedSocialLinks.map((soc, idx) => (
+                      <Reveal key={soc.id} delayMs={idx * 45} className="h-full">
+                        <a
+                          href={soc.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => db.trackSocialClick(soc.id, soc.title)}
+                          className="portal-card h-full min-h-[76px] p-4 sm:px-5 flex items-center justify-between gap-4 group"
+                        >
+                          <div className="flex items-center gap-4 min-w-0">
+                            <span className="w-11 h-11 rounded-[12px] bg-[#8F0012] text-[#FFF8EE] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                              {renderPlatformBrandIcon(soc.icon, soc.title)}
+                            </span>
+                            <span className="text-base font-extrabold text-[#6B0010] group-hover:text-[#8F0012] transition-colors truncate">
+                              {soc.title}
+                            </span>
+                          </div>
+
+                          <ArrowLeft
+                            strokeWidth={1.8}
+                            className="w-5 h-5 text-[#8F0012] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
+                          />
+                        </a>
+                      </Reveal>
+                    ))}
+                  </div>
+                </div>
+              </section>
+            )}
+          </>
+        )}
+      </main>
+
+      {/* الفوتر العنابي المرتب بالشعارين (ملاصق لآخر قسم بلا فراغ كبير) */}
+      <Footer
+        config={config}
+        onLogoSecretClick={handleLogoSecretClick}
+        onTasharukSecretClick={handleTasharukSecretClick}
+      />
+
+      {/* نافذة تفاصيل المورد */}
       <ResourceModal
         resource={selectedResource}
         onClose={() => setSelectedResource(null)}
@@ -447,17 +766,7 @@ export default function App() {
         onToggleFavourite={handleToggleFavourite}
       />
 
-      {/* GPA Calculator Modal */}
-      {showGpaModal && (
-        <GpaCalculatorModal onClose={() => setShowGpaModal(false)} />
-      )}
-
-      {/* Loans Calculator Modal */}
-      {showLoansModal && (
-        <LoansCalculatorModal onClose={() => setShowLoansModal(false)} />
-      )}
-
-      {/* Admin Login Modal */}
+      {/* بوابة دخول الأدمن العادي / السوبر أدمن */}
       {showAdminLoginModal && (
         <AdminLoginModal
           onClose={() => setShowAdminLoginModal(false)}
@@ -468,7 +777,7 @@ export default function App() {
         />
       )}
 
-      {/* Master Login Modal */}
+      {/* بوابة دخول الأدمن المخفي */}
       {showMasterLoginModal && (
         <MasterLoginModal
           onClose={() => setShowMasterLoginModal(false)}
@@ -478,13 +787,6 @@ export default function App() {
           }}
         />
       )}
-
-      <Footer
-        config={config}
-        onLogoSecretClick={handleLogoSecretClick}
-        onTasharukSecretClick={handleTasharukSecretClick}
-      />
-
     </div>
   );
 }

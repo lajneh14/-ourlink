@@ -55,24 +55,66 @@ export interface Category {
   isActive: boolean;
 }
 
+export interface HeroStatConfig {
+  id: string;
+  label: string;
+  value: number;
+  suffix: string;
+}
+
+export interface DepartmentConfig {
+  id: string;
+  name: string;
+  icon: 'electrical' | 'mechanical' | 'aero' | 'civil' | 'biomedical' | 'chemical' | 'industrial' | 'nuclear';
+  description: string;
+  studies: string[];
+  careers: string[];
+  links: {
+    studyPlan: string;
+    resources: string;
+    group: string;
+  };
+  isActive?: boolean;
+}
+
 export interface SiteConfig {
   siteTitle: string;
   siteSubtitle: string;
   announcementText: string;
   showAnnouncement: boolean;
   logoUrl: string;
+  tasharukLogoUrl?: string;
   footerText: string;
+  footerNote?: string;
   primaryColor: string;
   accentColor?: string;
+  heroTitleBefore?: string;
+  heroTitleHighlight?: string;
+  heroSubtitle?: string;
+  heroShowStats?: boolean;
+  heroStats?: HeroStatConfig[];
+  showDepartments?: boolean;
+  departments?: DepartmentConfig[];
+  deptStudiesHeading?: string;
+  deptCareersHeading?: string;
+  deptStudyPlanLabel?: string;
+  deptResourcesLabel?: string;
+  deptGroupLabel?: string;
   showGpaCalculator?: boolean;
   showLoansCalculator?: boolean;
   showSidebar?: boolean;
+  showOfficialLinks?: boolean;
+  calculatorsSectionTitle?: string;
+  calculatorsSectionSubtitle?: string;
   gpaCalculatorTitle?: string;
   gpaCalculatorDesc?: string;
+  gpaCalculatorCta?: string;
   gpaCalculatorUrl?: string;
   loansCalculatorTitle?: string;
   loansCalculatorDesc?: string;
+  loansCalculatorCta?: string;
   loansCalculatorUrl?: string;
+  sectionsTitle?: string;
   socialSectionTitle?: string;
   introText?: string;
 }

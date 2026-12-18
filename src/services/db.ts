@@ -119,11 +119,13 @@ const buildAnalyticsPayload = (a: AnalyticsData) => ({
   analyticsVersion: 4,
 });
 
+const stripUndefined = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
+
 const pushLiveToCloud = async (username: string) => {
   const path = 'portal_state/live';
   try {
     await setDoc(doc(firestoreDb, 'portal_state', 'live'), {
-      config: db.getConfig(),
+      config: stripUndefined(db.getConfig()),
       categories: db.getCategories().slice(0, 100),
       resources: db.getResources().slice(0, 500),
       socialLinks: db.getSocialLinks().slice(0, 100),
@@ -141,7 +143,7 @@ const pushDraftToCloud = async (isPending: boolean, draft: DraftData, username: 
   try {
     await setDoc(doc(firestoreDb, 'portal_state', 'draft'), {
       isPending,
-      config: draft.config,
+      config: stripUndefined(draft.config),
       categories: (draft.categories || []).slice(0, 100),
       resources: (draft.resources || []).slice(0, 500),
       socialLinks: (draft.socialLinks || []).slice(0, 100),
@@ -393,15 +395,15 @@ export const db = {
             if (!snap.exists()) return;
             const d = snap.data();
             localStorage.setItem(STORAGE_KEYS.DRAFT_PENDING, d.isPending ? 'true' : 'false');
-            localStorage.setItem(
-              STORAGE_KEYS.DRAFT,
-              JSON.stringify({
-                config: d.config || db.getConfig(),
-                categories: d.categories || db.getCategories(),
-                resources: d.resources || db.getResources(),
-                socialLinks: d.socialLinks || db.getSocialLinks(),
-              })
-            );
+              localStorage.setItem(
+                STORAGE_KEYS.DRAFT,
+                JSON.stringify({
+                  config: { ...initialConfig, ...(d.config || {}) },
+                  categories: d.categories || db.getCategories(),
+                  resources: d.resources || db.getResources(),
+                  socialLinks: d.socialLinks || db.getSocialLinks(),
+                })
+              );
             notifyLiveUpdate();
           },
           (error) => {
@@ -597,7 +599,16 @@ export const db = {
       if (changed) {
         localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(parsed));
       }
-      return { ...initialConfig, ...parsed };
+      return {
+        ...initialConfig,
+        ...parsed,
+        departments: Array.isArray(parsed.departments) && parsed.departments.length > 0
+          ? parsed.departments
+          : initialConfig.departments,
+        heroStats: Array.isArray(parsed.heroStats) && parsed.heroStats.length > 0
+          ? parsed.heroStats
+          : initialConfig.heroStats,
+      };
     } catch {
       return initialConfig;
     }

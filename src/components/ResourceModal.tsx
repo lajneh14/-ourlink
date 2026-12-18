@@ -1,8 +1,18 @@
 import React, { useState } from 'react';
 import { Resource, ResourceType } from '../types';
 import {
-  X, Download, ExternalLink, FileText, Folder, Share2,
-  Heart, Calendar, CheckCircle2, AlertCircle, FileSpreadsheet, AlignRight, Paperclip, Check
+  X,
+  Download,
+  ExternalLink,
+  FileText,
+  Folder,
+  Share2,
+  Heart,
+  Calendar,
+  FileSpreadsheet,
+  AlignRight,
+  Paperclip,
+  Check,
 } from 'lucide-react';
 import { db } from '../services/db';
 
@@ -15,33 +25,48 @@ interface ResourceModalProps {
 
 export const getResourceTypeLabel = (type: ResourceType): string => {
   switch (type) {
-    case 'text': return 'نص ومحتوى';
-    case 'pdf': return 'ملف PDF';
-    case 'word': return 'ملف Word';
-    case 'excel': return 'ملف Excel';
-    case 'docs': return 'Google Docs';
-    case 'drive': return 'Google Drive';
-    case 'form': return 'نموذج Form';
-    case 'image': return 'صورة';
-    case 'video': return 'فيديو';
-    case 'channel': return 'قناة';
-    case 'internal': return 'محتوى داخلي';
-    default: return 'رابط';
+    case 'text':
+      return 'نص ومحتوى';
+    case 'pdf':
+      return 'PDF';
+    case 'word':
+      return 'Word';
+    case 'excel':
+      return 'Excel';
+    case 'docs':
+      return 'Google Docs';
+    case 'drive':
+      return 'Google Drive';
+    case 'form':
+      return 'Form';
+    case 'image':
+      return 'صورة';
+    case 'video':
+      return 'فيديو';
+    case 'channel':
+      return 'قناة';
+    case 'internal':
+      return 'محتوى داخلي';
+    default:
+      return 'رابط';
   }
 };
 
-const getTypeIcon = (type: ResourceType, className = 'w-6 h-6') => {
+const getTypeIcon = (type: ResourceType, className = 'w-5 h-5') => {
+  const props = { className, strokeWidth: 1.6 };
   switch (type) {
-    case 'text': return <AlignRight className={className} />;
-    case 'excel': return <FileSpreadsheet className={className} />;
+    case 'text':
+      return <AlignRight {...props} />;
+    case 'excel':
+      return <FileSpreadsheet {...props} />;
     case 'pdf':
     case 'word':
     case 'docs':
-      return <FileText className={className} />;
+      return <FileText {...props} />;
     case 'drive':
-      return <Folder className={className} />;
+      return <Folder {...props} />;
     default:
-      return <ExternalLink className={className} />;
+      return <ExternalLink {...props} />;
   }
 };
 
@@ -49,230 +74,222 @@ export const ResourceModal: React.FC<ResourceModalProps> = ({
   resource,
   onClose,
   isFavourite,
-  onToggleFavourite
+  onToggleFavourite,
 }) => {
   const [copied, setCopied] = useState(false);
 
   if (!resource) return null;
 
-  const hasValidUrl = Boolean(resource.url && resource.url.trim() && resource.url.trim() !== '#');
+  const hasValidUrl = Boolean(
+    resource.url && resource.url.trim() && resource.url.trim() !== '#'
+  );
   const attachments = resource.attachments || [];
 
   const handleShare = () => {
     if (navigator.share) {
-      navigator.share({
-        title: resource.title,
-        text: resource.description,
-        url: hasValidUrl ? resource.url : window.location.href
-      }).catch(() => {});
+      navigator
+        .share({
+          title: resource.title,
+          text: resource.description,
+          url: hasValidUrl ? resource.url : window.location.href,
+        })
+        .catch(() => {});
     } else if (navigator.clipboard) {
-      void navigator.clipboard.writeText(hasValidUrl ? resource.url : window.location.href);
+      void navigator.clipboard.writeText(
+        hasValidUrl ? resource.url : window.location.href
+      );
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      window.setTimeout(() => setCopied(false), 2000);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
-      <div className="bg-[#FFF9EF] rounded-3xl max-w-xl w-full p-6 md:p-8 shadow-2xl border-2 border-[#FFA800] relative max-h-[90vh] overflow-y-auto">
-        
-        {/* Close Button */}
+    <div
+      className="fixed inset-0 z-50 bg-[#2B1416]/45 flex items-center justify-center p-4 animate-fadeIn"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div className="bg-[#FFFFFF] text-[#2B1416] max-w-xl w-full p-6 sm:p-8 rounded-[14px] border border-[#E6D9C6] shadow-lg relative max-h-[90vh] overflow-y-auto">
+        {/* زر الإغلاق */}
         <button
+          type="button"
           onClick={onClose}
-          className="absolute top-5 left-5 p-2 bg-[#FBF2E3] hover:bg-[#FFA800] text-[#5E000B] rounded-full transition shadow"
-          title="إغلاق"
+          aria-label="إغلاق"
+          className="absolute top-4 left-4 w-11 h-11 rounded-[10px] hover:bg-[#F4E9D8] text-[#664D4F] hover:text-[#2B1416] flex items-center justify-center transition-colors cursor-pointer"
         >
-          <X className="w-5 h-5" />
+          <X strokeWidth={1.6} className="w-5 h-5" />
         </button>
 
-        {/* Top Header Badge & Type */}
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-12 h-12 bg-[#960112] text-[#FFA800] rounded-2xl flex items-center justify-center shadow-md shrink-0">
+        {/* الأيقونة ونوع المورد */}
+        <div className="flex items-center gap-3 mb-4 pl-12">
+          <div className="w-11 h-11 rounded-[10px] bg-[#F4E9D8] text-[#8F0012] flex items-center justify-center shrink-0">
             {getTypeIcon(resource.type)}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="bg-[#FFA800]/20 text-[#5E000B] text-xs font-bold px-2.5 py-1 rounded-full border border-[#FFA800]">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#664D4F]">
+            <span className="font-bold text-[#2B1416]">
               {getResourceTypeLabel(resource.type)}
             </span>
-            <span className="text-xs text-gray-500 inline-flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5" /> {resource.updatedAt}
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1">
+              <Calendar strokeWidth={1.6} className="w-3.5 h-3.5" />
+              {resource.updatedAt}
             </span>
           </div>
         </div>
 
-        {/* Title */}
-        <h2 className="text-xl md:text-2xl font-black text-[#5E000B] mb-3 leading-tight">
+        {/* العنوان */}
+        <h2 className="text-xl sm:text-2xl font-extrabold text-[#2B1416] mb-3 leading-snug">
           {resource.title}
         </h2>
 
-        {/* Description */}
+        {/* الوصف */}
         {resource.description && (
-          <p className="text-sm text-gray-700 leading-relaxed mb-4 bg-[#FBF2E3] p-4 rounded-2xl border border-gray-200">
+          <p className="text-sm text-[#664D4F] leading-relaxed mb-5">
             {resource.description}
           </p>
         )}
 
-        {/* Direct Embedded Text Content */}
+        {/* المحتوى النصي المباشر */}
         {resource.textContent && resource.textContent.trim() !== '' && (
-          <div className="mb-5 bg-white p-4 rounded-2xl border border-[#DFCEB4] shadow-xs">
-            <div className="text-xs font-black text-[#5E000B] mb-2 flex items-center gap-1.5">
-              <AlignRight className="w-4 h-4 text-[#FFA800]" />
-              <span>النص والمحتوى المرفق:</span>
-            </div>
-            <div className="text-xs sm:text-sm text-[#2D1517] whitespace-pre-wrap leading-relaxed">
+          <div className="mb-5 bg-[#FFF8EE] p-4 rounded-[12px] border border-[#E6D9C6]">
+            <div className="text-xs font-bold text-[#2B1416] mb-2">النص المرفق</div>
+            <div className="text-sm text-[#2B1416]/90 whitespace-pre-wrap leading-relaxed">
               {resource.textContent}
             </div>
           </div>
         )}
 
-        {/* Direct Local Uploaded File */}
+        {/* ملف مرفق مباشر */}
         {resource.fileDataUrl && (
-          <div className="mb-5">
+          <div className="mb-5 bg-[#FFF8EE] p-3.5 rounded-[12px] border border-[#E6D9C6] flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#2B1416] truncate">
+              <Paperclip strokeWidth={1.6} className="w-4 h-4 text-[#8F0012] shrink-0" />
+              <span className="truncate">{resource.fileName || 'ملف مرفق'}</span>
+              {resource.fileSize && (
+                <span className="text-[#664D4F]">({resource.fileSize})</span>
+              )}
+            </div>
             <a
               href={resource.fileDataUrl}
-              download={resource.fileName || `${resource.title}.file`}
+              download={resource.fileName || 'file'}
               onClick={() => db.trackDownload(resource.id, resource.title)}
-              className="w-full py-3 px-4 bg-[#5E000B] hover:bg-[#74000E] text-white rounded-2xl text-xs font-bold flex items-center justify-between shadow"
+              className="btn-burgundy min-h-[40px] px-4 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
             >
-              <div className="flex items-center gap-2 truncate">
-                <Download className="w-4 h-4 text-[#FFA800] shrink-0" />
-                <span className="truncate">تحميل الملف: {resource.fileName || resource.title}</span>
-              </div>
-              {resource.fileSize && (
-                <span className="text-[10px] bg-white/15 px-2 py-0.5 rounded shrink-0">{resource.fileSize}</span>
-              )}
+              <Download strokeWidth={1.6} className="w-3.5 h-3.5" />
+              <span>تنزيل</span>
             </a>
           </div>
         )}
 
-        {/* Multiple Attachments List */}
+        {/* المرفقات المتعددة */}
         {attachments.length > 0 && (
-          <div className="mb-5 space-y-2.5">
-            <div className="text-xs font-black text-[#5E000B] flex items-center gap-1.5">
-              <Paperclip className="w-4 h-4 text-[#FFA800]" />
-              <span>المرفقات الإضافية ({attachments.length}):</span>
+          <div className="mb-6 space-y-2.5">
+            <div className="text-xs font-bold text-[#2B1416]">
+              مرفقات إضافية ({attachments.length})
             </div>
-            {attachments.map((att) => (
-              <div key={att.id} className="bg-white p-3.5 rounded-2xl border border-[#DFCEB4] space-y-2 shadow-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-8 h-8 rounded-xl bg-[#F3E5CE] text-[#5E000B] flex items-center justify-center shrink-0">
-                      {getTypeIcon(att.kind, 'w-4 h-4')}
+            {attachments.map((att) => {
+              const attHasUrl = Boolean(att.url && att.url.trim() && att.url.trim() !== '#');
+              return (
+                <div
+                  key={att.id}
+                  className="bg-[#FFF8EE] p-3.5 rounded-[12px] border border-[#E6D9C6] space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="text-[11px] text-[#664D4F] shrink-0">
+                        {getResourceTypeLabel(att.kind)}
+                      </span>
+                      <span className="text-xs font-bold text-[#2B1416] truncate">
+                        {att.label}
+                      </span>
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-xs font-black text-[#5E000B] truncate">{att.label || 'مرفق'}</div>
-                      <div className="text-[10px] text-gray-500 font-bold">{getResourceTypeLabel(att.kind)}</div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {att.fileDataUrl && (
+                        <a
+                          href={att.fileDataUrl}
+                          download={att.fileName || 'attachment'}
+                          className="btn-burgundy min-h-[36px] px-3 text-[11px] font-bold inline-flex items-center gap-1"
+                        >
+                          <Download strokeWidth={1.6} className="w-3 h-3" />
+                          <span>ملف</span>
+                        </a>
+                      )}
+                      {attHasUrl && (
+                        <a
+                          href={att.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="min-h-[36px] px-3 rounded-[8px] border border-[#E6D9C6] bg-white hover:bg-[#F4E9D8] text-[11px] font-bold text-[#2B1416] inline-flex items-center gap-1"
+                        >
+                          <ExternalLink strokeWidth={1.6} className="w-3 h-3 text-[#8F0012]" />
+                          <span>فتح</span>
+                        </a>
+                      )}
                     </div>
                   </div>
-
-                  {att.fileDataUrl ? (
-                    <a
-                      href={att.fileDataUrl}
-                      download={att.fileName || att.label || 'attachment'}
-                      onClick={() => db.trackDownload(resource.id, att.label || resource.title)}
-                      className="px-3 py-1.5 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-[11px] font-bold flex items-center gap-1 shrink-0"
-                    >
-                      <Download className="w-3.5 h-3.5 text-[#FFA800]" />
-                      <span>تحميل</span>
-                    </a>
-                  ) : att.url && att.url.trim() && att.url.trim() !== '#' ? (
-                    <a
-                      href={att.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => db.trackDownload(resource.id, att.label || resource.title)}
-                      className="px-3 py-1.5 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-[11px] font-bold flex items-center gap-1 shrink-0"
-                    >
-                      <ExternalLink className="w-3.5 h-3.5 text-[#FFA800]" />
-                      <span>فتح</span>
-                    </a>
-                  ) : null}
+                  {att.textContent && (
+                    <div className="text-xs text-[#664D4F] whitespace-pre-wrap leading-relaxed pt-1">
+                      {att.textContent}
+                    </div>
+                  )}
                 </div>
-
-                {att.textContent && att.textContent.trim() !== '' && (
-                  <div className="text-xs text-[#2D1517] bg-[#FFF9EF] p-3 rounded-xl border border-[#EEDDBF] whitespace-pre-wrap leading-relaxed">
-                    {att.textContent}
-                  </div>
-                )}
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
-        {/* Metadata Details */}
-        <div className="grid grid-cols-2 gap-3 mb-6 text-xs font-medium text-gray-600">
-          {resource.fileSize && (
-            <div className="bg-white p-3 rounded-xl border border-gray-200 flex items-center justify-between">
-              <span>حجم الملف:</span>
-              <span className="font-bold text-[#960112]">{resource.fileSize}</span>
-            </div>
-          )}
-          {resource.specialization && (
-            <div className="bg-white p-3 rounded-xl border border-gray-200 flex items-center justify-between">
-              <span>التخصص:</span>
-              <span className="font-bold text-[#960112]">{resource.specialization}</span>
-            </div>
-          )}
-          {resource.year && (
-            <div className="bg-white p-3 rounded-xl border border-gray-200 flex items-center justify-between">
-              <span>السنة الدراسية:</span>
-              <span className="font-bold text-[#960112]">{resource.year}</span>
-            </div>
-          )}
-          <div className="bg-white p-3 rounded-xl border border-gray-200 flex items-center justify-between">
-            <span>الحالة:</span>
-            <span className={`font-bold flex items-center gap-1 ${resource.isAvailable ? 'text-green-700' : 'text-red-600'}`}>
-              {resource.isAvailable ? <CheckCircle2 className="w-3.5 h-3.5" /> : <AlertCircle className="w-3.5 h-3.5" />}
-              {resource.isAvailable ? 'متاح' : 'غير متاح'}
-            </span>
+        {/* معلومات التوفر */}
+        {resource.specialization && (
+          <div className="text-xs text-[#664D4F] mb-5 pt-3 border-t border-[#F4E9D8]">
+            التخصص: <span className="font-bold text-[#2B1416]">{resource.specialization}</span>
           </div>
-        </div>
+        )}
 
-        {/* Actions */}
-        <div className="flex flex-col sm:flex-row gap-3 pt-4 border-t border-gray-200">
+        {/* الأزرار */}
+        <div className="flex items-center gap-3 pt-2">
           {hasValidUrl && (
             <a
               href={resource.url}
               target="_blank"
               rel="noopener noreferrer"
-              className={`flex-1 py-3 px-6 rounded-xl font-bold flex items-center justify-center gap-2 shadow-md transition ${
-                resource.isAvailable
-                  ? 'bg-[#960112] hover:bg-[#B31224] text-white cursor-pointer'
-                  : 'bg-gray-300 text-gray-500 pointer-events-none'
-              }`}
+              onClick={() => db.trackDownload(resource.id, resource.title)}
+              className="btn-burgundy flex-1 min-h-[46px] px-5 text-sm font-bold inline-flex items-center justify-center gap-2"
             >
-              {['pdf', 'word', 'excel'].includes(resource.type) ? (
-                <Download className="w-5 h-5 text-[#FFA800]" />
+              {resource.type === 'pdf' ? (
+                <Download strokeWidth={1.6} className="w-4 h-4" />
               ) : (
-                <ExternalLink className="w-5 h-5 text-[#FFA800]" />
+                <ExternalLink strokeWidth={1.6} className="w-4 h-4" />
               )}
-              <span>{['pdf', 'word', 'excel'].includes(resource.type) ? 'فتح / تحميل الملف' : 'فتح الرابط'}</span>
+              <span>{resource.type === 'pdf' ? 'تحميل الملف' : 'فتح الرابط'}</span>
             </a>
           )}
 
           <button
+            type="button"
             onClick={() => onToggleFavourite(resource.id)}
-            className={`p-3 rounded-xl border font-bold flex items-center justify-center gap-2 transition ${
-              isFavourite
-                ? 'bg-[#FFA800] text-[#5E000B] border-[#FFA800]'
-                : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50'
-            }`}
-            title="حفظ في المفضلة"
+            aria-label={isFavourite ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
+            className="min-w-[46px] min-h-[46px] rounded-[10px] border border-[#E6D9C6] bg-white hover:bg-[#F4E9D8] inline-flex items-center justify-center transition-colors cursor-pointer"
           >
-            <Heart className={`w-5 h-5 ${isFavourite ? 'fill-[#5E000B]' : ''}`} />
-            <span className="sm:hidden">{isFavourite ? 'مفضلة' : 'حفظ'}</span>
+            <Heart
+              strokeWidth={1.6}
+              className={`w-5 h-5 ${isFavourite ? 'fill-[#8F0012] text-[#8F0012]' : 'text-[#664D4F]'}`}
+            />
           </button>
 
           <button
+            type="button"
             onClick={handleShare}
-            className="p-3 bg-white hover:bg-gray-50 text-gray-700 border border-gray-300 rounded-xl font-bold flex items-center justify-center gap-2 transition"
-            title="مشاركة المورد"
+            aria-label="مشاركة الرابط"
+            className="min-w-[46px] min-h-[46px] rounded-[10px] border border-[#E6D9C6] bg-white hover:bg-[#F4E9D8] inline-flex items-center justify-center transition-colors cursor-pointer"
           >
-            {copied ? <Check className="w-5 h-5 text-green-600" /> : <Share2 className="w-5 h-5 text-[#960112]" />}
-            <span className="sm:hidden">{copied ? 'تم النسخ' : 'مشاركة'}</span>
+            {copied ? (
+              <Check strokeWidth={1.6} className="w-5 h-5 text-[#8F0012]" />
+            ) : (
+              <Share2 strokeWidth={1.6} className="w-5 h-5 text-[#664D4F]" />
+            )}
           </button>
         </div>
-
       </div>
     </div>
   );

@@ -23,6 +23,29 @@ export interface ResourceAttachment {
   fileSize?: string;
 }
 
+export type ContentDisplayMode =
+  | 'cards'
+  | 'inline_full'
+  | 'list'
+  | 'accordion'
+  | 'all';
+
+export type ContentFormatMode =
+  | 'all'
+  | 'text'
+  | 'file'
+  | 'link'
+  | 'text_and_file'
+  | 'text_and_link'
+  | 'file_and_link';
+
+export type ResourcePresentationStyle =
+  | 'auto'
+  | 'modal'
+  | 'inline'
+  | 'direct'
+  | 'all';
+
 export interface Resource {
   id: string;
   categoryId: string;
@@ -34,6 +57,7 @@ export interface Resource {
   fileDataUrl?: string;
   fileName?: string;
   attachments?: ResourceAttachment[];
+  displayStyle?: ResourcePresentationStyle;
   fileSize?: string;
   icon?: string;
   isAvailable: boolean;
@@ -53,6 +77,11 @@ export interface Category {
   color: string;
   order: number;
   isActive: boolean;
+  displayMode?: ContentDisplayMode;
+  contentFormat?: ContentFormatMode;
+  allowViewerModeSwitch?: boolean;
+  introText?: string;
+  attachments?: ResourceAttachment[];
 }
 
 export interface HeroStatConfig {
@@ -60,6 +89,24 @@ export interface HeroStatConfig {
   label: string;
   value: number;
   suffix: string;
+}
+
+export interface SubSpecializationConfig {
+  id: string;
+  name: string;
+  description: string;
+  studies: string[];
+  careers: string[];
+  links: {
+    studyPlan: string;
+    resources: string;
+    group: string;
+  };
+  displayMode?: 'cards' | 'inline_full' | 'accordion' | 'all';
+  contentFormat?: ContentFormatMode;
+  extraNotes?: string;
+  attachments?: ResourceAttachment[];
+  isActive?: boolean;
 }
 
 export interface DepartmentConfig {
@@ -74,6 +121,25 @@ export interface DepartmentConfig {
     resources: string;
     group: string;
   };
+  displayMode?: 'cards' | 'inline_full' | 'accordion' | 'all';
+  contentFormat?: ContentFormatMode;
+  extraNotes?: string;
+  attachments?: ResourceAttachment[];
+  subSpecializations?: SubSpecializationConfig[];
+  isActive?: boolean;
+}
+
+export interface MenuTopicItem {
+  id: string;
+  label: string;
+  target: string; // '#departments', '#calculators', '#sections', '#official-links', 'home', 'specializations', 'favourites', or external URL
+  isActive?: boolean;
+}
+
+export interface MenuDirectoryItem {
+  id: string;
+  label: string;
+  url: string;
   isActive?: boolean;
 }
 
@@ -83,6 +149,7 @@ export interface SiteConfig {
   announcementText: string;
   showAnnouncement: boolean;
   logoUrl: string;
+  transitionLogoUrl?: string;
   tasharukLogoUrl?: string;
   footerText: string;
   footerNote?: string;
@@ -95,11 +162,33 @@ export interface SiteConfig {
   heroStats?: HeroStatConfig[];
   showDepartments?: boolean;
   departments?: DepartmentConfig[];
+  deptHubTitle?: string;
+  deptHubSubtitle?: string;
   deptStudiesHeading?: string;
   deptCareersHeading?: string;
   deptStudyPlanLabel?: string;
   deptResourcesLabel?: string;
   deptGroupLabel?: string;
+  showMenuDrawer?: boolean;
+  menuTitle?: string;
+  menuSubtitle?: string;
+  menuShowCalculators?: boolean;
+  menuCalculatorsTitle?: string;
+  menuTopicsTitle?: string;
+  menuTopics?: MenuTopicItem[];
+  menuShowTopics?: boolean;
+  menuShowFavourites?: boolean;
+  menuFavouritesLabel?: string;
+  menuShowCustomItems?: boolean;
+  menuCustomTitle?: string;
+  menuCustomItems?: MenuDirectoryItem[];
+  menuShowDepartments?: boolean;
+  menuDepartmentsTitle?: string;
+  menuShowCategories?: boolean;
+  menuCategoriesTitle?: string;
+  menuShowCategoryResources?: boolean;
+  menuShowSocialLinks?: boolean;
+  menuSocialTitle?: string;
   showGpaCalculator?: boolean;
   showLoansCalculator?: boolean;
   showSidebar?: boolean;
@@ -168,7 +257,6 @@ export interface UserAccount {
   id?: string;
   username: string;
   passwordHash: string;
-  plainPassword?: string;
   role: 'admin' | 'super_admin' | 'master_owner';
   fullName: string;
   lastLogin?: string;

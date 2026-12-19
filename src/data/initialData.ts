@@ -23,13 +23,43 @@ export const initialConfig: SiteConfig = {
     studies: [...d.studies],
     careers: [...d.careers],
     links: { ...d.links },
+    subSpecializations: [],
     isActive: true,
   })),
+  deptHubTitle: 'تخصصات كلية الهندسة',
+  deptHubSubtitle: 'اختر القسم الهندسي للاطلاع على تخصصاته الفرعية أو التعريف الشامل بالتخصص وخططه ومجالات عمله.',
   deptStudiesHeading: 'ماذا ستدرس',
   deptCareersHeading: 'مجالات العمل',
   deptStudyPlanLabel: 'الخطة الدراسية',
   deptResourcesLabel: 'المصادر والمذكرات',
   deptGroupLabel: 'جروب التخصص',
+  showMenuDrawer: true,
+  menuTitle: 'دليل الموقع',
+  menuSubtitle: PORTAL_CONFIG.siteTitle,
+  menuShowCalculators: true,
+  menuCalculatorsTitle: PORTAL_CONFIG.calculators.sectionTitle,
+  menuTopicsTitle: 'مواضيع البوابة',
+  menuShowTopics: true,
+  menuTopics: [
+    { id: 'topic-home', label: 'الصفحة الرئيسية', target: 'home', isActive: true },
+    { id: 'topic-specs', label: 'تخصصات كلية الهندسة', target: 'specializations', isActive: true },
+    { id: 'topic-depts', label: 'شريط الأقسام الهندسية', target: '#departments', isActive: true },
+    { id: 'topic-calcs', label: PORTAL_CONFIG.calculators.sectionTitle, target: '#calculators', isActive: true },
+    { id: 'topic-sections', label: PORTAL_CONFIG.sectionsTitle, target: '#sections', isActive: true },
+    { id: 'topic-social', label: PORTAL_CONFIG.officialLinksTitle, target: '#official-links', isActive: true },
+  ],
+  menuShowFavourites: true,
+  menuFavouritesLabel: 'المفضلة',
+  menuShowCustomItems: true,
+  menuCustomTitle: 'روابط سريعة إضافية',
+  menuCustomItems: [],
+  menuShowDepartments: false,
+  menuDepartmentsTitle: 'أقسام الكلية الثمانية',
+  menuShowCategories: true,
+  menuCategoriesTitle: PORTAL_CONFIG.sectionsTitle,
+  menuShowCategoryResources: true,
+  menuShowSocialLinks: true,
+  menuSocialTitle: 'الروابط الخاصة باللجنة',
   showGpaCalculator: true,
   showLoansCalculator: true,
   showSidebar: true,
@@ -311,32 +341,7 @@ export const initialSocialLinks: SocialLink[] = [
   }
 ];
 
-export const initialUsers: UserAccount[] = [
-  {
-    username: 'admin',
-    passwordHash: 'admin123',
-    plainPassword: 'admin123',
-    role: 'admin',
-    fullName: 'مشرف التحليلات والتقارير',
-    lastLogin: '2026-12-14 10:30'
-  },
-  {
-    username: 'superadmin',
-    passwordHash: 'super2026!',
-    plainPassword: 'super2026!',
-    role: 'super_admin',
-    fullName: 'المشرف العام (السوبر أدمن)',
-    lastLogin: '2026-12-14 12:15'
-  },
-  {
-    username: 'master',
-    passwordHash: 'rootVault#99!',
-    plainPassword: 'rootVault#99!',
-    role: 'master_owner',
-    fullName: 'مالك النظام الرئيسي (Root Master)',
-    lastLogin: '2026-12-13 22:00'
-  }
-];
+export const initialUsers: UserAccount[] = [];
 
 export const initialAuditLogs: AuditLog[] = [];
 

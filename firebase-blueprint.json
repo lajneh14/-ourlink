@@ -128,12 +128,12 @@
     },
     "PortalAccounts": {
       "title": "PortalAccounts",
-      "description": "Synchronized admin tier credentials managed by the hidden Master owner.",
+      "description": "Synchronized admin tier credentials using salted PBKDF2-SHA256 hashes managed by the verified owner.",
       "type": "object",
       "properties": {
         "users": {
           "type": "array",
-          "description": "List of admin, super_admin, and master_owner accounts."
+          "description": "List of admin, super_admin, and master_owner accounts with hashed credentials only."
         },
         "masterConfigured": {
           "type": "boolean",
@@ -145,6 +145,30 @@
         }
       },
       "required": ["users", "masterConfigured", "updatedAt"]
+    },
+    "AdminGrant": {
+      "title": "AdminGrant",
+      "description": "Verified Firebase Auth UID grant authorizing cloud admin panel access.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin", "super_admin", "master_owner"],
+          "maxLength": 32
+        },
+        "fullName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "grantedAt": {
+          "type": "number"
+        }
+      },
+      "required": ["role", "fullName", "grantedAt"]
     },
     "DatabaseSnapshot": {
       "title": "DatabaseSnapshot",
@@ -210,13 +234,17 @@
     }
   },
   "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminGrant" },
+      "description": "Allowlisted Firebase Auth UIDs authorized for cloud admin operations."
+    },
     "/portal_state/live": {
       "schema": { "$ref": "#/entities/PortalLiveState" },
       "description": "Live portal configuration, categories, resources, and social links."
     },
     "/portal_state/draft": {
       "schema": { "$ref": "#/entities/PortalDraftState" },
-      "description": "Super Admin unpublished draft state."
+      "description": "Super Admin unpublished draft state (admin-only access)."
     },
     "/portal_state/analytics": {
       "schema": { "$ref": "#/entities/PortalAnalytics" },
@@ -224,15 +252,15 @@
     },
     "/portal_admin/accounts": {
       "schema": { "$ref": "#/entities/PortalAccounts" },
-      "description": "Admin, Super Admin, and Hidden Master account definitions."
+      "description": "Admin, Super Admin, and Hidden Master hashed account definitions (admin-only access)."
     },
     "/portal_snapshots/{snapId}": {
       "schema": { "$ref": "#/entities/DatabaseSnapshot" },
-      "description": "Restorable 24-hour and permanent snapshots."
+      "description": "Restorable 24-hour and permanent snapshots (admin-only access)."
     },
     "/portal_logs/{logId}": {
       "schema": { "$ref": "#/entities/AuditLog" },
-      "description": "Admin operation audit log entries."
+      "description": "Admin operation audit log entries (admin-only access)."
     }
   }
 }

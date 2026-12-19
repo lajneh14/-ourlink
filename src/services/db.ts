@@ -29,9 +29,27 @@ import {
   initialConfig,
   initialResources,
   initialSocialLinks,
-  initialUsers,
 } from '../data/initialData';
-import { firestoreDb, handleFirestoreError, OperationType, testConnection } from './firebase';
+import {
+  auth,
+  firestoreDb,
+  handleFirestoreError,
+  onFirebaseAuthChange,
+  OperationType,
+  OWNER_ADMIN_EMAIL,
+  signInWithGooglePopup,
+  signOutFirebase,
+  testConnection,
+} from './firebase';
+import {
+  decryptLocalPayload,
+  encryptLocalPayload,
+  hashPassword,
+  isHashedPassword,
+  safeJsonParse,
+  stripDangerousKeys,
+  verifyPassword,
+} from '../utils/cryptoSecurity';
 
 const STORAGE_KEYS = {
   CONFIG: 'eng_comm_config_v1',
@@ -95,6 +113,100 @@ const safeId = (raw: string): string => {
   return cleaned || `id-${Date.now()}`;
 };
 
+const isVerifiedCloudSession = (): boolean =>
+  Boolean(auth.currentUser && auth.currentUser.emailVerified);
+
+// ذاكرة متزامنة للبيانات الحساسة المشفّرة بـ AES-256-GCM في localStorage
+const encryptedMemCache: {
+  users: UserAccount[] | null;
+  userBackups: UserAccountsBackup[] | null;
+  logs: AuditLog[] | null;
+  draft: DraftData | null;
+  snapshots: DatabaseSnapshot[] | null;
+} = {
+  users: null,
+  userBackups: null,
+  logs: null,
+  draft: null,
+  snapshots: null,
+};
+
+const persistEncrypted = (storageKey: string, value: unknown): void => {
+  try {
+    const json = JSON.stringify(stripDangerousKeys(value));
+    void encryptLocalPayload(json).then((cipher) => {
+      try {
+        localStorage.setItem(storageKey, cipher);
+      } catch {
+        // ignore quota errors
+      }
+    });
+  } catch {
+    // ignore serialization errors
+  }
+};
+
+const readSyncFallback = <T,>(storageKey: string, fallback: T): T => {
+  try {
+    const raw = localStorage.getItem(storageKey);
+    if (!raw || raw.startsWith('enc_v1$')) return fallback;
+    return safeJsonParse<T>(raw, fallback);
+  } catch {
+    return fallback;
+  }
+};
+
+let secureCacheInitialized = false;
+const initSecureCache = async (): Promise<void> => {
+  if (secureCacheInitialized) return;
+  secureCacheInitialized = true;
+
+  const hydrate = async <T,>(storageKey: string, fallback: T): Promise<{ found: boolean; value: T }> => {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw) return { found: false, value: fallback };
+      const decrypted = await decryptLocalPayload(raw);
+      if (!decrypted) return { found: false, value: fallback };
+      const parsed = safeJsonParse<T>(decrypted, fallback);
+      // Migrate plaintext legacy entry to AES-256-GCM ciphertext
+      if (!raw.startsWith('enc_v1$')) {
+        persistEncrypted(storageKey, parsed);
+      }
+      return { found: true, value: parsed };
+    } catch {
+      return { found: false, value: fallback };
+    }
+  };
+
+  const [uRes, bRes, lRes, dRes, sRes] = await Promise.all([
+    hydrate<UserAccount[]>(STORAGE_KEYS.USERS, []),
+    hydrate<UserAccountsBackup[]>(STORAGE_KEYS.USER_BACKUPS, []),
+    hydrate<AuditLog[]>(STORAGE_KEYS.LOGS, initialAuditLogs),
+    hydrate<DraftData | null>(STORAGE_KEYS.DRAFT, null),
+    hydrate<DatabaseSnapshot[]>(STORAGE_KEYS.SNAPSHOTS, []),
+  ]);
+
+  if (uRes.found) {
+    // Strip any legacy plaintext password fields immediately on load
+    const cleanedUsers = (Array.isArray(uRes.value) ? uRes.value : []).map((u) => ({
+      id: u.id,
+      username: u.username,
+      passwordHash: isHashedPassword(u.passwordHash) ? u.passwordHash : '',
+      role: u.role,
+      fullName: u.fullName,
+      ...(u.lastLogin ? { lastLogin: u.lastLogin } : {}),
+    }));
+    encryptedMemCache.users = cleanedUsers;
+    persistEncrypted(STORAGE_KEYS.USERS, cleanedUsers);
+  }
+  if (bRes.found) encryptedMemCache.userBackups = Array.isArray(bRes.value) ? bRes.value : [];
+  if (lRes.found) encryptedMemCache.logs = Array.isArray(lRes.value) ? lRes.value : [];
+  if (dRes.found) encryptedMemCache.draft = dRes.value;
+  if (sRes.found) encryptedMemCache.snapshots = Array.isArray(sRes.value) ? sRes.value : [];
+
+  notifyLiveUpdate();
+};
+
 const buildAnalyticsPayload = (a: AnalyticsData) => ({
   totalVisits: Math.max(0, Number(a.totalVisits || 0)),
   deviceStats: {
@@ -119,9 +231,10 @@ const buildAnalyticsPayload = (a: AnalyticsData) => ({
   analyticsVersion: 4,
 });
 
-const stripUndefined = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
+const stripUndefined = <T,>(value: T): T => safeJsonParse(JSON.stringify(value), value);
 
 const pushLiveToCloud = async (username: string) => {
+  if (!isVerifiedCloudSession()) return;
   const path = 'portal_state/live';
   try {
     await setDoc(doc(firestoreDb, 'portal_state', 'live'), {
@@ -139,6 +252,7 @@ const pushLiveToCloud = async (username: string) => {
 };
 
 const pushDraftToCloud = async (isPending: boolean, draft: DraftData, username: string) => {
+  if (!isVerifiedCloudSession()) return;
   const path = 'portal_state/draft';
   try {
     await setDoc(doc(firestoreDb, 'portal_state', 'draft'), {
@@ -159,20 +273,20 @@ const pushDraftToCloud = async (isPending: boolean, draft: DraftData, username: 
 const sanitizeUsersForCloud = (users: UserAccount[]): UserAccount[] =>
   users.slice(0, 50).map((u, idx) => {
     const clean: UserAccount = {
-      id: (u.id && u.id.trim()) || `usr-${idx + 1}-${Date.now()}`,
-      username: (u.username || '').trim(),
-      passwordHash: u.passwordHash || '',
-      plainPassword: u.plainPassword ?? u.passwordHash ?? '',
+      id: safeId((u.id && u.id.trim()) || `usr-${idx + 1}-${Date.now()}`),
+      username: safeStr(u.username || '', 100, ''),
+      passwordHash: isHashedPassword(u.passwordHash) ? u.passwordHash : '',
       role: u.role,
-      fullName: (u.fullName || u.username || '').trim(),
+      fullName: safeStr(u.fullName || u.username || '', 120, ''),
     };
     if (typeof u.lastLogin === 'string' && u.lastLogin.trim() !== '') {
-      clean.lastLogin = u.lastLogin.trim();
+      clean.lastLogin = safeStr(u.lastLogin, 64, '');
     }
     return clean;
   });
 
 const pushAccountsToCloud = async (users: UserAccount[], masterConfigured: boolean) => {
+  if (!isVerifiedCloudSession()) return;
   const path = 'portal_admin/accounts';
   try {
     const sanitized = sanitizeUsersForCloud(users);
@@ -188,6 +302,7 @@ const pushAccountsToCloud = async (users: UserAccount[], masterConfigured: boole
 };
 
 const pushAnalyticsToCloud = async (analytics: AnalyticsData) => {
+  if (!isVerifiedCloudSession()) return;
   const path = 'portal_state/analytics';
   try {
     await setDoc(doc(firestoreDb, 'portal_state', 'analytics'), buildAnalyticsPayload(analytics));
@@ -199,226 +314,187 @@ const pushAnalyticsToCloud = async (analytics: AnalyticsData) => {
 let cloudBootstrapped = false;
 
 export const db = {
-  initCloudSync(): () => void {
-    const unsubs: (() => void)[] = [];
-    void testConnection();
+  isCloudAuthenticated(): boolean {
+    return isVerifiedCloudSession();
+  },
 
-    const bootstrapAndListen = async () => {
-      if (!cloudBootstrapped) {
-        cloudBootstrapped = true;
-
-        const bootstrapLive = async () => {
-          try {
-            const liveRef = doc(firestoreDb, 'portal_state', 'live');
-            const liveSnap = await getDoc(liveRef);
-            if (!liveSnap.exists()) {
-              const cfg = db.getConfig();
-              await setDoc(liveRef, {
-                config: cfg,
-                categories: db.getCategories().slice(0, 100),
-                resources: db.getResources().slice(0, 500),
-                socialLinks: db.getSocialLinks().slice(0, 100),
-                updatedAt: Date.now(),
-                updatedBy: 'system',
-                brandingVersion: 3,
-              });
-            } else {
-              const liveData = liveSnap.data();
-              if (Number(liveData.brandingVersion || 0) < 3) {
-                const upgradedCfg: SiteConfig = {
-                  ...initialConfig,
-                  ...(liveData.config || {}),
-                  siteTitle: (liveData.config?.siteTitle && liveData.config.siteTitle !== 'بوابة لجنة كلية الهندسة') ? liveData.config.siteTitle : initialConfig.siteTitle,
-                  footerText: (liveData.config?.footerText && !String(liveData.config.footerText).includes('جميع الحقوق')) ? liveData.config.footerText : initialConfig.footerText,
-                  gpaCalculatorUrl: initialConfig.gpaCalculatorUrl,
-                  loansCalculatorUrl: initialConfig.loansCalculatorUrl,
-                };
-                localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(upgradedCfg));
-                await setDoc(liveRef, {
-                  config: upgradedCfg,
-                  categories: Array.isArray(liveData.categories) ? liveData.categories.slice(0, 100) : db.getCategories().slice(0, 100),
-                  resources: Array.isArray(liveData.resources) ? liveData.resources.slice(0, 500) : db.getResources().slice(0, 500),
-                  socialLinks: Array.isArray(liveData.socialLinks) ? liveData.socialLinks.slice(0, 100) : db.getSocialLinks().slice(0, 100),
-                  updatedAt: Date.now(),
-                  updatedBy: 'system',
-                  brandingVersion: 3,
-                });
-                notifyLiveUpdate();
-              }
-            }
-          } catch (error) {
-            console.error('Cloud live bootstrap error:', error);
-          }
-        };
-
-        const bootstrapDraft = async () => {
-          try {
-            const draftRef = doc(firestoreDb, 'portal_state', 'draft');
-            const draftSnap = await getDoc(draftRef);
-            if (!draftSnap.exists()) {
-              const d = db.getDraft();
-              await setDoc(draftRef, {
-                isPending: db.isDraftPending(),
-                config: d.config,
-                categories: d.categories.slice(0, 100),
-                resources: d.resources.slice(0, 500),
-                socialLinks: d.socialLinks.slice(0, 100),
-                updatedAt: Date.now(),
-                updatedBy: 'system',
-                brandingVersion: 3,
-              });
-            } else {
-              const draftData = draftSnap.data();
-              if (Number(draftData.brandingVersion || 0) < 3) {
-                const upgradedDraftCfg: SiteConfig = {
-                  ...initialConfig,
-                  ...(draftData.config || {}),
-                  siteTitle: (draftData.config?.siteTitle && draftData.config.siteTitle !== 'بوابة لجنة كلية الهندسة') ? draftData.config.siteTitle : initialConfig.siteTitle,
-                  footerText: (draftData.config?.footerText && !String(draftData.config.footerText).includes('جميع الحقوق')) ? draftData.config.footerText : initialConfig.footerText,
-                  gpaCalculatorUrl: initialConfig.gpaCalculatorUrl,
-                  loansCalculatorUrl: initialConfig.loansCalculatorUrl,
-                };
-                await setDoc(draftRef, {
-                  isPending: Boolean(draftData.isPending),
-                  config: upgradedDraftCfg,
-                  categories: Array.isArray(draftData.categories) ? draftData.categories.slice(0, 100) : db.getCategories().slice(0, 100),
-                  resources: Array.isArray(draftData.resources) ? draftData.resources.slice(0, 500) : db.getResources().slice(0, 500),
-                  socialLinks: Array.isArray(draftData.socialLinks) ? draftData.socialLinks.slice(0, 100) : db.getSocialLinks().slice(0, 100),
-                  updatedAt: Date.now(),
-                  updatedBy: 'system',
-                  brandingVersion: 3,
-                });
-              }
-            }
-          } catch (error) {
-            console.error('Cloud draft bootstrap error:', error);
-          }
-        };
-
-        const bootstrapAnalytics = async () => {
-          try {
-            const analyticsRef = doc(firestoreDb, 'portal_state', 'analytics');
-            const analyticsSnap = await getDoc(analyticsRef);
-            const cloudVer = analyticsSnap.exists() ? Number(analyticsSnap.data()?.analyticsVersion || 0) : 0;
-            if (!analyticsSnap.exists() || cloudVer < 4) {
-              await setDoc(analyticsRef, buildAnalyticsPayload(initialAnalytics));
-              localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(initialAnalytics));
-              localStorage.setItem('eng_comm_analytics_v4_cleaned', 'true');
-              notifyLiveUpdate();
-            }
-          } catch (error) {
-            console.error('Cloud analytics bootstrap error:', error);
-          }
-        };
-
-        const bootstrapAccounts = async () => {
-          try {
-            const accRef = doc(firestoreDb, 'portal_admin', 'accounts');
-            const accSnap = await getDoc(accRef);
-            const accData = accSnap.exists() ? accSnap.data() : null;
-            const cloudUsers: UserAccount[] = Array.isArray(accData?.users) ? accData.users : db.getUsers();
-            const masterEntry = cloudUsers.find((u) => u.role === 'master_owner');
-            const isAlreadyMigrated =
-              masterEntry &&
-              (masterEntry.id === 'usr-master-pending-v3' ||
-                masterEntry.id === 'usr-master-confirmed-v3' ||
-                (accData?.masterConfigured === true && masterEntry.username.trim() !== '' && masterEntry.passwordHash !== ''));
-
-            if (!accSnap.exists() || !isAlreadyMigrated) {
-              const nonMaster = cloudUsers.filter((u) => u.role !== 'master_owner');
-              const resetMaster: UserAccount = {
-                id: 'usr-master-pending-v3',
-                username: '',
-                passwordHash: '',
-                plainPassword: '',
-                role: 'master_owner',
-                fullName: 'الأدمن الرئيسي',
-              };
-              const nextUsers = [...nonMaster, resetMaster].slice(0, 50);
-              localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(nextUsers));
-              localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, 'false');
-              await setDoc(accRef, {
-                users: nextUsers,
-                masterConfigured: false,
-                updatedAt: Date.now(),
-              });
-              notifyLiveUpdate();
-            }
-          } catch (error) {
-            console.error('Cloud accounts bootstrap error:', error);
-          }
-        };
-
-        await Promise.all([
-          bootstrapLive(),
-          bootstrapDraft(),
-          bootstrapAnalytics(),
-          bootstrapAccounts(),
-        ]);
+  async signInWithGoogleAdmin(): Promise<
+    { ok: true; role: 'admin' | 'super_admin' | 'master_owner'; username: string } | { ok: false; error: string }
+  > {
+    try {
+      const user = await signInWithGooglePopup();
+      if (!user.emailVerified || !user.email) {
+        await signOutFirebase();
+        return { ok: false, error: 'يجب أن يكون البريد الإلكتروني في حساب Google موثقاً ومفعلاً' };
       }
 
-      // Live state listener
-      unsubs.push(
-        onSnapshot(
-          doc(firestoreDb, 'portal_state', 'live'),
-          (snap) => {
-            if (!snap.exists()) return;
-            const d = snap.data();
-            if (d.config) {
-              const normCfg = { ...initialConfig, ...d.config };
-              if (normCfg.siteTitle === 'بوابة لجنة كلية الهندسة') normCfg.siteTitle = initialConfig.siteTitle;
-              if (
-                !normCfg.footerText ||
-                normCfg.footerText.includes('جميع الحقوق') ||
-                normCfg.footerText === 'البوابة الرقمية الموحدة لطلبة كلية الهندسة. نجمع لكم الروابط، الخطط، والخدمات لتسهيل مسيرتكم الأكاديمية.'
-              ) {
-                normCfg.footerText = initialConfig.footerText;
-              }
-              localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(normCfg));
-            }
-            if (Array.isArray(d.categories)) localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(d.categories));
-            if (Array.isArray(d.resources)) localStorage.setItem(STORAGE_KEYS.RESOURCES, JSON.stringify(d.resources));
-            if (Array.isArray(d.socialLinks)) localStorage.setItem(STORAGE_KEYS.SOCIAL, JSON.stringify(d.socialLinks));
-            notifyLiveUpdate();
-          },
-          (error) => {
-            handleFirestoreError(error, OperationType.GET, 'portal_state/live');
-          }
-        )
-      );
+      const emailLower = user.email.trim().toLowerCase();
+      if (emailLower === OWNER_ADMIN_EMAIL.toLowerCase()) {
+        await db.refreshAdminCollections();
+        await db.fetchLatestUsersFromCloud();
+        return {
+          ok: true,
+          role: 'master_owner',
+          username: user.displayName?.trim() || user.email,
+        };
+      }
 
-      // Draft state listener
-      unsubs.push(
+      // Check allowlisted verified admin document /admins/{uid}
+      try {
+        const adminSnap = await getDoc(doc(firestoreDb, 'admins', user.uid));
+        if (adminSnap.exists()) {
+          const data = adminSnap.data();
+          const role = data?.role;
+          if (role === 'admin' || role === 'super_admin' || role === 'master_owner') {
+            await db.refreshAdminCollections();
+            await db.fetchLatestUsersFromCloud();
+            return {
+              ok: true,
+              role,
+              username: (typeof data?.fullName === 'string' && data.fullName.trim()) || user.displayName || user.email,
+            };
+          }
+        }
+      } catch {
+        // denied -> not an authorized admin
+      }
+
+      await signOutFirebase();
+      return { ok: false, error: 'هذا الحساب غير مصرح له بالدخول إلى لوحة الإدارة' };
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('popup-closed-by-user')) {
+        return { ok: false, error: 'تم إغلاق نافذة التحقق من Google قبل إتمام الدخول' };
+      }
+      return { ok: false, error: 'تعذر إتمام تسجيل الدخول عبر Google' };
+    }
+  },
+
+  async signOutCloud(): Promise<void> {
+    try {
+      await signOutFirebase();
+    } catch {
+      // ignore sign out error
+    }
+  },
+
+  initCloudSync(): () => void {
+    const unsubs: (() => void)[] = [];
+    void initSecureCache();
+    void testConnection();
+
+    // 1) Public Live State Listener ONLY (unauthenticated students never touch draft/accounts/snapshots/logs)
+    unsubs.push(
+      onSnapshot(
+        doc(firestoreDb, 'portal_state', 'live'),
+        (snap) => {
+          if (!snap.exists()) return;
+          const d = stripDangerousKeys(snap.data());
+          if (d.config) {
+            const normCfg = { ...initialConfig, ...d.config };
+            if (normCfg.siteTitle === 'بوابة لجنة كلية الهندسة') normCfg.siteTitle = initialConfig.siteTitle;
+            if (
+              !normCfg.footerText ||
+              normCfg.footerText.includes('جميع الحقوق') ||
+              normCfg.footerText === 'البوابة الرقمية الموحدة لطلبة كلية الهندسة. نجمع لكم الروابط، الخطط، والخدمات لتسهيل مسيرتكم الأكاديمية.'
+            ) {
+              normCfg.footerText = initialConfig.footerText;
+            }
+            if (!normCfg.footerNote) {
+              normCfg.footerNote = initialConfig.footerNote;
+            }
+            localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(normCfg));
+          }
+          if (Array.isArray(d.categories)) localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(d.categories));
+          if (Array.isArray(d.resources)) localStorage.setItem(STORAGE_KEYS.RESOURCES, JSON.stringify(d.resources));
+          if (Array.isArray(d.socialLinks)) localStorage.setItem(STORAGE_KEYS.SOCIAL, JSON.stringify(d.socialLinks));
+          notifyLiveUpdate();
+        },
+        (error) => {
+          handleFirestoreError(error, OperationType.GET, 'portal_state/live');
+        }
+      )
+    );
+
+    // 2) Authenticated Cloud Admin Listeners ONLY after verified sign-in
+    let adminUnsubs: (() => void)[] = [];
+    const clearAdminListeners = () => {
+      adminUnsubs.forEach((u) => u());
+      adminUnsubs = [];
+    };
+
+    const unsubAuth = onFirebaseAuthChange((user) => {
+      clearAdminListeners();
+      if (!user || !user.emailVerified) return;
+
+      const bootstrapAdminDocs = async () => {
+        if (cloudBootstrapped) return;
+        cloudBootstrapped = true;
+
+        try {
+          const liveRef = doc(firestoreDb, 'portal_state', 'live');
+          const liveSnap = await getDoc(liveRef);
+          if (!liveSnap.exists()) {
+            await pushLiveToCloud(user.email || 'admin');
+          }
+        } catch {
+          // ignore if viewer does not have admin role
+        }
+      };
+
+      void bootstrapAdminDocs();
+
+      adminUnsubs.push(
         onSnapshot(
           doc(firestoreDb, 'portal_state', 'draft'),
           (snap) => {
             if (!snap.exists()) return;
-            const d = snap.data();
+            const d = stripDangerousKeys(snap.data());
             localStorage.setItem(STORAGE_KEYS.DRAFT_PENDING, d.isPending ? 'true' : 'false');
-              localStorage.setItem(
-                STORAGE_KEYS.DRAFT,
-                JSON.stringify({
-                  config: { ...initialConfig, ...(d.config || {}) },
-                  categories: d.categories || db.getCategories(),
-                  resources: d.resources || db.getResources(),
-                  socialLinks: d.socialLinks || db.getSocialLinks(),
-                })
-              );
+            const draftObj: DraftData = {
+              config: { ...initialConfig, ...(d.config || {}) },
+              categories: d.categories || db.getCategories(),
+              resources: d.resources || db.getResources(),
+              socialLinks: d.socialLinks || db.getSocialLinks(),
+            };
+            encryptedMemCache.draft = draftObj;
+            persistEncrypted(STORAGE_KEYS.DRAFT, draftObj);
             notifyLiveUpdate();
           },
-          (error) => {
-            handleFirestoreError(error, OperationType.GET, 'portal_state/draft');
+          () => {
+            // Permission denied expected if signed-in Google account is not an admin
           }
         )
       );
 
-      // Analytics listener
-      unsubs.push(
+      adminUnsubs.push(
+        onSnapshot(
+          doc(firestoreDb, 'portal_admin', 'accounts'),
+          (snap) => {
+            if (!snap.exists()) return;
+            const d = stripDangerousKeys(snap.data());
+            if (Array.isArray(d.users) && d.users.length > 0) {
+              const cleaned = sanitizeUsersForCloud(d.users as UserAccount[]);
+              encryptedMemCache.users = cleaned;
+              persistEncrypted(STORAGE_KEYS.USERS, cleaned);
+            }
+            if (typeof d.masterConfigured === 'boolean') {
+              localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, d.masterConfigured ? 'true' : 'false');
+            }
+            notifyLiveUpdate();
+          },
+          () => {
+            // Permission denied expected if signed-in Google account is not an admin
+          }
+        )
+      );
+
+      adminUnsubs.push(
         onSnapshot(
           doc(firestoreDb, 'portal_state', 'analytics'),
           (snap) => {
             if (!snap.exists()) return;
-            const d = snap.data();
+            const d = stripDangerousKeys(snap.data());
             const merged: AnalyticsData = {
               ...initialAnalytics,
               totalVisits: Number(d.totalVisits || 0),
@@ -436,48 +512,29 @@ export const db = {
             localStorage.setItem(STORAGE_KEYS.ANALYTICS_V2_CLEANED, 'true');
             notifyLiveUpdate();
           },
-          (error) => {
-            handleFirestoreError(error, OperationType.GET, 'portal_state/analytics');
+          () => {
+            // ignore if non-admin
           }
         )
       );
+    });
 
-      // Accounts listener (syncs edited admin & master credentials across devices)
-      unsubs.push(
-        onSnapshot(
-          doc(firestoreDb, 'portal_admin', 'accounts'),
-          (snap) => {
-            if (!snap.exists()) return;
-            const d = snap.data();
-            if (Array.isArray(d.users) && d.users.length > 0) {
-              localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(d.users));
-            }
-            if (typeof d.masterConfigured === 'boolean') {
-              localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, d.masterConfigured ? 'true' : 'false');
-            }
-            notifyLiveUpdate();
-          },
-          (error) => {
-            handleFirestoreError(error, OperationType.GET, 'portal_admin/accounts');
-          }
-        )
-      );
-
-      // Count session visit ONLY after cloud bootstrap & listeners are active
-      if (!sessionStorage.getItem('eng_visit_counted_v4')) {
-        sessionStorage.setItem('eng_visit_counted_v4', 'true');
-        db.incrementVisit();
-      }
-    };
-
-    void bootstrapAndListen();
+    // Count session visit cleanly
+    if (!sessionStorage.getItem('eng_visit_counted_v4')) {
+      sessionStorage.setItem('eng_visit_counted_v4', 'true');
+      db.incrementVisit();
+    }
 
     return () => {
+      clearAdminListeners();
+      unsubAuth();
       unsubs.forEach((u) => u());
     };
   },
 
   async refreshAdminCollections(): Promise<void> {
+    if (!isVerifiedCloudSession()) return;
+
     try {
       const snapQuery = query(
         collection(firestoreDb, 'portal_snapshots'),
@@ -490,7 +547,7 @@ export const db = {
       const twentyFourHours = 24 * 60 * 60 * 1000;
       const cloudSnaps: DatabaseSnapshot[] = [];
       for (const docSnap of snapRes.docs) {
-        const s = docSnap.data() as DatabaseSnapshot;
+        const s = stripDangerousKeys(docSnap.data()) as DatabaseSnapshot;
         if (!s.isPermanent && now - (s.createdAt || 0) > twentyFourHours) {
           void deleteDoc(doc(firestoreDb, 'portal_snapshots', s.id));
           continue;
@@ -498,10 +555,11 @@ export const db = {
         cloudSnaps.push(s);
       }
       if (cloudSnaps.length > 0) {
-        localStorage.setItem(STORAGE_KEYS.SNAPSHOTS, JSON.stringify(cloudSnaps));
+        encryptedMemCache.snapshots = cloudSnaps;
+        persistEncrypted(STORAGE_KEYS.SNAPSHOTS, cloudSnaps);
       }
-    } catch (error) {
-      console.error('Refresh snapshots error:', error);
+    } catch {
+      // non-admin or offline
     }
 
     try {
@@ -512,33 +570,39 @@ export const db = {
         limit(50)
       );
       const logRes = await getDocs(logQuery);
-      const cloudLogs = logRes.docs.map((d) => d.data() as AuditLog);
+      const cloudLogs = logRes.docs.map((d) => stripDangerousKeys(d.data()) as AuditLog);
       if (cloudLogs.length > 0) {
-        localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(cloudLogs));
+        encryptedMemCache.logs = cloudLogs;
+        persistEncrypted(STORAGE_KEYS.LOGS, cloudLogs);
       }
-    } catch (error) {
-      console.error('Refresh logs error:', error);
+    } catch {
+      // non-admin or offline
     }
 
     notifyLiveUpdate();
   },
 
   async fetchLatestUsersFromCloud(): Promise<UserAccount[]> {
-    try {
-      const accSnap = await getDoc(doc(firestoreDb, 'portal_admin', 'accounts'));
-      if (accSnap.exists()) {
-        const d = accSnap.data();
-        if (Array.isArray(d?.users) && d.users.length > 0) {
-          localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(d.users));
-          if (typeof d.masterConfigured === 'boolean') {
-            localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, d.masterConfigured ? 'true' : 'false');
+    await initSecureCache();
+    if (isVerifiedCloudSession()) {
+      try {
+        const accSnap = await getDoc(doc(firestoreDb, 'portal_admin', 'accounts'));
+        if (accSnap.exists()) {
+          const d = stripDangerousKeys(accSnap.data());
+          if (Array.isArray(d?.users) && d.users.length > 0) {
+            const cleaned = sanitizeUsersForCloud(d.users as UserAccount[]);
+            encryptedMemCache.users = cleaned;
+            persistEncrypted(STORAGE_KEYS.USERS, cleaned);
+            if (typeof d.masterConfigured === 'boolean') {
+              localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, d.masterConfigured ? 'true' : 'false');
+            }
+            notifyLiveUpdate();
+            return cleaned;
           }
-          notifyLiveUpdate();
-          return d.users as UserAccount[];
         }
+      } catch {
+        // non-admin or offline
       }
-    } catch (error) {
-      console.error('Fetch cloud accounts error:', error);
     }
     return db.getUsers();
   },
@@ -551,24 +615,20 @@ export const db = {
     const users = await db.fetchLatestUsersFromCloud();
     const cleanUser = usernameInput.trim().toLowerCase();
     const rawPass = passwordInput;
-    const trimmedPass = passwordInput.trim();
     if (!cleanUser || !rawPass) return null;
 
-    const matched = users.find((u) => {
-      if (!allowMaster && u.role === 'master_owner') return false;
+    for (const u of users) {
+      if (!allowMaster && u.role === 'master_owner') continue;
       const uName = (u.username || '').trim().toLowerCase();
-      if (!uName || uName !== cleanUser) return false;
-      const p1 = u.passwordHash || '';
-      const p2 = u.plainPassword || '';
-      if (!p1 && !p2) return false;
-      return (
-        p1 === rawPass ||
-        (Boolean(p2) && p2 === rawPass) ||
-        (trimmedPass !== '' && (p1 === trimmedPass || (Boolean(p2) && p2 === trimmedPass)))
-      );
-    });
+      if (!uName || uName !== cleanUser) continue;
+      if (!u.passwordHash || !isHashedPassword(u.passwordHash)) continue;
+      const matched = await verifyPassword(rawPass, u.passwordHash);
+      if (matched) {
+        return u;
+      }
+    }
 
-    return matched || null;
+    return null;
   },
 
   getConfig(): SiteConfig {
@@ -577,48 +637,79 @@ export const db = {
       localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(initialConfig));
       return initialConfig;
     }
-    try {
-      const parsed: SiteConfig = JSON.parse(data);
-      let changed = false;
-      if (parsed.announcementText && parsed.announcementText.includes('أهلًا بكم زوارنا')) {
-        parsed.announcementText = 'تنويه: هذا موقع طلابي غير رسمي يمثل البوابة الرقمية للجنة كلية الهندسة';
+    const parsed = safeJsonParse<SiteConfig | null>(data, null);
+    if (!parsed) return initialConfig;
+
+    let changed = false;
+    if (parsed.announcementText && parsed.announcementText.includes('أهلًا بكم زوارنا')) {
+      parsed.announcementText = 'تنويه: هذا موقع طلابي غير رسمي يمثل البوابة الرقمية للجنة كلية الهندسة';
+      changed = true;
+    }
+    if (parsed.siteTitle === 'بوابة لجنة كلية الهندسة') {
+      parsed.siteTitle = initialConfig.siteTitle;
+      changed = true;
+    }
+    if (
+      !parsed.footerText ||
+      parsed.footerText.includes('جميع الحقوق') ||
+      parsed.footerText === 'البوابة الرقمية الموحدة لطلبة كلية الهندسة. نجمع لكم الروابط، الخطط، والخدمات لتسهيل مسيرتكم الأكاديمية.'
+    ) {
+      parsed.footerText = initialConfig.footerText;
+      changed = true;
+    }
+    if (parsed.deptHubTitle === 'التخصصات التابعة لكلية الهندسة') {
+      parsed.deptHubTitle = 'تخصصات كلية الهندسة';
+      changed = true;
+    }
+    if (Array.isArray(parsed.menuTopics)) {
+      const updatedTopics = parsed.menuTopics.map((t) =>
+        t.label === 'التخصصات التابعة لكلية الهندسة'
+          ? { ...t, label: 'تخصصات كلية الهندسة' }
+          : t
+      );
+      if (JSON.stringify(updatedTopics) !== JSON.stringify(parsed.menuTopics)) {
+        parsed.menuTopics = updatedTopics;
         changed = true;
       }
-      if (parsed.siteTitle === 'بوابة لجنة كلية الهندسة') {
-        parsed.siteTitle = initialConfig.siteTitle;
-        changed = true;
-      }
-      if (
-        !parsed.footerText ||
-        parsed.footerText.includes('جميع الحقوق') ||
-        parsed.footerText === 'البوابة الرقمية الموحدة لطلبة كلية الهندسة. نجمع لكم الروابط، الخطط، والخدمات لتسهيل مسيرتكم الأكاديمية.'
-      ) {
-        parsed.footerText = initialConfig.footerText;
-        changed = true;
-      }
-      if (changed) {
-        localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(parsed));
-      }
-      return {
-        ...initialConfig,
-        ...parsed,
-        departments: Array.isArray(parsed.departments) && parsed.departments.length > 0
+    }
+    if (parsed.menuSocialTitle === 'الروابط الرسمية') {
+      parsed.menuSocialTitle = 'الروابط الخاصة باللجنة';
+      changed = true;
+    }
+    if (!parsed.footerNote && initialConfig.footerNote) {
+      parsed.footerNote = initialConfig.footerNote;
+      changed = true;
+    }
+    if (changed) {
+      localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(parsed));
+    }
+    return {
+      ...initialConfig,
+      ...parsed,
+      departments:
+        Array.isArray(parsed.departments) && parsed.departments.length > 0
           ? parsed.departments
           : initialConfig.departments,
-        heroStats: Array.isArray(parsed.heroStats) && parsed.heroStats.length > 0
+      heroStats:
+        Array.isArray(parsed.heroStats) && parsed.heroStats.length > 0
           ? parsed.heroStats
           : initialConfig.heroStats,
-      };
-    } catch {
-      return initialConfig;
-    }
+      menuTopics: Array.isArray(parsed.menuTopics)
+        ? parsed.menuTopics
+        : initialConfig.menuTopics,
+      menuCustomItems: Array.isArray(parsed.menuCustomItems)
+        ? parsed.menuCustomItems
+        : initialConfig.menuCustomItems,
+    };
   },
 
   saveConfig(config: SiteConfig, username = 'master', isDraftOnly = false): void {
+    const cleanConfig = stripDangerousKeys(config);
     if (isDraftOnly) {
       const draft = db.getDraft();
-      draft.config = config;
-      localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draft));
+      draft.config = cleanConfig;
+      encryptedMemCache.draft = draft;
+      persistEncrypted(STORAGE_KEYS.DRAFT, draft);
       db.setDraftPending(true);
       db.createSnapshotFromData(`مسودة إعدادات بواسطة ${username}`, draft, false);
       db.logAction(username, 'تعديل مسودة الإعدادات', 'تم حفظ تعديل النصوص أو الهيكلة في المسودة بانتظار التعميم');
@@ -626,11 +717,12 @@ export const db = {
       return;
     }
     db.createSnapshot(`تحديث الإعدادات بواسطة ${username}`);
-    localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(config));
+    localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(cleanConfig));
     if (!db.isDraftPending()) {
       const draft = db.getDraft();
-      draft.config = config;
-      localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draft));
+      draft.config = cleanConfig;
+      encryptedMemCache.draft = draft;
+      persistEncrypted(STORAGE_KEYS.DRAFT, draft);
       void pushDraftToCloud(false, draft, username);
     }
     db.logAction(username, 'تحديث إعدادات الموقع', 'تم تعديل إعدادات أو نصوص أو ألوان الموقع وتطبيقها مباشرة');
@@ -644,14 +736,16 @@ export const db = {
       localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(initialCategories));
       return initialCategories;
     }
-    try { return JSON.parse(data); } catch { return initialCategories; }
+    return safeJsonParse<Category[]>(data, initialCategories);
   },
 
   saveCategories(categories: Category[], username = 'master', isDraftOnly = false): void {
+    const cleanCats = stripDangerousKeys(categories);
     if (isDraftOnly) {
       const draft = db.getDraft();
-      draft.categories = categories;
-      localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draft));
+      draft.categories = cleanCats;
+      encryptedMemCache.draft = draft;
+      persistEncrypted(STORAGE_KEYS.DRAFT, draft);
       db.setDraftPending(true);
       db.createSnapshotFromData(`مسودة الأقسام بواسطة ${username}`, draft, false);
       db.logAction(username, 'تعديل مسودة الأقسام', 'تم تعديل الأقسام في المسودة بانتظار التعميم');
@@ -659,11 +753,12 @@ export const db = {
       return;
     }
     db.createSnapshot(`تحديث التصنيفات بواسطة ${username}`);
-    localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(categories));
+    localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(cleanCats));
     if (!db.isDraftPending()) {
       const draft = db.getDraft();
-      draft.categories = categories;
-      localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draft));
+      draft.categories = cleanCats;
+      encryptedMemCache.draft = draft;
+      persistEncrypted(STORAGE_KEYS.DRAFT, draft);
       void pushDraftToCloud(false, draft, username);
     }
     db.logAction(username, 'تحديث الأقسام والخطط', 'تم تحديث الأقسام والخطط الدراسية على الموقع مباشرة');
@@ -677,14 +772,16 @@ export const db = {
       localStorage.setItem(STORAGE_KEYS.RESOURCES, JSON.stringify(initialResources));
       return initialResources;
     }
-    try { return JSON.parse(data); } catch { return initialResources; }
+    return safeJsonParse<Resource[]>(data, initialResources);
   },
 
   saveResources(resources: Resource[], username = 'master', isDraftOnly = false): void {
+    const cleanRes = stripDangerousKeys(resources);
     if (isDraftOnly) {
       const draft = db.getDraft();
-      draft.resources = resources;
-      localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draft));
+      draft.resources = cleanRes;
+      encryptedMemCache.draft = draft;
+      persistEncrypted(STORAGE_KEYS.DRAFT, draft);
       db.setDraftPending(true);
       db.createSnapshotFromData(`مسودة المحتويات بواسطة ${username}`, draft, false);
       db.logAction(username, 'تعديل مسودة المحتويات', 'تم تعديل محتويات الأقسام في المسودة بانتظار التعميم');
@@ -692,11 +789,12 @@ export const db = {
       return;
     }
     db.createSnapshot(`تحديث الموارد بواسطة ${username}`);
-    localStorage.setItem(STORAGE_KEYS.RESOURCES, JSON.stringify(resources));
+    localStorage.setItem(STORAGE_KEYS.RESOURCES, JSON.stringify(cleanRes));
     if (!db.isDraftPending()) {
       const draft = db.getDraft();
-      draft.resources = resources;
-      localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draft));
+      draft.resources = cleanRes;
+      encryptedMemCache.draft = draft;
+      persistEncrypted(STORAGE_KEYS.DRAFT, draft);
       void pushDraftToCloud(false, draft, username);
     }
     db.logAction(username, 'تحديث محتويات الأقسام', 'تم تحديث الروابط والملفات داخل الأقسام مباشرة');
@@ -710,14 +808,16 @@ export const db = {
       localStorage.setItem(STORAGE_KEYS.SOCIAL, JSON.stringify(initialSocialLinks));
       return initialSocialLinks;
     }
-    try { return JSON.parse(data); } catch { return initialSocialLinks; }
+    return safeJsonParse<SocialLink[]>(data, initialSocialLinks);
   },
 
   saveSocialLinks(links: SocialLink[], username = 'master', isDraftOnly = false): void {
+    const cleanLinks = stripDangerousKeys(links);
     if (isDraftOnly) {
       const draft = db.getDraft();
-      draft.socialLinks = links;
-      localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draft));
+      draft.socialLinks = cleanLinks;
+      encryptedMemCache.draft = draft;
+      persistEncrypted(STORAGE_KEYS.DRAFT, draft);
       db.setDraftPending(true);
       db.createSnapshotFromData(`مسودة الروابط بواسطة ${username}`, draft, false);
       db.logAction(username, 'تعديل مسودة الروابط', 'تم تعديل روابط الصفحات والجروبات في المسودة بانتظار التعميم');
@@ -725,11 +825,12 @@ export const db = {
       return;
     }
     db.createSnapshot(`تحديث روابط التواصل بواسطة ${username}`);
-    localStorage.setItem(STORAGE_KEYS.SOCIAL, JSON.stringify(links));
+    localStorage.setItem(STORAGE_KEYS.SOCIAL, JSON.stringify(cleanLinks));
     if (!db.isDraftPending()) {
       const draft = db.getDraft();
-      draft.socialLinks = links;
-      localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(draft));
+      draft.socialLinks = cleanLinks;
+      encryptedMemCache.draft = draft;
+      persistEncrypted(STORAGE_KEYS.DRAFT, draft);
       void pushDraftToCloud(false, draft, username);
     }
     db.logAction(username, 'تحديث الصفحات والجروبات', 'تم تحديث روابط الصفحات والجروبات الرسمية مباشرة');
@@ -740,14 +841,9 @@ export const db = {
   getDraft(): DraftData {
     const pending = db.isDraftPending();
     if (pending) {
-      const raw = localStorage.getItem(STORAGE_KEYS.DRAFT);
-      if (raw) {
-        try {
-          return JSON.parse(raw);
-        } catch {
-          // fallback to live
-        }
-      }
+      if (encryptedMemCache.draft) return encryptedMemCache.draft;
+      const fallback = readSyncFallback<DraftData | null>(STORAGE_KEYS.DRAFT, null);
+      if (fallback) return fallback;
     }
     return {
       config: db.getConfig(),
@@ -780,6 +876,7 @@ export const db = {
   },
 
   discardDraft(username = 'superadmin'): void {
+    encryptedMemCache.draft = null;
     localStorage.removeItem(STORAGE_KEYS.DRAFT);
     db.setDraftPending(false);
     db.logAction(username, 'إلغاء المسودة', 'تم التراجع عن تعديلات المسودة غير المعممة');
@@ -793,38 +890,21 @@ export const db = {
   },
 
   getUsers(): UserAccount[] {
-    const data = localStorage.getItem(STORAGE_KEYS.USERS);
-    if (!data) {
-      const seeded = initialUsers.map((u, idx) => ({ ...u, id: u.id || `usr-${idx + 1}` }));
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(seeded));
-      return seeded;
+    if (encryptedMemCache.users) return encryptedMemCache.users;
+    const syncList = readSyncFallback<UserAccount[]>(STORAGE_KEYS.USERS, []);
+    if (Array.isArray(syncList) && syncList.length > 0) {
+      const cleaned = syncList.map((u, idx) => ({
+        id: u.id || `usr-${idx + 1}`,
+        username: u.username,
+        passwordHash: isHashedPassword(u.passwordHash) ? u.passwordHash : '',
+        role: u.role,
+        fullName: u.fullName,
+        ...(u.lastLogin ? { lastLogin: u.lastLogin } : {}),
+      }));
+      encryptedMemCache.users = cleaned;
+      return cleaned;
     }
-    try {
-      const parsed: UserAccount[] = JSON.parse(data);
-      let changed = false;
-      const normalized = parsed.map((u, idx) => {
-        if (!u.id) {
-          changed = true;
-          return { ...u, id: `usr-${idx + 1}-${Date.now()}` };
-        }
-        return u;
-      });
-      if (!normalized.some((u) => u.role === 'master_owner')) {
-        const defaultMaster = initialUsers.find((u) => u.role === 'master_owner');
-        if (defaultMaster) {
-          normalized.push({ ...defaultMaster, id: 'usr-master-default' });
-          changed = true;
-        }
-      }
-      if (changed) {
-        localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(normalized));
-      }
-      return normalized;
-    } catch {
-      const seeded = initialUsers.map((u, idx) => ({ ...u, id: u.id || `usr-${idx + 1}` }));
-      localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(seeded));
-      return seeded;
-    }
+    return [];
   },
 
   saveUsers(users: UserAccount[], autoBackupLabel?: string): void {
@@ -834,10 +914,15 @@ export const db = {
         db.createUserBackup(autoBackupLabel, previous);
       }
     }
-    const sanitized = sanitizeUsersForCloud(users);
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(sanitized));
+    const sanitized = sanitizeUsersForCloud(stripDangerousKeys(users));
+    encryptedMemCache.users = sanitized;
+    persistEncrypted(STORAGE_KEYS.USERS, sanitized);
+
     const hasConfiguredMaster = sanitized.some(
-      (u) => u.role === 'master_owner' && u.id !== 'usr-master-pending-v3' && u.username.trim() !== '' && u.passwordHash !== ''
+      (u) =>
+        u.role === 'master_owner' &&
+        u.username.trim() !== '' &&
+        isHashedPassword(u.passwordHash)
     );
     if (hasConfiguredMaster) {
       localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, 'true');
@@ -847,20 +932,18 @@ export const db = {
   },
 
   getUserBackups(): UserAccountsBackup[] {
-    const raw = localStorage.getItem(STORAGE_KEYS.USER_BACKUPS);
-    if (!raw) return [];
-    try {
-      const parsed: UserAccountsBackup[] = JSON.parse(raw);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
+    if (encryptedMemCache.userBackups) return encryptedMemCache.userBackups;
+    const syncBackups = readSyncFallback<UserAccountsBackup[]>(STORAGE_KEYS.USER_BACKUPS, []);
+    encryptedMemCache.userBackups = Array.isArray(syncBackups) ? syncBackups : [];
+    return encryptedMemCache.userBackups;
   },
 
   createUserBackup(label: string, snapshotUsers?: UserAccount[]): UserAccountsBackup {
     const backups = db.getUserBackups();
     const sourceUsers = snapshotUsers ?? db.getUsers();
-    const clonedUsers: UserAccount[] = JSON.parse(JSON.stringify(sourceUsers));
+    const clonedUsers = sanitizeUsersForCloud(
+      safeJsonParse<UserAccount[]>(JSON.stringify(sourceUsers), [])
+    );
     const newBackup: UserAccountsBackup = {
       id: safeId(`ubkp-${Date.now()}-${Math.floor(Math.random() * 1000)}`),
       timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
@@ -869,7 +952,8 @@ export const db = {
       users: clonedUsers,
     };
     const next = [newBackup, ...backups].slice(0, 25);
-    localStorage.setItem(STORAGE_KEYS.USER_BACKUPS, JSON.stringify(next));
+    encryptedMemCache.userBackups = next;
+    persistEncrypted(STORAGE_KEYS.USER_BACKUPS, next);
     return newBackup;
   },
 
@@ -879,35 +963,45 @@ export const db = {
     if (!target || !Array.isArray(target.users) || target.users.length === 0) {
       return false;
     }
-    const restoredUsers: UserAccount[] = JSON.parse(JSON.stringify(target.users));
+    const restoredUsers = safeJsonParse<UserAccount[]>(JSON.stringify(target.users), []);
     db.saveUsers(restoredUsers, `نسخة تلقائية قبل استعادة (${target.label})`);
     db.logAction(actorUsername, 'استعادة نسخة حسابات الأدمنز', `تمت استعادة نسخة الحسابات: ${target.label}`);
     return true;
   },
 
-  importUserAccounts(rawList: unknown, actorUsername = 'master'): { ok: boolean; message: string } {
-    if (!Array.isArray(rawList) || rawList.length === 0) {
+  async importUserAccounts(
+    rawList: unknown,
+    actorUsername = 'master'
+  ): Promise<{ ok: boolean; message: string }> {
+    const cleanInput = stripDangerousKeys(rawList);
+    if (!Array.isArray(cleanInput) || cleanInput.length === 0) {
       return { ok: false, message: 'ملف النسخة الاحتياطية لا يحتوي على حسابات صالحة' };
     }
     const validRoles = new Set(['admin', 'super_admin', 'master_owner']);
     const sanitized: UserAccount[] = [];
-    for (let i = 0; i < rawList.length; i++) {
-      const item = rawList[i] as Partial<UserAccount> | null;
+    for (let i = 0; i < Math.min(cleanInput.length, 50); i++) {
+      const item = cleanInput[i] as Partial<UserAccount> | null;
       if (!item || typeof item !== 'object') continue;
-      const uname = typeof item.username === 'string' ? item.username.trim() : '';
-      const pass = typeof item.passwordHash === 'string' ? item.passwordHash : (typeof item.plainPassword === 'string' ? item.plainPassword : '');
-      const role = typeof item.role === 'string' && validRoles.has(item.role) ? (item.role as UserAccount['role']) : null;
-      if (!uname || !pass || !role) continue;
+      const uname = typeof item.username === 'string' ? safeStr(item.username, 100, '') : '';
+      const rawHash = typeof item.passwordHash === 'string' ? item.passwordHash : '';
+      const role =
+        typeof item.role === 'string' && validRoles.has(item.role)
+          ? (item.role as UserAccount['role'])
+          : null;
+      if (!uname || !rawHash || !role) continue;
+      const passwordHash = isHashedPassword(rawHash) ? rawHash : await hashPassword(rawHash);
       const importedItem: UserAccount = {
-        id: typeof item.id === 'string' && item.id.trim() ? item.id.trim() : `usr-${Date.now()}-${i}`,
+        id: typeof item.id === 'string' && item.id.trim() ? safeId(item.id) : `usr-${Date.now()}-${i}`,
         username: uname,
-        passwordHash: pass,
-        plainPassword: pass,
+        passwordHash,
         role,
-        fullName: typeof item.fullName === 'string' && item.fullName.trim() ? item.fullName.trim() : uname,
+        fullName:
+          typeof item.fullName === 'string' && item.fullName.trim()
+            ? safeStr(item.fullName, 120, uname)
+            : uname,
       };
       if (typeof item.lastLogin === 'string' && item.lastLogin.trim() !== '') {
-        importedItem.lastLogin = item.lastLogin.trim();
+        importedItem.lastLogin = safeStr(item.lastLogin, 64, '');
       }
       sanitized.push(importedItem);
     }
@@ -924,15 +1018,17 @@ export const db = {
 
   deleteUserBackup(id: string): void {
     const backups = db.getUserBackups().filter((b) => b.id !== id);
-    localStorage.setItem(STORAGE_KEYS.USER_BACKUPS, JSON.stringify(backups));
+    encryptedMemCache.userBackups = backups;
+    persistEncrypted(STORAGE_KEYS.USER_BACKUPS, backups);
   },
 
   exportUserAccountsJSON(): string {
+    const safeUsers = sanitizeUsersForCloud(db.getUsers());
     return JSON.stringify(
       {
-        type: 'eng_committee_admin_accounts_backup',
+        type: 'eng_committee_admin_accounts_backup_hashed',
         exportedAt: new Date().toISOString(),
-        users: db.getUsers(),
+        users: safeUsers,
       },
       null,
       2
@@ -945,53 +1041,52 @@ export const db = {
     }
     const users = db.getUsers();
     const m = users.find((u) => u.role === 'master_owner');
-    return Boolean(m && m.id !== 'usr-master-pending-v3' && m.username.trim() !== '' && m.passwordHash !== '');
+    return Boolean(m && m.username.trim() !== '' && isHashedPassword(m.passwordHash));
   },
 
-  setupMasterAccount(username: string, password: string): void {
+  async setupMasterAccount(username: string, password: string): Promise<void> {
     const users = db.getUsers();
     const existingIndex = users.findIndex((u) => u.role === 'master_owner');
+    const hashed = await hashPassword(password);
     const masterObj: UserAccount = {
-      id: 'usr-master-confirmed-v3',
-      username: username.trim(),
-      passwordHash: password,
-      plainPassword: password,
+      id: 'usr-master-confirmed-v4',
+      username: safeStr(username, 100, 'owner'),
+      passwordHash: hashed,
       role: 'master_owner',
       fullName: 'المسؤول الرئيسي',
       lastLogin: new Date().toISOString().replace('T', ' ').substring(0, 16),
     };
+    const nextUsers = [...users];
     if (existingIndex >= 0) {
-      users[existingIndex] = masterObj;
+      nextUsers[existingIndex] = masterObj;
     } else {
-      users.push(masterObj);
+      nextUsers.push(masterObj);
     }
     localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, 'true');
-    localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(users));
-    db.createUserBackup('إنشاء واعتماد الأدمن الرئيسي', users);
+    encryptedMemCache.users = nextUsers;
+    persistEncrypted(STORAGE_KEYS.USERS, nextUsers);
+    db.createUserBackup('إنشاء واعتماد الأدمن الرئيسي', nextUsers);
     db.logAction(username, 'اعتماد بيانات الدخول', 'تم إنشاء واعتماد بيانات الدخول بنجاح');
     notifyLiveUpdate();
-    void pushAccountsToCloud(users, true);
+    void pushAccountsToCloud(nextUsers, true);
   },
 
   getSnapshots(): DatabaseSnapshot[] {
-    const data = localStorage.getItem(STORAGE_KEYS.SNAPSHOTS);
-    if (!data) return [];
-    try {
-      const list: DatabaseSnapshot[] = JSON.parse(data);
-      const now = Date.now();
-      const twentyFourHours = 24 * 60 * 60 * 1000;
-      const filtered = list.filter((snap) => {
-        if (snap.isPermanent) return true;
-        const age = now - (snap.createdAt || 0);
-        return age <= twentyFourHours;
-      });
-      if (filtered.length !== list.length) {
-        localStorage.setItem(STORAGE_KEYS.SNAPSHOTS, JSON.stringify(filtered));
-      }
-      return filtered;
-    } catch {
-      return [];
+    const list =
+      encryptedMemCache.snapshots ?? readSyncFallback<DatabaseSnapshot[]>(STORAGE_KEYS.SNAPSHOTS, []);
+    if (!Array.isArray(list) || list.length === 0) return [];
+    const now = Date.now();
+    const twentyFourHours = 24 * 60 * 60 * 1000;
+    const filtered = list.filter((snap) => {
+      if (snap.isPermanent) return true;
+      const age = now - (snap.createdAt || 0);
+      return age <= twentyFourHours;
+    });
+    if (filtered.length !== list.length) {
+      encryptedMemCache.snapshots = filtered;
+      persistEncrypted(STORAGE_KEYS.SNAPSHOTS, filtered);
     }
+    return filtered;
   },
 
   createSnapshot(label: string, isPermanent = false): void {
@@ -1016,13 +1111,17 @@ export const db = {
       createdAt: Date.now(),
       label: safeStr(label, 200, 'نسخة احتياطية'),
       isPermanent: Boolean(isPermanent),
-      data: payload,
+      data: stripDangerousKeys(payload),
     };
-    snapshots.unshift(newSnap);
-    localStorage.setItem(STORAGE_KEYS.SNAPSHOTS, JSON.stringify(snapshots.slice(0, 30)));
-    void setDoc(doc(firestoreDb, 'portal_snapshots', id), newSnap).catch((error) => {
-      handleFirestoreError(error, OperationType.CREATE, `portal_snapshots/${id}`);
-    });
+    const next = [newSnap, ...snapshots].slice(0, 30);
+    encryptedMemCache.snapshots = next;
+    persistEncrypted(STORAGE_KEYS.SNAPSHOTS, next);
+
+    if (isVerifiedCloudSession()) {
+      void setDoc(doc(firestoreDb, 'portal_snapshots', id), newSnap).catch((error) => {
+        handleFirestoreError(error, OperationType.CREATE, `portal_snapshots/${id}`);
+      });
+    }
   },
 
   togglePermanentSnapshot(id: string): void {
@@ -1031,49 +1130,57 @@ export const db = {
     if (!target) return;
     const nextVal = !target.isPermanent;
     const updated = snapshots.map((s) => (s.id === id ? { ...s, isPermanent: nextVal } : s));
-    localStorage.setItem(STORAGE_KEYS.SNAPSHOTS, JSON.stringify(updated));
-    void updateDoc(doc(firestoreDb, 'portal_snapshots', id), { isPermanent: nextVal }).catch((error) => {
-      handleFirestoreError(error, OperationType.UPDATE, `portal_snapshots/${id}`);
-    });
+    encryptedMemCache.snapshots = updated;
+    persistEncrypted(STORAGE_KEYS.SNAPSHOTS, updated);
+
+    if (isVerifiedCloudSession()) {
+      void updateDoc(doc(firestoreDb, 'portal_snapshots', id), { isPermanent: nextVal }).catch((error) => {
+        handleFirestoreError(error, OperationType.UPDATE, `portal_snapshots/${id}`);
+      });
+    }
   },
 
   deleteSnapshot(id: string): void {
     const snapshots = db.getSnapshots();
     const updated = snapshots.filter((s) => s.id !== id);
-    localStorage.setItem(STORAGE_KEYS.SNAPSHOTS, JSON.stringify(updated));
-    void deleteDoc(doc(firestoreDb, 'portal_snapshots', id)).catch((error) => {
-      handleFirestoreError(error, OperationType.DELETE, `portal_snapshots/${id}`);
-    });
+    encryptedMemCache.snapshots = updated;
+    persistEncrypted(STORAGE_KEYS.SNAPSHOTS, updated);
+
+    if (isVerifiedCloudSession()) {
+      void deleteDoc(doc(firestoreDb, 'portal_snapshots', id)).catch((error) => {
+        handleFirestoreError(error, OperationType.DELETE, `portal_snapshots/${id}`);
+      });
+    }
   },
 
   restoreSnapshot(id: string, username = 'superadmin'): boolean {
     const snapshots = db.getSnapshots();
     const snap = snapshots.find((s) => s.id === id);
     if (!snap) return false;
-    localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(snap.data.config));
-    localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(snap.data.categories));
-    localStorage.setItem(STORAGE_KEYS.RESOURCES, JSON.stringify(snap.data.resources));
-    localStorage.setItem(STORAGE_KEYS.SOCIAL, JSON.stringify(snap.data.socialLinks));
-    localStorage.setItem(STORAGE_KEYS.DRAFT, JSON.stringify(snap.data));
+    const cleanData = stripDangerousKeys(snap.data);
+    localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(cleanData.config));
+    localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(cleanData.categories));
+    localStorage.setItem(STORAGE_KEYS.RESOURCES, JSON.stringify(cleanData.resources));
+    localStorage.setItem(STORAGE_KEYS.SOCIAL, JSON.stringify(cleanData.socialLinks));
+    encryptedMemCache.draft = cleanData;
+    persistEncrypted(STORAGE_KEYS.DRAFT, cleanData);
     db.setDraftPending(false);
     db.logAction(username, 'استعادة نسخة سابقة', `تمت استعادة النسخة: ${snap.label}`);
     notifyLiveUpdate();
     void pushLiveToCloud(username);
-    void pushDraftToCloud(false, snap.data, username);
+    void pushDraftToCloud(false, cleanData, username);
     return true;
   },
 
   getAuditLogs(): AuditLog[] {
-    const data = localStorage.getItem(STORAGE_KEYS.LOGS);
-    if (!data) {
-      localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(initialAuditLogs));
-      return initialAuditLogs;
-    }
-    try { return JSON.parse(data); } catch { return initialAuditLogs; }
+    if (encryptedMemCache.logs) return encryptedMemCache.logs;
+    const syncLogs = readSyncFallback<AuditLog[]>(STORAGE_KEYS.LOGS, initialAuditLogs);
+    encryptedMemCache.logs = Array.isArray(syncLogs) ? syncLogs : initialAuditLogs;
+    return encryptedMemCache.logs;
   },
 
   logAction(username: string, action: string, details: string): void {
-    const logs = db.getAuditLogs();
+    const logs = [...db.getAuditLogs()];
     const id = safeId(`log-${Date.now()}-${Math.floor(Math.random() * 1000)}`);
     const createdAt = Date.now();
     const newLog: AuditLog & { createdAt?: number } = {
@@ -1086,10 +1193,14 @@ export const db = {
     };
     logs.unshift(newLog);
     if (logs.length > 200) logs.pop();
-    localStorage.setItem(STORAGE_KEYS.LOGS, JSON.stringify(logs));
-    void setDoc(doc(firestoreDb, 'portal_logs', id), newLog).catch((error) => {
-      console.error('Log write error:', error);
-    });
+    encryptedMemCache.logs = logs;
+    persistEncrypted(STORAGE_KEYS.LOGS, logs);
+
+    if (isVerifiedCloudSession()) {
+      void setDoc(doc(firestoreDb, 'portal_logs', id), newLog).catch(() => {
+        // non-blocking
+      });
+    }
   },
 
   getAnalytics(): AnalyticsData {
@@ -1105,18 +1216,14 @@ export const db = {
       localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(init));
       return init;
     }
-    try {
-      const parsed: AnalyticsData = JSON.parse(data);
-      return {
-        ...initialAnalytics,
-        ...parsed,
-        calculatorUsage: parsed.calculatorUsage || { gpa: 0, loans: 0 },
-        socialClicks: parsed.socialClicks || [],
-        recentLogs: logs,
-      };
-    } catch {
-      return { ...initialAnalytics, recentLogs: logs };
-    }
+    const parsed = safeJsonParse<AnalyticsData>(data, initialAnalytics);
+    return {
+      ...initialAnalytics,
+      ...parsed,
+      calculatorUsage: parsed.calculatorUsage || { gpa: 0, loans: 0 },
+      socialClicks: parsed.socialClicks || [],
+      recentLogs: logs,
+    };
   },
 
   resetAnalytics(): void {
@@ -1144,9 +1251,7 @@ export const db = {
       totalVisits: increment(1),
       [`deviceStats.${devKey}`]: increment(1),
       updatedAt: Date.now(),
-    }).catch((err) => {
-      console.error('Visit increment error:', err);
-    });
+    }).catch(() => {});
   },
 
   trackLoginAttempt(success: boolean): void {
@@ -1160,9 +1265,7 @@ export const db = {
     void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
       [`loginAttempts.${success ? 'success' : 'failed'}`]: increment(1),
       updatedAt: Date.now(),
-    }).catch((err) => {
-      console.error('Login attempt track error:', err);
-    });
+    }).catch(() => {});
   },
 
   trackCalculatorUsage(type: 'gpa' | 'loans'): void {
@@ -1173,9 +1276,7 @@ export const db = {
     void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
       [`calculatorUsage.${type}`]: increment(1),
       updatedAt: Date.now(),
-    }).catch((err) => {
-      console.error('Calculator track error:', err);
-    });
+    }).catch(() => {});
   },
 
   trackSocialClick(id: string, title: string): void {
@@ -1192,9 +1293,7 @@ export const db = {
     void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
       socialClicks: analytics.socialClicks.slice(0, 100),
       updatedAt: Date.now(),
-    }).catch(() => {
-      void pushAnalyticsToCloud(analytics);
-    });
+    }).catch(() => {});
   },
 
   trackDownload(itemId: string, title: string): void {
@@ -1211,9 +1310,7 @@ export const db = {
       downloadsCount: increment(1),
       popularItems: analytics.popularItems.slice(0, 300),
       updatedAt: Date.now(),
-    }).catch(() => {
-      void pushAnalyticsToCloud(analytics);
-    });
+    }).catch(() => {});
   },
 
   trackCategoryVisit(categoryId: string): void {
@@ -1228,15 +1325,14 @@ export const db = {
     void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
       categoryVisits: analytics.categoryVisits.slice(0, 100),
       updatedAt: Date.now(),
-    }).catch(() => {
-      void pushAnalyticsToCloud(analytics);
-    });
+    }).catch(() => {});
   },
 
   getFavourites(): string[] {
     const data = localStorage.getItem(STORAGE_KEYS.FAVOURITES);
     if (!data) return [];
-    try { return JSON.parse(data); } catch { return []; }
+    const parsed = safeJsonParse<string[]>(data, []);
+    return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
   },
 
   toggleFavourite(itemId: string): string[] {
@@ -1252,12 +1348,19 @@ export const db = {
   },
 
   exportDatabaseJSON(): string {
+    const sanitizedAccountsMeta = db.getUsers().map((u) => ({
+      id: u.id,
+      username: u.username,
+      role: u.role,
+      fullName: u.fullName,
+      lastLogin: u.lastLogin,
+    }));
     const backup = {
       config: db.getConfig(),
       categories: db.getCategories(),
       resources: db.getResources(),
       socialLinks: db.getSocialLinks(),
-      users: db.getUsers(),
+      accountsSummary: sanitizedAccountsMeta,
       analytics: db.getAnalytics(),
       snapshots: db.getSnapshots(),
       exportedAt: new Date().toISOString(),

@@ -80,6 +80,7 @@ export const MasterVaultDashboard: React.FC<MasterVaultDashboardProps> = ({ user
               a.href = url;
               a.download = `master_vault_backup_${Date.now()}.json`;
               a.click();
+              URL.revokeObjectURL(url);
               showToast('تم تنزيل النسخة الاحتياطية الشاملة بنجاح');
             }}
             className="w-full py-3 bg-[#FFA800] text-[#2D1517] font-black rounded-xl hover:opacity-90 transition flex items-center justify-center gap-2"

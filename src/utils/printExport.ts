@@ -2,6 +2,7 @@ import { BRAND_LOGOS, CalculatorSiteConfig } from '../data/defaultConfig';
 import { UniversityProfile } from '../data/universities';
 import { GpaCalculationResult } from '../engine/gpaCalculator';
 import { formatDateArabic, formatGpaArabic, toArabicDigits } from './arabicNumbers';
+import { sanitizeImageUrl } from './sanitizeUrl';
 
 async function assetToDataUri(url: string): Promise<string> {
   try {
@@ -23,10 +24,12 @@ export async function downloadOfflinePrintableHtml(
   university: UniversityProfile,
   result: GpaCalculationResult
 ): Promise<void> {
-  const [engLogoData, tasharakLogoData] = await Promise.all([
+  const [rawEngLogo, rawTasharakLogo] = await Promise.all([
     assetToDataUri(BRAND_LOGOS.engineering),
     assetToDataUri(BRAND_LOGOS.tasharak),
   ]);
+  const engLogoData = sanitizeImageUrl(rawEngLogo, '/assets/committee_logo.jpeg');
+  const tasharakLogoData = sanitizeImageUrl(rawTasharakLogo, '/assets/tasharuk_logo.png');
 
   const primaryGpa =
     result.mode === 'semester_only'

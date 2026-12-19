@@ -18,6 +18,33 @@ service cloud.firestore {
       return resource.data;
     }
 
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerEmail() {
+      return isVerifiedUser() && request.auth.token.email == 'lajneh14@gmail.com';
+    }
+
+    function isCloudAdmin() {
+      return isOwnerEmail() || (
+        isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidAdminGrant(data) {
+      return data.keys().hasAll(['role', 'fullName', 'grantedAt'])
+        && data.keys().hasOnly(['role', 'fullName', 'email', 'grantedAt'])
+        && data.role in ['admin', 'super_admin', 'master_owner']
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && (!('email' in data) || (data.email is string && data.email.size() <= 160))
+        && data.grantedAt is number && data.grantedAt >= 0;
+    }
+
     function isValidLiveState(data) {
       return data.keys().hasAll(['config', 'categories', 'resources', 'socialLinks', 'updatedAt', 'updatedBy'])
         && data.keys().hasOnly(['config', 'categories', 'resources', 'socialLinks', 'updatedAt', 'updatedBy', 'brandingVersion'])
@@ -50,17 +77,27 @@ service cloud.firestore {
         && data.deviceStats is map
         && data.deviceStats.keys().hasAll(['mobile', 'desktop', 'tablet'])
         && data.deviceStats.keys().hasOnly(['mobile', 'desktop', 'tablet'])
+        && data.deviceStats.mobile is number && data.deviceStats.mobile >= 0
+        && data.deviceStats.desktop is number && data.deviceStats.desktop >= 0
+        && data.deviceStats.tablet is number && data.deviceStats.tablet >= 0
         && data.loginAttempts is map
         && data.loginAttempts.keys().hasAll(['success', 'failed'])
         && data.loginAttempts.keys().hasOnly(['success', 'failed'])
+        && data.loginAttempts.success is number && data.loginAttempts.success >= 0
+        && data.loginAttempts.failed is number && data.loginAttempts.failed >= 0
         && data.downloadsCount is number && data.downloadsCount >= 0
         && data.printsCount is number && data.printsCount >= 0
         && data.calculatorUsage is map
         && data.calculatorUsage.keys().hasAll(['gpa', 'loans'])
         && data.calculatorUsage.keys().hasOnly(['gpa', 'loans'])
+        && data.calculatorUsage.gpa is number && data.calculatorUsage.gpa >= 0
+        && data.calculatorUsage.loans is number && data.calculatorUsage.loans >= 0
         && data.socialClicks is list && data.socialClicks.size() <= 100
+        && (data.socialClicks.size() == 0 || data.socialClicks[0] is map)
         && data.popularItems is list && data.popularItems.size() <= 300
+        && (data.popularItems.size() == 0 || data.popularItems[0] is map)
         && data.categoryVisits is list && data.categoryVisits.size() <= 100
+        && (data.categoryVisits.size() == 0 || data.categoryVisits[0] is map)
         && data.updatedAt is number && data.updatedAt >= 0
         && (!('analyticsVersion' in data) || data.analyticsVersion is number);
     }
@@ -103,46 +140,78 @@ service cloud.firestore {
       allow list, write: if false;
     }
 
-    // Exact singleton portal state documents (no collection listing)
+    // Owner-managed Firebase Auth UID grants for admin RBAC
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (
+        isOwnerEmail() || (isVerifiedUser() && request.auth.uid == adminId)
+      );
+      allow list: if isOwnerEmail();
+      allow create, update: if isOwnerEmail() && isValidId(adminId) && isValidAdminGrant(incoming());
+      allow delete: if isOwnerEmail() && isValidId(adminId);
+    }
+
+    // Public live portal content (students can read; only verified cloud admins can write)
     match /portal_state/live {
       allow get: if true;
       allow list, delete: if false;
-      allow create, update: if isValidLiveState(incoming());
+      allow create: if isCloudAdmin() && isValidLiveState(incoming());
+      allow update: if isCloudAdmin() && isValidLiveState(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'config', 'categories', 'resources', 'socialLinks', 'updatedAt', 'updatedBy', 'brandingVersion'
+        ]);
     }
 
+    // Super Admin unpublished draft state (strictly cloud admin access only)
     match /portal_state/draft {
-      allow get: if true;
+      allow get: if isCloudAdmin();
       allow list, delete: if false;
-      allow create, update: if isValidDraftState(incoming());
+      allow create: if isCloudAdmin() && isValidDraftState(incoming());
+      allow update: if isCloudAdmin() && isValidDraftState(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'isPending', 'config', 'categories', 'resources', 'socialLinks', 'updatedAt', 'updatedBy', 'brandingVersion'
+        ]);
     }
 
+    // Portal usage analytics (strictly cloud admin access only; zero unauthenticated writes)
     match /portal_state/analytics {
-      allow get: if true;
+      allow get: if isCloudAdmin();
       allow list, delete: if false;
-      allow create, update: if isValidAnalytics(incoming());
+      allow create: if isCloudAdmin() && isValidAnalytics(incoming());
+      allow update: if isCloudAdmin() && isValidAnalytics(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'totalVisits', 'deviceStats', 'loginAttempts', 'downloadsCount', 'printsCount',
+          'calculatorUsage', 'socialClicks', 'popularItems', 'categoryVisits', 'updatedAt', 'analyticsVersion'
+        ]);
     }
 
+    // Hashed admin accounts storage (strictly cloud admin access only)
     match /portal_admin/accounts {
-      allow get: if true;
+      allow get: if isCloudAdmin();
       allow list, delete: if false;
-      allow create, update: if isValidAccountsDoc(incoming());
+      allow create: if isCloudAdmin() && isValidAccountsDoc(incoming());
+      allow update: if isCloudAdmin() && isValidAccountsDoc(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'users', 'masterConfigured', 'updatedAt'
+        ]);
     }
 
+    // Backup snapshots (strictly cloud admin access only)
     match /portal_snapshots/{snapId} {
-      allow get: if isValidId(snapId);
-      allow list: if resource.data.createdAt >= 0;
-      allow create: if isValidSnapshot(incoming(), snapId);
-      allow update: if isValidSnapshot(incoming(), snapId)
+      allow get: if isValidId(snapId) && isCloudAdmin();
+      allow list: if isCloudAdmin() && resource.data.createdAt >= 0;
+      allow create: if isCloudAdmin() && isValidSnapshot(incoming(), snapId);
+      allow update: if isCloudAdmin() && isValidSnapshot(incoming(), snapId)
         && incoming().id == existing().id
         && incoming().createdAt == existing().createdAt
         && incoming().diff(existing()).affectedKeys().hasOnly(['isPermanent']);
-      allow delete: if isValidId(snapId);
+      allow delete: if isValidId(snapId) && isCloudAdmin();
     }
 
+    // Append-only audit logs (strictly cloud admin access only; immutable once written)
     match /portal_logs/{logId} {
-      allow get: if isValidId(logId);
-      allow list: if resource.data.createdAt >= 0;
-      allow create: if isValidAuditLog(incoming(), logId);
+      allow get: if isValidId(logId) && isCloudAdmin();
+      allow list: if isCloudAdmin() && resource.data.createdAt >= 0;
+      allow create: if isCloudAdmin() && isValidAuditLog(incoming(), logId);
       allow update, delete: if false;
     }
   }

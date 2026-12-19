@@ -1,7 +1,8 @@
 import React, { useState, useRef } from 'react';
-import { Search, X } from 'lucide-react';
+import { Menu, Search, X } from 'lucide-react';
 import { SiteConfig } from '../types';
 import { PORTAL_CONFIG } from '../data/portalConfig';
+import { sanitizeImageUrl } from '../utils/sanitizeUrl';
 
 interface HeaderProps {
   config: SiteConfig;
@@ -10,6 +11,7 @@ interface HeaderProps {
   onLogoSecretClick: () => void;
   onNoticeTripleClick: () => void;
   onBrandReset: () => void;
+  onOpenMenu?: () => void;
   hidePublicNav?: boolean;
 }
 
@@ -25,6 +27,7 @@ export const Header: React.FC<HeaderProps> = ({
   onLogoSecretClick,
   onNoticeTripleClick,
   onBrandReset,
+  onOpenMenu,
   hidePublicNav = false,
 }) => {
   const [noticeDismissed, setNoticeDismissed] = useState(false);
@@ -39,34 +42,34 @@ export const Header: React.FC<HeaderProps> = ({
     <>
       {/* 1) هيدر عنابي ثابت بالشعار واسم البوابة وشريط البحث */}
       <header className="sticky top-0 z-40 w-full bg-[#8F0012] text-[#FFF8EE]">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-[68px] sm:h-[74px] flex items-center justify-between gap-3 sm:gap-4">
-          {/* الشعار واسم البوابة */}
-          <div className="flex items-center gap-2.5 sm:gap-3 flex-1 min-w-0">
+        <div className="w-full px-3 sm:px-6 lg:px-10 xl:px-12 h-[64px] sm:h-[74px] flex items-center justify-between gap-2.5 sm:gap-4">
+          {/* الشعار + اسم البوابة (على اليمين) */}
+          <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0">
             <button
               type="button"
               onClick={onLogoSecretClick}
               aria-label="شعار لجنة كلية الهندسة"
-              className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 rounded-[10px] bg-[#FFF8EE] p-0.5 cursor-pointer overflow-hidden transition-transform active:scale-95"
+              className="w-9 h-9 sm:w-12 sm:h-12 shrink-0 rounded-[9px] sm:rounded-[10px] bg-[#FFF8EE] p-0.5 cursor-pointer overflow-hidden transition-transform active:scale-95"
             >
               <img
-                src={config.logoUrl || PORTAL_CONFIG.logoUrl}
+                src={sanitizeImageUrl(config.logoUrl, PORTAL_CONFIG.logoUrl)}
                 alt="شعار لجنة كلية الهندسة"
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-contain rounded-[8px]"
+                className="w-full h-full object-contain rounded-[7px] sm:rounded-[8px]"
               />
             </button>
             <button
               type="button"
               onClick={onBrandReset}
-              className="text-[15.5px] sm:text-[21px] font-black text-[#FFF8EE] leading-tight text-right whitespace-nowrap truncate min-w-0 cursor-pointer"
+              className="text-[13.5px] sm:text-[20px] font-black text-[#FFF8EE] leading-tight text-right whitespace-nowrap truncate min-w-0 cursor-pointer"
             >
               {config.siteTitle || PORTAL_CONFIG.siteTitle}
             </button>
           </div>
 
-          {/* شريط بحث بسيط يتوسع بنعومة (سطح المكتب) + زر بحث للجوال */}
+          {/* شريط البحث + زر الدليل (ثلاث شحطات) على اليسار */}
           {!hidePublicNav && (
-            <div className="flex items-center shrink-0">
+            <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
               {/* سطح المكتب */}
               <div
                 className={`hidden sm:flex items-center relative transition-[width] duration-300 ease-out ${
@@ -108,7 +111,7 @@ export const Header: React.FC<HeaderProps> = ({
                 type="button"
                 onClick={() => setMobileSearchOpen((v) => !v)}
                 aria-label={mobileSearchOpen ? 'إغلاق البحث' : 'فتح البحث'}
-                className="sm:hidden w-11 h-11 rounded-[10px] bg-[#6B0010] text-[#FFF8EE] flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
+                className="sm:hidden w-10 h-10 rounded-[10px] bg-[#6B0010] text-[#FFF8EE] flex items-center justify-center active:scale-95 transition-transform cursor-pointer"
               >
                 {mobileSearchOpen ? (
                   <X strokeWidth={1.6} className="w-5 h-5" />
@@ -116,6 +119,18 @@ export const Header: React.FC<HeaderProps> = ({
                   <Search strokeWidth={1.6} className="w-5 h-5" />
                 )}
               </button>
+
+              {onOpenMenu && config.showMenuDrawer !== false && (
+                <button
+                  type="button"
+                  onClick={onOpenMenu}
+                  aria-label={config.menuTitle || 'فتح دليل الموقع'}
+                  title={config.menuTitle || 'دليل الموقع'}
+                  className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-[10px] bg-[#6B0010] text-[#FFF8EE] hover:text-[#E8A800] flex items-center justify-center active:scale-95 transition-all cursor-pointer"
+                >
+                  <Menu strokeWidth={2.2} className="w-5 h-5" />
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -158,7 +173,7 @@ export const Header: React.FC<HeaderProps> = ({
       {/* 2) تنويه رفيع قابل للإغلاق أسفل الهيدر مباشرة (5 ضغطات تفتح البوابة المخفية) */}
       {showNotice && (
         <div className="w-full bg-[#6B0010] border-b border-[#E8A800]/30">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 flex items-center justify-between gap-2 min-h-[38px]">
+          <div className="w-full px-3 sm:px-6 lg:px-10 xl:px-12 flex items-center justify-between gap-2 min-h-[38px]">
             <button
               type="button"
               onClick={onNoticeTripleClick}

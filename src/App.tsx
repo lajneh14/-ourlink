@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { db } from './services/db';
-import { Category, Resource, SiteConfig, SocialLink } from './types';
+import { Category, DepartmentConfig, Resource, SiteConfig, SocialLink, SubSpecializationConfig } from './types';
 import { PORTAL_CONFIG } from './data/portalConfig';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
@@ -8,27 +8,18 @@ import { Reveal } from './components/Reveal';
 import { CountUp } from './components/CountUp';
 import { HeroMarqueeBg } from './components/HeroMarqueeBg';
 import { DepartmentsIndex } from './components/DepartmentsIndex';
-import { GpaBannerVisual, LoansBannerVisual } from './components/CalculatorVisuals';
+import { SpecializationsHubView, DepartmentDetailView } from './components/DepartmentViews';
+import { SiteMenuDrawer } from './components/SiteMenuDrawer';
 import { CategoryDetailView } from './components/CategoryDetailView';
 import { ResourceModal, getResourceTypeLabel } from './components/ResourceModal';
 import { AdminLoginModal } from './components/AdminLoginModal';
 import { MasterLoginModal } from './components/MasterLoginModal';
 import { AdminDashboard } from './components/AdminDashboard';
 import { renderSocialIcon } from './utils/socialIcons';
+import { sanitizeExternalUrl, sanitizeImageUrl } from './utils/sanitizeUrl';
 import {
   ArrowLeft,
   ArrowRight,
-  BookOpen,
-  Compass,
-  Folder,
-  Calendar,
-  Briefcase,
-  GraduationCap,
-  Cpu,
-  TrendingUp,
-  FileText,
-  Bell,
-  Share2,
   Layers,
   Heart,
   Users,
@@ -67,23 +58,10 @@ const renderPlatformBrandIcon = (iconName: string, title = '') => {
 };
 
 /**
- * أيقونات خطية بسيطة موحدة السماكة للأقسام
+ * أيقونة موحدة وثابتة لجميع خانات الأقسام
  */
-const renderCategoryIcon = (iconName: string, className = 'w-5 h-5') => {
-  const props = { className, strokeWidth: 1.6 };
-  const key = (iconName || '').toLowerCase();
-  if (key.includes('book') || key.includes('plan')) return <BookOpen {...props} />;
-  if (key.includes('compass') || key.includes('map') || key.includes('guide')) return <Compass {...props} />;
-  if (key.includes('folder') || key.includes('drive')) return <Folder {...props} />;
-  if (key.includes('calendar')) return <Calendar {...props} />;
-  if (key.includes('briefcase') || key.includes('work')) return <Briefcase {...props} />;
-  if (key.includes('graduation') || key.includes('smile') || key.includes('fresh')) return <GraduationCap {...props} />;
-  if (key.includes('cpu')) return <Cpu {...props} />;
-  if (key.includes('trend')) return <TrendingUp {...props} />;
-  if (key.includes('file')) return <FileText {...props} />;
-  if (key.includes('bell')) return <Bell {...props} />;
-  if (key.includes('share')) return <Share2 {...props} />;
-  return <Layers {...props} />;
+const renderCategoryIcon = (_iconName: string, className = 'w-5 h-5') => {
+  return <Layers className={className} strokeWidth={1.8} aria-hidden="true" />;
 };
 
 export default function App() {
@@ -92,12 +70,25 @@ export default function App() {
   const [resources, setResources] = useState<Resource[]>(db.getResources());
   const [socialLinks, setSocialLinks] = useState<SocialLink[]>(db.getSocialLinks());
 
-  // حالات التنقل والبحث والمفضلة
+  // حالات التنقل والبحث والمفضلة والتخصصات
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
+  const [showSpecializationsHub, setShowSpecializationsHub] = useState<boolean>(false);
+  const [selectedDepartment, setSelectedDepartment] = useState<DepartmentConfig | null>(null);
+  const [selectedSubSpec, setSelectedSubSpec] = useState<SubSpecializationConfig | null>(null);
+  const [deptFromHub, setDeptFromHub] = useState<boolean>(false);
   const [selectedResource, setSelectedResource] = useState<Resource | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [showFavouritesView, setShowFavouritesView] = useState<boolean>(false);
+  const [showMenuDrawer, setShowMenuDrawer] = useState<boolean>(false);
   const [favourites, setFavourites] = useState<string[]>(db.getFavourites());
+  const [sectionEntryKey, setSectionEntryKey] = useState<number>(0);
+  const [curtain, setCurtain] = useState<{
+    key: number;
+    direction: 'enter' | 'exit';
+    label?: string;
+  } | null>(null);
+  const curtainSwapTimerRef = useRef<number | null>(null);
+  const curtainEndTimerRef = useRef<number | null>(null);
 
   // حالات الدخول الإداري (محفوظة بالكامل)
   const [adminAuth, setAdminAuth] = useState<{
@@ -125,6 +116,8 @@ export default function App() {
     return () => {
       unsubscribeCloud();
       window.removeEventListener('eng_db_updated', refreshFromDb);
+      if (curtainSwapTimerRef.current) window.clearTimeout(curtainSwapTimerRef.current);
+      if (curtainEndTimerRef.current) window.clearTimeout(curtainEndTimerRef.current);
     };
   }, []);
 
@@ -142,6 +135,31 @@ export default function App() {
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
+
+  // تسجيل الخروج التلقائي من لوحة الإدارة بعد 30 دقيقة من عدم النشاط
+  useEffect(() => {
+    if (!adminAuth) return;
+    const IDLE_MS = 30 * 60 * 1000;
+    let timer = window.setTimeout(() => {
+      void db.signOutCloud();
+      setAdminAuth(null);
+      window.location.hash = '';
+    }, IDLE_MS);
+    const resetTimer = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        void db.signOutCloud();
+        setAdminAuth(null);
+        window.location.hash = '';
+      }, IDLE_MS);
+    };
+    const events: (keyof WindowEventMap)[] = ['pointerdown', 'keydown', 'scroll'];
+    events.forEach((ev) => window.addEventListener(ev, resetTimer, { passive: true }));
+    return () => {
+      window.clearTimeout(timer);
+      events.forEach((ev) => window.removeEventListener(ev, resetTimer));
+    };
+  }, [adminAuth]);
 
   // ضغطتان على شعار اللجنة + ضغطتان على شعار نشارك لفتح بوابة الإدارة
   const handleLogoSecretClick = () => {
@@ -188,10 +206,149 @@ export default function App() {
     setFavourites([...updated]);
   };
 
-  const handleBrandReset = () => {
+  const isInSubView = Boolean(
+    selectedCategory ||
+      showSpecializationsHub ||
+      selectedDepartment ||
+      selectedSubSpec ||
+      showFavouritesView
+  );
+
+  const runCurtainTransition = (
+    direction: 'enter' | 'exit',
+    applyViewChange: () => void,
+    label?: string,
+    scrollTargetId?: string
+  ) => {
+    if (curtainSwapTimerRef.current) window.clearTimeout(curtainSwapTimerRef.current);
+    if (curtainEndTimerRef.current) window.clearTimeout(curtainEndTimerRef.current);
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+
+    if (prefersReducedMotion) {
+      applyViewChange();
+      setSectionEntryKey((k) => k + 1);
+      if (scrollTargetId) {
+        window.setTimeout(() => {
+          document.getElementById(scrollTargetId)?.scrollIntoView({ behavior: 'auto', block: 'start' });
+        }, 40);
+      } else {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+      return;
+    }
+
+    setCurtain({
+      key: Date.now() + Math.random(),
+      direction,
+      label,
+    });
+
+    curtainSwapTimerRef.current = window.setTimeout(() => {
+      applyViewChange();
+      setSectionEntryKey((k) => k + 1);
+      if (!scrollTargetId) {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      } else {
+        window.setTimeout(() => {
+          document.getElementById(scrollTargetId)?.scrollIntoView({ behavior: 'auto', block: 'start' });
+        }, 30);
+      }
+    }, 255);
+
+    curtainEndTimerRef.current = window.setTimeout(() => {
+      setCurtain(null);
+    }, 600);
+  };
+
+  const clearSubViewsToHome = () => {
     setSelectedCategory(null);
+    setShowSpecializationsHub(false);
+    setSelectedDepartment(null);
+    setSelectedSubSpec(null);
     setShowFavouritesView(false);
     setSearchQuery('');
+  };
+
+  const handleBrandReset = () => {
+    if (isInSubView) {
+      runCurtainTransition('exit', clearSubViewsToHome, config.siteTitle || PORTAL_CONFIG.siteTitle);
+      return;
+    }
+    setSearchQuery('');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenSpecializationsHub = (direction: 'enter' | 'exit' = 'enter') => {
+    runCurtainTransition(
+      direction,
+      () => {
+        setSelectedCategory(null);
+        setSelectedDepartment(null);
+        setSelectedSubSpec(null);
+        setShowFavouritesView(false);
+        setSearchQuery('');
+        setShowSpecializationsHub(true);
+      },
+      config.deptHubTitle || 'تخصصات كلية الهندسة'
+    );
+  };
+
+  const handleOpenDepartment = (dept: DepartmentConfig, fromHub = false) => {
+    runCurtainTransition(
+      'enter',
+      () => {
+        setSelectedCategory(null);
+        setShowSpecializationsHub(false);
+        setShowFavouritesView(false);
+        setSearchQuery('');
+        setSelectedDepartment(dept);
+        setSelectedSubSpec(null);
+        setDeptFromHub(fromHub);
+      },
+      dept.name
+    );
+  };
+
+  const handleOpenCategory = (cat: Category) => {
+    db.trackCategoryVisit(cat.id);
+    if (cat.id === 'specializations' || cat.name.includes('التخصصات')) {
+      handleOpenSpecializationsHub('enter');
+      return;
+    }
+    runCurtainTransition(
+      'enter',
+      () => {
+        setShowSpecializationsHub(false);
+        setSelectedDepartment(null);
+        setSelectedSubSpec(null);
+        setShowFavouritesView(false);
+        setSearchQuery('');
+        setSelectedCategory(cat);
+      },
+      cat.name
+    );
+  };
+
+  const handleJumpToSection = (sectionId: string) => {
+    if (isInSubView) {
+      runCurtainTransition(
+        'exit',
+        clearSubViewsToHome,
+        config.siteTitle || PORTAL_CONFIG.siteTitle,
+        sectionId
+      );
+      return;
+    }
+    setSearchQuery('');
+    window.setTimeout(() => {
+      const target = document.getElementById(sectionId);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }, 60);
   };
 
   // الأقسام الظاهرة فقط (تخضع لتحكم الأدمن المخفي والسوبر أدمن)
@@ -232,20 +389,32 @@ export default function App() {
       return PORTAL_CONFIG.officialLinks.map((l) => ({
         id: l.id,
         title: l.label,
-        url: l.url,
+        url: sanitizeExternalUrl(l.url),
         icon: l.icon,
       }));
     }
     return active.map((s) => ({
       id: s.id,
       title: s.title,
-      url: s.url,
+      url: sanitizeExternalUrl(s.url),
       icon: s.icon,
     }));
   }, [socialLinks]);
 
-  const gpaUrl = (config.gpaCalculatorUrl || '').trim() || PORTAL_CONFIG.calculators.gpa.defaultUrl;
-  const loansUrl = (config.loansCalculatorUrl || '').trim() || PORTAL_CONFIG.calculators.loans.defaultUrl;
+  const gpaUrl = sanitizeExternalUrl(
+    (config.gpaCalculatorUrl || '').trim() || PORTAL_CONFIG.calculators.gpa.defaultUrl
+  );
+  const loansUrl = sanitizeExternalUrl(
+    (config.loansCalculatorUrl || '').trim() || PORTAL_CONFIG.calculators.loans.defaultUrl
+  );
+  const gpaCta =
+    config.gpaCalculatorCta && config.gpaCalculatorCta.trim() && config.gpaCalculatorCta.trim() !== 'افتح الحاسبة'
+      ? config.gpaCalculatorCta.trim()
+      : 'دخول';
+  const loansCta =
+    config.loansCalculatorCta && config.loansCalculatorCta.trim() && config.loansCalculatorCta.trim() !== 'افتح الحاسبة'
+      ? config.loansCalculatorCta.trim()
+      : 'دخول';
 
   const totalVisibleResources = resources.filter(
     (r) => r.isAvailable !== false && activeCategoryIds.has(r.categoryId)
@@ -271,6 +440,7 @@ export default function App() {
   const showHeroStats = config.heroShowStats ?? PORTAL_CONFIG.hero.showStats;
   const showDepartments = config.showDepartments !== false;
   const showOfficialLinks = config.showOfficialLinks !== false;
+  const configuredDepartments = config.departments || PORTAL_CONFIG.departments;
 
   // واجهة لوحة تحكم الأدمن
   if (adminAuth) {
@@ -291,6 +461,7 @@ export default function App() {
             username={adminAuth.username}
             onDataUpdated={refreshFromDb}
             onLogout={() => {
+              void db.signOutCloud();
               setAdminAuth(null);
               window.location.hash = '';
               refreshFromDb();
@@ -316,18 +487,26 @@ export default function App() {
           setSearchQuery(val);
           if (val.trim()) {
             setSelectedCategory(null);
+            setShowSpecializationsHub(false);
+            setSelectedDepartment(null);
+            setSelectedSubSpec(null);
             setShowFavouritesView(false);
           }
         }}
         onLogoSecretClick={handleLogoSecretClick}
         onNoticeTripleClick={handleNoticeFiveClick}
         onBrandReset={handleBrandReset}
+        onOpenMenu={() => setShowMenuDrawer(true)}
       />
 
-      <main className="flex-1 w-full">
+      {(showFavouritesView || selectedDepartment || showSpecializationsHub || selectedCategory) && (
+        <div key={`arrival-${sectionEntryKey}`} className="section-arrival-bar" aria-hidden="true" />
+      )}
+
+      <main className="flex-1 w-full overflow-x-clip">
         {searchQuery.trim() ? (
           /* نتائج البحث المباشر */
-          <section className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6 animate-fadeIn">
+          <section className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 py-8 space-y-6 animate-fadeIn">
             <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#6B0010]/15">
               <div>
                 <p className="text-xs font-medium text-[#6B0010]/75 mb-1">نتائج البحث</p>
@@ -361,17 +540,15 @@ export default function App() {
                           key={cat.id}
                           type="button"
                           onClick={() => {
-                            db.trackCategoryVisit(cat.id);
-                            setSelectedCategory(cat);
-                            setSearchQuery('');
+                            handleOpenCategory(cat);
                           }}
                           className="portal-card p-5 text-right flex flex-col justify-between gap-3 cursor-pointer"
                         >
-                          <div className="flex items-start justify-between gap-3">
-                            <h4 className="text-base font-bold text-[#6B0010]">{cat.name}</h4>
-                            <span className="text-[#8F0012] shrink-0 mt-0.5">
-                              {renderCategoryIcon(cat.iconName, 'w-5 h-5')}
+                          <div className="flex items-center gap-3">
+                            <span className="w-9 h-9 rounded-[9px] bg-[#8F0012] text-[#E8A800] flex items-center justify-center shrink-0">
+                              {renderCategoryIcon(cat.iconName, 'w-4 h-4')}
                             </span>
+                            <h4 className="text-base font-bold text-[#6B0010] leading-snug">{cat.name}</h4>
                           </div>
                           <p className="text-xs text-[#6B0010]/75 line-clamp-2 leading-relaxed">
                             {cat.description}
@@ -421,12 +598,26 @@ export default function App() {
           </section>
         ) : showFavouritesView ? (
           /* واجهة المفضلة */
-          <section className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6 animate-fadeIn">
+          <section
+            key={`fav-${sectionEntryKey}`}
+            className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 py-8 space-y-6 section-enter-view"
+          >
             <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#6B0010]/15">
-              <h2 className="text-2xl font-extrabold text-[#6B0010]">المفضلة</h2>
+              <div className="inline-block">
+                <h2 className="text-2xl font-extrabold text-[#6B0010]">
+                  {config.menuFavouritesLabel || 'المفضلة'}
+                </h2>
+                <div className="w-full h-[3px] bg-[#E8A800] mt-1.5 section-underline-grow" aria-hidden="true" />
+              </div>
               <button
                 type="button"
-                onClick={() => setShowFavouritesView(false)}
+                onClick={() =>
+                  runCurtainTransition(
+                    'exit',
+                    () => setShowFavouritesView(false),
+                    config.siteTitle || PORTAL_CONFIG.siteTitle
+                  )
+                }
                 className="min-h-[44px] px-4 rounded-[10px] border border-[#6B0010]/20 bg-[#FFF8EE] hover:bg-[#6B0010]/8 text-sm font-bold text-[#6B0010] inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
                 <ArrowRight strokeWidth={1.6} className="w-4 h-4" />
@@ -479,13 +670,80 @@ export default function App() {
               </div>
             )}
           </section>
+        ) : selectedDepartment ? (
+          /* واجهة القسم الهندسي المختار (التخصصات التابعة له أو التعريف بالتخصص) */
+          <section
+            key={`dept-${selectedDepartment.id}-${selectedSubSpec?.id || 'root'}-${sectionEntryKey}`}
+            className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 py-8 sm:py-10 section-enter-view"
+          >
+            <DepartmentDetailView
+              config={config}
+              department={selectedDepartment}
+              selectedSub={selectedSubSpec}
+              onSelectSub={(sub) => {
+                if (sub) {
+                  runCurtainTransition('enter', () => setSelectedSubSpec(sub), sub.name);
+                } else {
+                  runCurtainTransition(
+                    'exit',
+                    () => setSelectedSubSpec(null),
+                    selectedDepartment.name
+                  );
+                }
+              }}
+              onBack={() => {
+                if (deptFromHub) {
+                  handleOpenSpecializationsHub('exit');
+                } else {
+                  runCurtainTransition(
+                    'exit',
+                    clearSubViewsToHome,
+                    config.siteTitle || PORTAL_CONFIG.siteTitle
+                  );
+                }
+              }}
+              onBackToHub={() => handleOpenSpecializationsHub('exit')}
+            />
+          </section>
+        ) : showSpecializationsHub ? (
+          /* واجهة تخصصات كلية الهندسة (الأقسام الثمانية) */
+          <section
+            key={`hub-${sectionEntryKey}`}
+            className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 py-8 sm:py-10 section-enter-view"
+          >
+            <SpecializationsHubView
+              config={config}
+              departments={configuredDepartments}
+              categoryResources={resources.filter(
+                (r) => r.categoryId === 'specializations' && r.isAvailable !== false
+              )}
+              onBackHome={() =>
+                runCurtainTransition(
+                  'exit',
+                  clearSubViewsToHome,
+                  config.siteTitle || PORTAL_CONFIG.siteTitle
+                )
+              }
+              onSelectDepartment={(dept) => handleOpenDepartment(dept, true)}
+              onSelectResource={(res) => setSelectedResource(res)}
+            />
+          </section>
         ) : selectedCategory ? (
           /* واجهة القسم المختار */
-          <section className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
+          <section
+            key={`cat-${selectedCategory.id}-${sectionEntryKey}`}
+            className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 py-8 sm:py-10 section-enter-view"
+          >
             <CategoryDetailView
               category={selectedCategory}
               resources={resources}
-              onBack={() => setSelectedCategory(null)}
+              onBack={() =>
+                runCurtainTransition(
+                  'exit',
+                  () => setSelectedCategory(null),
+                  config.siteTitle || PORTAL_CONFIG.siteTitle
+                )
+              }
               onSelectResource={(res) => setSelectedResource(res)}
               favourites={favourites}
               onToggleFavourite={handleToggleFavourite}
@@ -498,8 +756,8 @@ export default function App() {
             <section className="relative w-full overflow-hidden bg-[#8F0012] text-[#FFF8EE]">
               <HeroMarqueeBg />
 
-              <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pt-7 pb-6 sm:pt-9 sm:pb-8">
-                <div className="max-w-2xl space-y-2.5 sm:space-y-3 animate-fadeIn">
+              <div className="relative z-10 w-full px-4 sm:px-6 lg:px-10 xl:px-12 pt-7 pb-6 sm:pt-9 sm:pb-8">
+                <div className="max-w-3xl space-y-2.5 sm:space-y-3 animate-fadeIn">
                   <h1 className="text-[clamp(1.45rem,2.85vw,2.15rem)] font-black text-[#FFF8EE] leading-[1.35] text-balance">
                     {config.heroTitleBefore ?? PORTAL_CONFIG.hero.titleBefore}{' '}
                     <span className="text-[#E8A800]">
@@ -507,7 +765,7 @@ export default function App() {
                     </span>
                   </h1>
 
-                  <p className="text-[13.5px] sm:text-[15.5px] text-[#FFF8EE]/90 max-w-2xl leading-relaxed">
+                  <p className="text-[15px] sm:text-[18px] text-[#FFF8EE]/90 max-w-2xl leading-relaxed">
                     {config.heroSubtitle || config.introText || PORTAL_CONFIG.hero.subtitle}
                   </p>
                 </div>
@@ -533,27 +791,25 @@ export default function App() {
               </div>
             </section>
 
-            {/* 2) شريط التخصصات الأفقي الرفيع على الخلفية الخمرية (LTR) + 3) لوحة شرح مغلقة افتراضياً */}
+            {/* 2) شريط التخصصات المصغّر (LTR): الضغط على أي قسم يفتح صفحته مباشرة */}
             {showDepartments && (
               <DepartmentsIndex
-                departments={config.departments || PORTAL_CONFIG.departments}
-                studiesHeading={config.deptStudiesHeading || 'ماذا ستدرس'}
-                careersHeading={config.deptCareersHeading || 'مجالات العمل'}
-                studyPlanLabel={config.deptStudyPlanLabel || 'الخطة الدراسية'}
-                resourcesLabel={config.deptResourcesLabel || 'المصادر والمذكرات'}
-                groupLabel={config.deptGroupLabel || 'جروب التخصص'}
+                departments={configuredDepartments}
+                onSelectDepartment={(dept) => handleOpenDepartment(dept, false)}
               />
             )}
 
-            {/* 4) الحاسبتان — بطاقتان صغيرتان جنب بعض بنفس الارتفاع */}
+            {/* 4) الحاسبتان — بدون أيقونات، كلمة "دخول" فقط، وأبعاد متطابقة تماماً */}
             {(config.showGpaCalculator !== false || config.showLoansCalculator !== false) && (
-              <section id="calculators" className="w-full bg-[#FFF8EE] pt-7 pb-6 sm:pt-9 sm:pb-7">
-                <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-4 sm:space-y-5">
+              <section id="calculators" className="w-full bg-[#FFF8EE] pt-7 pb-6 sm:pt-9 sm:pb-7 scroll-mt-24">
+                <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 space-y-4 sm:space-y-5">
                   <div className="space-y-1.5">
-                    <h2 className="text-xl sm:text-2xl font-black text-[#6B0010]">
-                      {config.calculatorsSectionTitle || PORTAL_CONFIG.calculators.sectionTitle}
-                    </h2>
-                    <div className="w-10 h-[3px] bg-[#E8A800]" aria-hidden="true" />
+                    <div className="inline-block">
+                      <h2 className="text-xl sm:text-2xl font-black text-[#6B0010]">
+                        {config.calculatorsSectionTitle || PORTAL_CONFIG.calculators.sectionTitle}
+                      </h2>
+                      <div className="w-full h-[3px] bg-[#E8A800] mt-1.5" aria-hidden="true" />
+                    </div>
                     {(config.calculatorsSectionSubtitle ?? PORTAL_CONFIG.calculators.sectionSubtitle) && (
                       <p className="text-xs sm:text-sm text-[#6B0010]/80 pt-0.5">
                         {config.calculatorsSectionSubtitle ?? PORTAL_CONFIG.calculators.sectionSubtitle}
@@ -565,7 +821,7 @@ export default function App() {
                     className={`grid gap-4 sm:gap-5 items-stretch ${
                       config.showGpaCalculator !== false && config.showLoansCalculator !== false
                         ? 'grid-cols-1 md:grid-cols-2'
-                        : 'grid-cols-1 max-w-lg'
+                        : 'grid-cols-1 max-w-xl'
                     }`}
                   >
                     {/* البطاقة الأولى: حاسبة المعدل الجامعي (#8F0012) */}
@@ -576,30 +832,20 @@ export default function App() {
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => db.trackCalculatorUsage('gpa')}
-                          className="calc-banner w-full h-full min-h-[162px] sm:min-h-[172px] bg-[#8F0012] text-[#FFF8EE] p-5 sm:p-6 flex items-stretch justify-between gap-4 group"
+                          className="calc-banner w-full h-full min-h-[88px] sm:min-h-[96px] bg-[#8F0012] text-[#FFF8EE] px-4 py-3.5 sm:px-6 sm:py-4 flex items-center justify-between gap-3 sm:gap-4 group"
                         >
-                          <div className="flex-1 flex flex-col justify-between gap-3.5 min-w-0">
-                            <div className="flex flex-col gap-1.5">
-                              <h3 className="text-[16.5px] sm:text-[18.5px] font-black text-[#FFF8EE] leading-snug min-h-[1.65rem]">
-                                {config.gpaCalculatorTitle || PORTAL_CONFIG.calculators.gpa.title}
-                              </h3>
-                              <p className="text-xs sm:text-[13.5px] text-[#FFF8EE]/88 leading-relaxed line-clamp-2 min-h-[2.6rem]">
-                                {config.gpaCalculatorDesc || PORTAL_CONFIG.calculators.gpa.description}
-                              </p>
-                            </div>
-
-                            <div className="mt-auto self-start inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[140px] px-4 rounded-[9px] bg-[#FFF8EE] text-[#8F0012] text-xs sm:text-[13px] font-black">
-                              <span>{config.gpaCalculatorCta || PORTAL_CONFIG.calculators.gpa.cta}</span>
-                              <ArrowLeft
-                                strokeWidth={2}
-                                className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-1"
-                              />
-                            </div>
+                          <div className="flex-1 flex flex-col justify-center gap-1 min-w-0">
+                            <h3 className="text-[14.5px] sm:text-[18px] font-black text-[#FFF8EE] leading-snug whitespace-nowrap truncate">
+                              {config.gpaCalculatorTitle || PORTAL_CONFIG.calculators.gpa.title}
+                            </h3>
+                            <p className="text-[11.5px] sm:text-[13px] text-[#FFF8EE]/88 leading-normal line-clamp-1">
+                              {config.gpaCalculatorDesc || PORTAL_CONFIG.calculators.gpa.description}
+                            </p>
                           </div>
 
-                          <div className="flex items-center justify-center shrink-0 self-center">
-                            <GpaBannerVisual />
-                          </div>
+                          <span className="shrink-0 min-h-[40px] sm:min-h-[42px] min-w-[74px] sm:min-w-[88px] px-4 sm:px-5 rounded-[10px] bg-[#FFF8EE] text-[#8F0012] text-xs sm:text-sm font-black inline-flex items-center justify-center transition-transform duration-150 group-hover:scale-[1.03]">
+                            {gpaCta}
+                          </span>
                         </a>
                       </Reveal>
                     )}
@@ -612,30 +858,20 @@ export default function App() {
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => db.trackCalculatorUsage('loans')}
-                          className="calc-banner w-full h-full min-h-[162px] sm:min-h-[172px] bg-[#6B0010] text-[#FFF8EE] p-5 sm:p-6 flex items-stretch justify-between gap-4 group"
+                          className="calc-banner w-full h-full min-h-[88px] sm:min-h-[96px] bg-[#6B0010] text-[#FFF8EE] px-4 py-3.5 sm:px-6 sm:py-4 flex items-center justify-between gap-3 sm:gap-4 group"
                         >
-                          <div className="flex-1 flex flex-col justify-between gap-3.5 min-w-0">
-                            <div className="flex flex-col gap-1.5">
-                              <h3 className="text-[16.5px] sm:text-[18.5px] font-black text-[#FFF8EE] leading-snug min-h-[1.65rem]">
-                                {config.loansCalculatorTitle || PORTAL_CONFIG.calculators.loans.title}
-                              </h3>
-                              <p className="text-xs sm:text-[13.5px] text-[#FFF8EE]/88 leading-relaxed line-clamp-2 min-h-[2.6rem]">
-                                {config.loansCalculatorDesc || PORTAL_CONFIG.calculators.loans.description}
-                              </p>
-                            </div>
-
-                            <div className="mt-auto self-start inline-flex items-center justify-center gap-1.5 min-h-[44px] min-w-[140px] px-4 rounded-[9px] bg-[#FFF8EE] text-[#6B0010] text-xs sm:text-[13px] font-black">
-                              <span>{config.loansCalculatorCta || PORTAL_CONFIG.calculators.loans.cta}</span>
-                              <ArrowLeft
-                                strokeWidth={2}
-                                className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-1"
-                              />
-                            </div>
+                          <div className="flex-1 flex flex-col justify-center gap-1 min-w-0">
+                            <h3 className="text-[14.5px] sm:text-[18px] font-black text-[#FFF8EE] leading-snug whitespace-nowrap truncate">
+                              {config.loansCalculatorTitle || PORTAL_CONFIG.calculators.loans.title}
+                            </h3>
+                            <p className="text-[11.5px] sm:text-[13px] text-[#FFF8EE]/88 leading-normal line-clamp-1">
+                              {config.loansCalculatorDesc || PORTAL_CONFIG.calculators.loans.description}
+                            </p>
                           </div>
 
-                          <div className="flex items-center justify-center shrink-0 self-center">
-                            <LoansBannerVisual />
-                          </div>
+                          <span className="shrink-0 min-h-[40px] sm:min-h-[42px] min-w-[74px] sm:min-w-[88px] px-4 sm:px-5 rounded-[10px] bg-[#FFF8EE] text-[#6B0010] text-xs sm:text-sm font-black inline-flex items-center justify-center transition-transform duration-150 group-hover:scale-[1.03]">
+                            {loansCta}
+                          </span>
                         </a>
                       </Reveal>
                     )}
@@ -647,46 +883,53 @@ export default function App() {
             {/* 5) خانة الأقسام والمصادر — ظاهرة دائماً ما لم يُخفِها الأدمن من لوحة التحكم */}
             {config.showSidebar !== false && (
               <section id="sections" className="w-full bg-[#FFF8EE] py-6 sm:py-8 scroll-mt-24">
-                <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-4 sm:space-y-5">
-                  <div className="space-y-1.5">
-                    <h2 className="text-xl sm:text-2xl font-black text-[#6B0010]">
-                      {config.sectionsTitle || PORTAL_CONFIG.sectionsTitle}
-                    </h2>
-                    <div className="w-10 h-[3px] bg-[#E8A800]" aria-hidden="true" />
+                <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 space-y-4 sm:space-y-5">
+                  <div>
+                    <div className="inline-block">
+                      <h2 className="text-xl sm:text-2xl font-black text-[#6B0010]">
+                        {config.sectionsTitle || PORTAL_CONFIG.sectionsTitle}
+                      </h2>
+                      <div className="w-full h-[3px] bg-[#E8A800] mt-1.5" aria-hidden="true" />
+                    </div>
                   </div>
 
                   {activeCategories.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 items-stretch">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5 items-stretch">
                       {activeCategories.map((cat, idx) => {
-                        const count = resources.filter(
-                          (r) => r.categoryId === cat.id && r.isAvailable !== false
-                        ).length;
+                        const isSpecsCat = cat.id === 'specializations' || cat.name.includes('التخصصات');
+                        const count = isSpecsCat
+                          ? configuredDepartments.filter((d) => d.isActive !== false).length
+                          : resources.filter(
+                              (r) => r.categoryId === cat.id && r.isAvailable !== false
+                            ).length;
 
                         return (
-                          <Reveal key={cat.id} delayMs={(idx % 3) * 40} className="h-full">
+                          <Reveal key={cat.id} delayMs={(idx % 4) * 35} className="h-full">
                             <button
                               type="button"
-                              onClick={() => {
-                                db.trackCategoryVisit(cat.id);
-                                setSelectedCategory(cat);
-                                window.scrollTo({ top: 0, behavior: 'smooth' });
-                              }}
+                              onClick={() => handleOpenCategory(cat)}
                               className="portal-card w-full h-full min-h-[144px] sm:min-h-[154px] p-5 text-right flex flex-col justify-between gap-4 cursor-pointer group"
                             >
-                              <div className="space-y-2">
-                                <div className="w-10 h-10 rounded-full bg-[#8F0012] text-[#E8A800] flex items-center justify-center">
-                                  {renderCategoryIcon(cat.iconName, 'w-5 h-5')}
+                              <div className="space-y-2.5">
+                                <div className="flex items-center gap-3">
+                                  <div className="w-10 h-10 rounded-[10px] bg-[#8F0012] text-[#E8A800] flex items-center justify-center shrink-0">
+                                    {renderCategoryIcon(cat.iconName, 'w-5 h-5')}
+                                  </div>
+                                  <h3 className="text-base font-extrabold text-[#6B0010] group-hover:text-[#8F0012] transition-colors leading-snug">
+                                    {cat.name}
+                                  </h3>
                                 </div>
-                                <h3 className="text-base font-extrabold text-[#6B0010] group-hover:text-[#8F0012] transition-colors">
-                                  {cat.name}
-                                </h3>
                                 <p className="text-xs sm:text-[13px] text-[#6B0010]/75 line-clamp-2 leading-relaxed">
                                   {cat.description}
                                 </p>
                               </div>
 
-                              <div className="flex items-center justify-between text-xs pt-2 border-t border-[#6B0010]/12 text-[#6B0010]/75">
-                                <span>{count} {count === 1 ? 'ملف' : 'ملفات'}</span>
+                              <div className="flex items-center justify-between text-xs pt-2 border-t border-[#8F0012] text-[#6B0010]/75">
+                                <span>
+                                  {isSpecsCat
+                                    ? `${count} أقسام هندسية`
+                                    : `${count} ${count === 1 ? 'ملف' : 'ملفات'}`}
+                                </span>
                                 <ArrowLeft
                                   strokeWidth={1.7}
                                   className="w-4 h-4 text-[#8F0012] transition-transform duration-150 group-hover:-translate-x-1"
@@ -706,18 +949,20 @@ export default function App() {
               </section>
             )}
 
-            {/* 6) الروابط الرسمية — الاسم فقط بدون نصوص صغيرة تحت الأسماء */}
+            {/* 6) الروابط الرسمية — خط أصغر قليلاً على الجوال */}
             {showOfficialLinks && displayedSocialLinks.length > 0 && (
               <section id="official-links" className="w-full bg-[#FFF8EE] pt-6 pb-10 sm:pt-8 sm:pb-12 scroll-mt-24">
-                <div className="max-w-5xl mx-auto px-4 sm:px-6 space-y-4 sm:space-y-5">
-                  <div className="space-y-1.5">
-                    <h2 className="text-xl sm:text-2xl font-black text-[#6B0010]">
-                      {config.socialSectionTitle || PORTAL_CONFIG.officialLinksTitle}
-                    </h2>
-                    <div className="w-10 h-[3px] bg-[#E8A800]" aria-hidden="true" />
+                <div className="w-full px-4 sm:px-6 lg:px-10 xl:px-12 space-y-4 sm:space-y-5">
+                  <div>
+                    <div className="inline-block">
+                      <h2 className="text-xl sm:text-2xl font-black text-[#6B0010]">
+                        {config.socialSectionTitle || PORTAL_CONFIG.officialLinksTitle}
+                      </h2>
+                      <div className="w-full h-[3px] bg-[#E8A800] mt-1.5" aria-hidden="true" />
+                    </div>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5 items-stretch">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 items-stretch">
                     {displayedSocialLinks.map((soc, idx) => (
                       <Reveal key={soc.id} delayMs={idx * 45} className="h-full">
                         <a
@@ -725,20 +970,20 @@ export default function App() {
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => db.trackSocialClick(soc.id, soc.title)}
-                          className="portal-card h-full min-h-[76px] p-4 sm:px-5 flex items-center justify-between gap-4 group"
+                          className="portal-card h-full min-h-[72px] sm:min-h-[80px] p-4 sm:px-5 flex items-center justify-between gap-3 group"
                         >
-                          <div className="flex items-center gap-4 min-w-0">
-                            <span className="w-11 h-11 rounded-[12px] bg-[#8F0012] text-[#FFF8EE] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                          <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+                            <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-[11px] bg-[#8F0012] text-[#FFF8EE] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
                               {renderPlatformBrandIcon(soc.icon, soc.title)}
                             </span>
-                            <span className="text-base font-extrabold text-[#6B0010] group-hover:text-[#8F0012] transition-colors truncate">
+                            <span className="text-[13.5px] sm:text-base font-extrabold text-[#6B0010] group-hover:text-[#8F0012] transition-colors truncate">
                               {soc.title}
                             </span>
                           </div>
 
                           <ArrowLeft
                             strokeWidth={1.8}
-                            className="w-5 h-5 text-[#8F0012] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
+                            className="w-4 h-4 sm:w-5 sm:h-5 text-[#8F0012] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
                           />
                         </a>
                       </Reveal>
@@ -758,12 +1003,50 @@ export default function App() {
         onTasharukSecretClick={handleTasharukSecretClick}
       />
 
+      {/* الدليل الجانبي على اليسار (يُفتح عبر زر الثلاث شحطات) */}
+      {config.showMenuDrawer !== false && (
+        <SiteMenuDrawer
+          isOpen={showMenuDrawer}
+          onClose={() => setShowMenuDrawer(false)}
+          config={config}
+          departments={configuredDepartments}
+          categories={activeCategories}
+          resources={resources}
+          socialLinks={socialLinks}
+          favourites={favourites}
+          gpaUrl={gpaUrl}
+          loansUrl={loansUrl}
+          onOpenFavourites={() => {
+            runCurtainTransition(
+              'enter',
+              () => {
+                setSelectedCategory(null);
+                setShowSpecializationsHub(false);
+                setSelectedDepartment(null);
+                setSelectedSubSpec(null);
+                setSearchQuery('');
+                setShowFavouritesView(true);
+              },
+              config.menuFavouritesLabel || 'المفضلة'
+            );
+          }}
+          onSelectCategory={(cat) => handleOpenCategory(cat)}
+          onSelectDepartment={(dept) => handleOpenDepartment(dept, false)}
+          onSelectResource={(res) => {
+            db.trackDownload(res.id, res.title);
+            setSelectedResource(res);
+          }}
+          onJumpToSection={handleJumpToSection}
+        />
+      )}
+
       {/* نافذة تفاصيل المورد */}
       <ResourceModal
         resource={selectedResource}
         onClose={() => setSelectedResource(null)}
         isFavourite={selectedResource ? favourites.includes(selectedResource.id) : false}
         onToggleFavourite={handleToggleFavourite}
+        contentFormat={selectedCategory?.contentFormat || 'all'}
       />
 
       {/* بوابة دخول الأدمن العادي / السوبر أدمن */}
@@ -786,6 +1069,27 @@ export default function App() {
             setAdminAuth({ role, username });
           }}
         />
+      )}
+      {/* الشاشة الخمرية المنسحبة عند الدخول أو الخروج من الأقسام وفروعها (شعار أبيض مفرغ بدون أي كتابة) */}
+      {curtain && (
+        <div
+          key={curtain.key}
+          aria-hidden="true"
+          className="fixed inset-0 z-[90] pointer-events-none overflow-hidden"
+        >
+          <div
+            className={`w-full h-full bg-[linear-gradient(135deg,#6B0010_0%,#8F0012_50%,#6B0010_100%)] border-x-[4px] border-[#E8A800] flex items-center justify-center px-6 shadow-[0_0_60px_rgba(107,0,16,0.7)] ${
+              curtain.direction === 'enter' ? 'burgundy-curtain-enter' : 'burgundy-curtain-exit'
+            }`}
+          >
+            <img
+              src={sanitizeImageUrl(config.transitionLogoUrl, PORTAL_CONFIG.transitionLogoUrl)}
+              alt=""
+              referrerPolicy="no-referrer"
+              className="w-44 h-44 sm:w-56 sm:h-56 md:w-64 md:h-64 object-contain select-none drop-shadow-[0_14px_34px_rgba(0,0,0,0.4)]"
+            />
+          </div>
+        </div>
       )}
     </div>
   );

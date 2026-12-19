@@ -4,13 +4,30 @@ import {
   Trash2, Save, Download, Eye, EyeOff, Check, RefreshCw,
   Layers, Share2, RotateCcw, Palette, ArrowUp, ArrowDown, Database,
   RotateCcw as ResetIcon, UploadCloud, XCircle, Star, FileText, ChevronDown, Paperclip, Upload,
-  ArrowUpCircle, ArrowDownCircle, KeyRound
+  ArrowUpCircle, ArrowDownCircle, KeyRound, Chrome
 } from 'lucide-react';
 import { db, DatabaseSnapshot, UserAccountsBackup } from '../services/db';
-import { Category, DepartmentConfig, HeroStatConfig, Resource, ResourceAttachment, ResourceType, SiteConfig, SocialLink, UserAccount } from '../types';
+import {
+  Category,
+  ContentDisplayMode,
+  ContentFormatMode,
+  DepartmentConfig,
+  HeroStatConfig,
+  MenuDirectoryItem,
+  Resource,
+  ResourceAttachment,
+  ResourcePresentationStyle,
+  ResourceType,
+  SiteConfig,
+  SocialLink,
+  SubSpecializationConfig,
+  UserAccount,
+} from '../types';
 import { PORTAL_CONFIG } from '../data/portalConfig';
+import { initialConfig } from '../data/initialData';
 import { ConfirmModal } from './ConfirmModal';
 import { SOCIAL_ICON_OPTIONS, renderSocialIcon, getSocialIconLabel } from '../utils/socialIcons';
+import { generateCryptoPassword, hashPassword, safeJsonParse } from '../utils/cryptoSecurity';
 
 interface AdminDashboardProps {
   role: 'admin' | 'super_admin' | 'master_owner';
@@ -22,12 +39,12 @@ interface AdminDashboardProps {
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, onLogout, onDataUpdated }) => {
   const isMaster = role === 'master_owner';
   const isSuper = role === 'super_admin' || isMaster;
-  const isRegular = role === 'admin';
+  const canEditContent = role === 'admin' || isSuper;
 
-  const [activeTab, setActiveTab] = useState<string>(isRegular ? 'analytics' : 'categories');
+  const [activeTab, setActiveTab] = useState<string>('categories');
 
-  // Working states: Master edits live DB; Super Admin edits Draft
-  const initialDraft = !isMaster && isSuper ? db.getDraft() : null;
+  // Working states: Master edits live DB; Admin & Super Admin edit Draft
+  const initialDraft = !isMaster ? db.getDraft() : null;
   const [config, setConfig] = useState<SiteConfig>(initialDraft ? initialDraft.config : db.getConfig());
   const [categories, setCategories] = useState<Category[]>(initialDraft ? initialDraft.categories : db.getCategories());
   const [resources, setResources] = useState<Resource[]>(initialDraft ? initialDraft.resources : db.getResources());
@@ -52,8 +69,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
   const [newUserPassword, setNewUserPassword] = useState('');
   const [newUserRole, setNewUserRole] = useState<'admin' | 'super_admin'>('admin');
 
-  // Password visibility & dirty edit tracking per user
+  // New-password drafting state (stored hashes are never decrypted or rendered as plaintext)
+  const [newPasswordMap, setNewPasswordMap] = useState<Record<string, string>>({});
   const [showPasswordMap, setShowPasswordMap] = useState<Record<string, boolean>>({});
+  const [cloudConnected, setCloudConnected] = useState<boolean>(db.isCloudAuthenticated());
   const [hasUnsavedUserEdits, setHasUnsavedUserEdits] = useState<boolean>(false);
   const hasUnsavedUserEditsRef = useRef<boolean>(false);
   useEffect(() => {
@@ -61,12 +80,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
   }, [hasUnsavedUserEdits]);
 
   // Confirmation modal & toast
-  const [confirmAction, setConfirmAction] = useState<{ title: string; message: string; onConfirm: () => void } | null>(null);
+  const [confirmAction, setConfirmAction] = useState<{ title: string; message: string; onConfirm: () => void | Promise<void> } | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
     void db.refreshAdminCollections();
     const syncDashboardLists = () => {
+      setCloudConnected(db.isCloudAuthenticated());
       setAnalytics(db.getAnalytics());
       setSnapshots(db.getSnapshots());
       if (!hasUnsavedUserEditsRef.current) {
@@ -154,7 +174,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
   const roleLabel = (r: UserAccount['role']) => {
     if (r === 'master_owner') return 'الأدمن المخفي (المالك الرئيسي)';
     if (r === 'super_admin') return 'سوبر أدمن';
-    return 'أدمن تحليلات';
+    return 'أدمن';
   };
 
   return (
@@ -191,19 +211,53 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-black">لوحة تحكم المسؤولين</h1>
               <span className="bg-[#960112] text-[#FFA800] text-xs px-3 py-1 rounded-full border border-[#FFA800]/40 font-bold">
-                {isMaster ? 'الأدمن المخفي (المالك الرئيسي - صلاحيات مطلقة)' : isSuper ? 'سوبر أدمن (تعديل بمسودة واستعادة)' : 'أدمن التحليلات'}
+                {isMaster
+                  ? 'الأدمن المخفي (المالك الرئيسي - صلاحيات مطلقة)'
+                  : isSuper
+                  ? 'سوبر أدمن (تحكم كامل بالمحتوى وطرق العرض)'
+                  : 'أدمن (تحكم كامل بالمحتوى وطرق العرض)'}
               </span>
             </div>
-            <p className="text-xs text-[#FBF2E3]/80 mt-1">
-              المستخدم الحالي: <span className="font-bold text-[#FFA800]">{username}</span>
-            </p>
+            <div className="flex flex-wrap items-center gap-2 mt-1">
+              <p className="text-xs text-[#FBF2E3]/80">
+                المستخدم الحالي: <span className="font-bold text-[#FFA800]">{username}</span>
+              </p>
+              <span
+                className={`text-[10px] font-black px-2.5 py-0.5 rounded-full border ${
+                  cloudConnected
+                    ? 'bg-emerald-900/70 text-emerald-200 border-emerald-400/50'
+                    : 'bg-amber-900/70 text-amber-200 border-amber-400/50'
+                }`}
+              >
+                {cloudConnected ? 'مزامنة سحابية موثقة ✓' : 'وضع محلي (اربط Google للمزامنة السحابية)'}
+              </span>
+            </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {!cloudConnected && (
+            <button
+              type="button"
+              onClick={async () => {
+                const res = await db.signInWithGoogleAdmin();
+                if (res.ok) {
+                  setCloudConnected(db.isCloudAuthenticated());
+                  showToast('تم تفعيل الجلسة السحابية الموثقة بنجاح');
+                } else {
+                  showToast('error' in res ? res.error : 'تعذر تفعيل الجلسة السحابية');
+                }
+              }}
+              className="px-3.5 py-2.5 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] rounded-xl text-xs font-black flex items-center gap-1.5 transition shadow"
+            >
+              <Chrome className="w-4 h-4" />
+              <span>تفعيل المزامنة السحابية</span>
+            </button>
+          )}
           <button
             onClick={async () => {
               await db.refreshAdminCollections();
+              setCloudConnected(db.isCloudAuthenticated());
               setAnalytics(db.getAnalytics());
               setSnapshots(db.getSnapshots());
               setUsers(db.getUsers());
@@ -224,13 +278,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
         </div>
       </div>
 
-      {/* Super Admin Draft Publish Banner */}
-      {!isMaster && isSuper && isDraftPending && (
+      {/* Draft Publish Banner for Admin & Super Admin */}
+      {!isMaster && canEditContent && isDraftPending && (
         <div className="mb-6 bg-amber-50 border-2 border-[#FFA800] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md animate-fadeIn">
           <div>
             <div className="font-black text-sm text-[#5E000B]">يوجد تعديلات محفوظة كمسودة (غير منشورة بعد)</div>
             <p className="text-xs text-gray-700 mt-0.5">
-              تعديلاتك كسوبر أدمن تُحفظ مؤقتاً في المسودة ولن تظهر للطلاب حتى تضغط على "رفع على الموقع وتعميمه".
+              تعديلاتك تُحفظ مؤقتاً في المسودة ولن تظهر للطلاب حتى تضغط على "رفع على الموقع وتعميمه".
             </p>
           </div>
           <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
@@ -275,17 +329,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
       {/* Navigation Tabs */}
       <div className="flex flex-wrap gap-2 mb-8 bg-white p-2 rounded-2xl shadow-md border border-gray-200">
-        <button
-          onClick={() => setActiveTab('analytics')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
-            activeTab === 'analytics' ? 'bg-[#960112] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
-          }`}
-        >
-          <BarChart3 className="w-4 h-4 text-[#FFA800]" />
-          <span>التحليلات العامة</span>
-        </button>
-
-        {isSuper && (
+        {canEditContent && (
           <>
             <button
               onClick={() => setActiveTab('categories')}
@@ -294,7 +338,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               }`}
             >
               <Layers className="w-4 h-4 text-[#FFA800]" />
-              <span>الأقسام والمحتويات</span>
+              <span>الأقسام والمحتويات وطرق العرض</span>
             </button>
 
             <button
@@ -334,9 +378,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               }`}
             >
               <Settings className="w-4 h-4 text-[#FFA800]" />
-              <span>النصوص والعناوين</span>
+              <span>النصوص والدليل الجانبي</span>
             </button>
+          </>
+        )}
 
+        <button
+          onClick={() => setActiveTab('analytics')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
+            activeTab === 'analytics' ? 'bg-[#960112] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+          }`}
+        >
+          <BarChart3 className="w-4 h-4 text-[#FFA800]" />
+          <span>التحليلات العامة</span>
+        </button>
+
+        {isSuper && (
+          <>
             <button
               onClick={() => setActiveTab('backups')}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
@@ -505,7 +563,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
       )}
 
       {/* TAB 2: CATEGORIES & RESOURCES */}
-      {activeTab === 'categories' && isSuper && (
+      {activeTab === 'categories' && canEditContent && (
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
@@ -780,9 +838,244 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     </div>
                   </div>
 
-                  {/* Nested Resources Manager */}
+                  {/* Nested Display Modes, Category-Level Content & Resources Manager */}
                   {isCatExpanded && (
-                    <div className="mx-4 mb-4 p-4 rounded-2xl bg-[#F3E5CE] border-r-4 border-[#FFA800] space-y-3">
+                    <div className="mx-4 mb-4 p-4 rounded-2xl bg-[#F3E5CE] border-r-4 border-[#FFA800] space-y-4">
+                      {/* التحكم بطريقة عرض المعلومات في هذا القسم */}
+                      <div className="p-4 rounded-xl bg-white border border-[#DFC7A0] space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-black text-[#5E000B]">
+                            طريقة عرض المعلومات في قسم "{cat.name}"
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const draftOnly = !isMaster;
+                              db.saveCategories(categories, username, draftOnly);
+                              syncAfterSave(draftOnly);
+                              showToast(draftOnly ? 'تم حفظ إعدادات العرض في المسودة' : 'تم حفظ إعدادات العرض على الموقع');
+                            }}
+                            className="px-3 py-1 bg-[#960112] text-white rounded-lg text-[11px] font-bold hover:bg-[#74000E]"
+                          >
+                            حفظ إعدادات العرض
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-[11px] font-bold text-[#5E000B] mb-1">
+                              أسلوب العرض في واجهة الطلاب:
+                            </label>
+                            <select
+                              value={cat.displayMode || 'cards'}
+                              onChange={(e) => {
+                                const val = e.target.value as ContentDisplayMode;
+                                setCategories(categories.map((c) => (c.id === cat.id ? { ...c, displayMode: val } : c)));
+                              }}
+                              className="w-full px-3 py-2 bg-[#FFF9EF] rounded-xl text-xs font-bold border border-gray-300"
+                            >
+                              <option value="cards">بطاقات منظمة (الافتراضي)</option>
+                              <option value="inline_full">عرض مباشر شامل (النصوص والملفات والروابط ظاهرة مباشرة)</option>
+                              <option value="list">قائمة تفصيلية مدمجة</option>
+                              <option value="accordion">قوائم منسدلة (أكورديون قابل للفتح والطي)</option>
+                              <option value="all">جميع الطرق المتاحة (مع أزرار تبديل للزائر)</option>
+                            </select>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-[#5E000B] mb-1">
+                              طريقة تقديم المحتوى (نصوص / ملفات / روابط):
+                            </label>
+                            <select
+                              value={cat.contentFormat || 'all'}
+                              onChange={(e) => {
+                                const val = e.target.value as ContentFormatMode;
+                                setCategories(categories.map((c) => (c.id === cat.id ? { ...c, contentFormat: val } : c)));
+                              }}
+                              className="w-full px-3 py-2 bg-[#FFF9EF] rounded-xl text-xs font-bold border border-gray-300"
+                            >
+                              <option value="all">جميع الطرق المتاحة (نصوص + ملفات + روابط)</option>
+                              <option value="text">نصوص ومحتوى مكتوب فقط</option>
+                              <option value="file">ملفات ومرفقات للتنزيل فقط</option>
+                              <option value="link">روابط خارجية فقط</option>
+                              <option value="text_and_file">نصوص + ملفات فقط</option>
+                              <option value="text_and_link">نصوص + روابط فقط</option>
+                              <option value="file_and_link">ملفات + روابط فقط</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <label className="flex items-center gap-2 text-xs font-bold text-[#5E000B] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={Boolean(cat.allowViewerModeSwitch)}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              setCategories(categories.map((c) => (c.id === cat.id ? { ...c, allowViewerModeSwitch: checked } : c)));
+                            }}
+                            className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                          />
+                          <span>السماح للطالب بتبديل طريقة العرض ونوع المحتوى داخل هذا القسم</span>
+                        </label>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-[#5E000B] mb-1">
+                            نص تعريفي أو ملاحظات حرة تظهر أعلى القسم (اختياري):
+                          </label>
+                          <textarea
+                            rows={2}
+                            value={cat.introText || ''}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setCategories(categories.map((c) => (c.id === cat.id ? { ...c, introText: val } : c)));
+                            }}
+                            placeholder="اكتب هنا أي إرشادات أو نصوص عامة تظهر للطلاب فور دخولهم هذا القسم..."
+                            className="w-full px-3 py-2 bg-[#FFF9EF] rounded-lg text-xs border border-gray-300"
+                          />
+                        </div>
+
+                        {/* مرفقات وملفات وروابط عامة على مستوى القسم نفسه */}
+                        <div className="space-y-2 pt-1 border-t border-gray-200">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-[11px] font-black text-[#5E000B]">
+                              ملفات وروابط ونصوص عامة للقسم ({(cat.attachments || []).length}):
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const curAtts = cat.attachments || [];
+                                const newAtt: ResourceAttachment = {
+                                  id: 'cat-att-' + Date.now(),
+                                  label: 'مرفق قسم جديد',
+                                  kind: 'link',
+                                  url: '',
+                                };
+                                setCategories(
+                                  categories.map((c) =>
+                                    c.id === cat.id ? { ...c, attachments: [...curAtts, newAtt] } : c
+                                  )
+                                );
+                              }}
+                              className="px-2.5 py-1 bg-[#5E000B] text-[#FFA800] rounded-lg text-[11px] font-bold flex items-center gap-1"
+                            >
+                              <Plus className="w-3 h-3" />
+                              <span>إضافة مرفق عام للقسم (نص / ملف / رابط)</span>
+                            </button>
+                          </div>
+
+                          {(cat.attachments || []).map((att, aIdx) => {
+                            const catAtts = cat.attachments || [];
+                            return (
+                              <div key={att.id} className="p-2.5 bg-[#FFF9EF] rounded-lg border border-[#DFC7A0] space-y-2">
+                                <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                                  <input
+                                    type="text"
+                                    value={att.label}
+                                    onChange={(e) => {
+                                      const updatedAtts = catAtts.map((a, i) =>
+                                        i === aIdx ? { ...a, label: e.target.value } : a
+                                      );
+                                      setCategories(categories.map((c) => (c.id === cat.id ? { ...c, attachments: updatedAtts } : c)));
+                                    }}
+                                    placeholder="العنوان"
+                                    className="md:col-span-3 px-2 py-1 bg-white rounded text-xs font-bold border border-gray-300"
+                                  />
+                                  <select
+                                    value={att.kind}
+                                    onChange={(e) => {
+                                      const updatedAtts = catAtts.map((a, i) =>
+                                        i === aIdx ? { ...a, kind: e.target.value as ResourceType } : a
+                                      );
+                                      setCategories(categories.map((c) => (c.id === cat.id ? { ...c, attachments: updatedAtts } : c)));
+                                    }}
+                                    className="md:col-span-2 px-2 py-1 bg-white rounded text-[11px] font-bold border border-gray-300"
+                                  >
+                                    <option value="text">نص</option>
+                                    <option value="pdf">PDF</option>
+                                    <option value="word">Word</option>
+                                    <option value="excel">Excel</option>
+                                    <option value="docs">Google Docs</option>
+                                    <option value="drive">Drive</option>
+                                    <option value="link">رابط</option>
+                                    <option value="image">صورة</option>
+                                    <option value="video">فيديو</option>
+                                  </select>
+                                  <input
+                                    type="text"
+                                    value={att.url || ''}
+                                    onChange={(e) => {
+                                      const updatedAtts = catAtts.map((a, i) =>
+                                        i === aIdx ? { ...a, url: e.target.value } : a
+                                      );
+                                      setCategories(categories.map((c) => (c.id === cat.id ? { ...c, attachments: updatedAtts } : c)));
+                                    }}
+                                    placeholder="رابط (اختياري)"
+                                    className="md:col-span-4 px-2 py-1 bg-white rounded text-xs border border-gray-300 font-mono"
+                                  />
+                                  <div className="md:col-span-3 flex items-center justify-end gap-1">
+                                    <label className="cursor-pointer px-2 py-1 bg-white border border-gray-300 text-[#5E000B] rounded text-[10px] font-bold">
+                                      <span>{att.fileName ? 'تغيير ملف' : 'رفع ملف'}</span>
+                                      <input
+                                        type="file"
+                                        className="hidden"
+                                        accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.png,.jpg,.jpeg,.webp"
+                                        onChange={(e) => {
+                                          const file = e.target.files?.[0];
+                                          e.target.value = '';
+                                          if (!file) return;
+                                          if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) {
+                                            showToast('ملفات SVG غير مسموح برفعها لأسباب أمنية');
+                                            return;
+                                          }
+                                          if (file.size > 200 * 1024) {
+                                            showToast('حجم الملف يتجاوز 200KB؛ يفضل استخدام رابط Drive');
+                                            return;
+                                          }
+                                          const reader = new FileReader();
+                                          reader.onload = () => {
+                                            const updatedAtts = catAtts.map((a, i) =>
+                                              i === aIdx
+                                                ? { ...a, fileDataUrl: String(reader.result || ''), fileName: file.name }
+                                                : a
+                                            );
+                                            setCategories(categories.map((c) => (c.id === cat.id ? { ...c, attachments: updatedAtts } : c)));
+                                            showToast('تم إرفاق الملف؛ اضغط حفظ لتثبيته');
+                                          };
+                                          reader.readAsDataURL(file);
+                                        }}
+                                      />
+                                    </label>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const updatedAtts = catAtts.filter((_, i) => i !== aIdx);
+                                        setCategories(categories.map((c) => (c.id === cat.id ? { ...c, attachments: updatedAtts } : c)));
+                                      }}
+                                      className="p-1 bg-red-100 text-red-700 rounded"
+                                      title="حذف المرفق"
+                                    >
+                                      <Trash2 className="w-3 h-3" />
+                                    </button>
+                                  </div>
+                                </div>
+                                <textarea
+                                  rows={2}
+                                  value={att.textContent || ''}
+                                  onChange={(e) => {
+                                    const updatedAtts = catAtts.map((a, i) =>
+                                      i === aIdx ? { ...a, textContent: e.target.value } : a
+                                    );
+                                    setCategories(categories.map((c) => (c.id === cat.id ? { ...c, attachments: updatedAtts } : c)));
+                                  }}
+                                  placeholder="نص مرفق (اختياري)..."
+                                  className="w-full px-2 py-1 bg-white rounded text-xs border border-gray-300"
+                                />
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="text-xs font-black text-[#5E000B]">الأفرع والخطط والمحتويات التابعة لقسم "{cat.name}"</span>
                         <div className="flex flex-wrap items-center gap-2">
@@ -922,16 +1215,36 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                     <option value="internal">محتوى داخلي</option>
                                   </select>
                                   <div className="md:col-span-3 flex flex-wrap items-center justify-end gap-1">
+                                    <select
+                                      value={res.displayStyle || 'auto'}
+                                      onChange={(e) =>
+                                        setResources(
+                                          resources.map((r) =>
+                                            r.id === res.id
+                                              ? { ...r, displayStyle: e.target.value as ResourcePresentationStyle }
+                                              : r
+                                          )
+                                        )
+                                      }
+                                      className="px-2 py-1.5 bg-[#FFF9EF] rounded-lg text-[10px] font-bold border border-gray-300"
+                                      title="أسلوب عرض هذا العنصر"
+                                    >
+                                      <option value="auto">عرض: تلقائي</option>
+                                      <option value="inline">عرض: مضمّن</option>
+                                      <option value="modal">عرض: نافذة</option>
+                                      <option value="direct">عرض: مباشر</option>
+                                      <option value="all">عرض: شامل</option>
+                                    </select>
                                     <button
                                       type="button"
                                       onClick={() => setExpandedResAttach({ ...expandedResAttach, [res.id]: !showAttach })}
                                       className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 border ${
                                         showAttach ? 'bg-[#5E000B] text-[#FFA800] border-[#FFA800]' : 'bg-[#FFF9EF] text-[#5E000B] border-gray-300'
                                       }`}
-                                      title="نصوص ومرفقات متعددة"
+                                      title="تحرير النص والملف والمرفقات المتعددة"
                                     >
                                       <Paperclip className="w-3.5 h-3.5" />
-                                      <span>({atts.length})</span>
+                                      <span>نصوص/ملفات ({atts.length})</span>
                                     </button>
                                     <button
                                       type="button"
@@ -1030,7 +1343,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                             accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.png,.jpg,.jpeg"
                                             onChange={(e) => {
                                               const file = e.target.files?.[0];
+                                              e.target.value = '';
                                               if (!file) return;
+                                              if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) {
+                                                showToast('ملفات SVG غير مسموح برفعها لأسباب أمنية');
+                                                return;
+                                              }
                                               if (file.size > 250 * 1024) {
                                                 showToast('حجم الملف يتجاوز 250KB؛ يرجى رفعه على Google Drive وإلصاق الرابط');
                                                 return;
@@ -1135,7 +1453,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                                   accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.png,.jpg,.jpeg"
                                                   onChange={(e) => {
                                                     const file = e.target.files?.[0];
+                                                    e.target.value = '';
                                                     if (!file) return;
+                                                    if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) {
+                                                      showToast('ملفات SVG غير مسموح برفعها لأسباب أمنية');
+                                                      return;
+                                                    }
                                                     if (file.size > 200 * 1024) {
                                                       showToast('حجم المرفق يتجاوز 200KB؛ يفضل استخدام رابط Drive');
                                                       return;
@@ -1194,7 +1517,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
       )}
 
       {/* TAB 3: SOCIAL PAGES & GROUPS */}
-      {activeTab === 'social' && isSuper && (
+      {activeTab === 'social' && canEditContent && (
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
@@ -1412,8 +1735,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
         </div>
       )}
 
-      {/* TAB: DEPARTMENTS (Full edit for Hidden & Super Admin) */}
-      {activeTab === 'departments' && isSuper && (() => {
+      {/* TAB: DEPARTMENTS (Full edit for Admin, Super Admin & Hidden Admin) */}
+      {activeTab === 'departments' && canEditContent && (() => {
         const deptList: DepartmentConfig[] =
           Array.isArray(config.departments) && config.departments.length > 0
             ? config.departments
@@ -1422,12 +1745,41 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                 studies: [...d.studies],
                 careers: [...d.careers],
                 links: { ...d.links },
+                subSpecializations: [],
                 isActive: true,
               }));
 
         const updateDepartment = (deptId: string, patch: Partial<DepartmentConfig>) => {
           const next = deptList.map((d) => (d.id === deptId ? { ...d, ...patch } : d));
           setConfig({ ...config, departments: next });
+        };
+
+        const addSubSpec = (dept: DepartmentConfig) => {
+          const existing = Array.isArray(dept.subSpecializations) ? dept.subSpecializations : [];
+          const newSub: SubSpecializationConfig = {
+            id: `sub-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+            name: 'تخصص فرعي جديد',
+            description: 'نبذة تعريفية عن التخصص الفرعي ومجالاته الهندسية.',
+            studies: ['مادة أساسية 1', 'مادة أساسية 2'],
+            careers: ['مجال عمل 1', 'مجال عمل 2'],
+            links: { studyPlan: '#', resources: '#', group: '#' },
+            isActive: true,
+          };
+          updateDepartment(dept.id, { subSpecializations: [...existing, newSub] });
+        };
+
+        const updateSubSpec = (dept: DepartmentConfig, subId: string, patch: Partial<SubSpecializationConfig>) => {
+          const existing = Array.isArray(dept.subSpecializations) ? dept.subSpecializations : [];
+          updateDepartment(dept.id, {
+            subSpecializations: existing.map((s) => (s.id === subId ? { ...s, ...patch } : s)),
+          });
+        };
+
+        const removeSubSpec = (dept: DepartmentConfig, subId: string) => {
+          const existing = Array.isArray(dept.subSpecializations) ? dept.subSpecializations : [];
+          updateDepartment(dept.id, {
+            subSpecializations: existing.filter((s) => s.id !== subId),
+          });
         };
 
         return (
@@ -1450,9 +1802,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               </label>
             </div>
 
-            {/* Editable Drawer Headings & Button Labels */}
-            <div className="bg-[#FFF9EF] p-5 rounded-2xl border border-[#EEDDBF] space-y-3">
-              <h3 className="text-sm font-black text-[#5E000B]">عناوين وأزرار لوحة شرح التخصص</h3>
+            {/* Editable Hub & Drawer Headings & Button Labels */}
+            <div className="bg-[#FFF9EF] p-5 rounded-2xl border border-[#EEDDBF] space-y-4">
+              <h3 className="text-sm font-black text-[#5E000B]">عناوين صفحة التخصصات ولوحة التعريف بالتخصص</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان صفحة التخصصات الرئيسية</label>
+                  <input
+                    type="text"
+                    value={config.deptHubTitle ?? 'تخصصات كلية الهندسة'}
+                    onChange={(e) => setConfig({ ...config, deptHubTitle: e.target.value })}
+                    className="w-full px-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">الوصف أسفل عنوان صفحة التخصصات</label>
+                  <input
+                    type="text"
+                    value={config.deptHubSubtitle ?? initialConfig.deptHubSubtitle ?? ''}
+                    onChange={(e) => setConfig({ ...config, deptHubSubtitle: e.target.value })}
+                    className="w-full px-3 py-2 bg-white rounded-xl text-xs border border-gray-300"
+                  />
+                </div>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان العمود الأول</label>
@@ -1631,6 +2003,525 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             />
                           </div>
                         </div>
+
+                        {/* طريقة العرض ونوع المحتوى والمرفقات الخاصة بالقسم */}
+                        <div className="p-3.5 rounded-xl bg-[#FFF9EF] border border-[#EEDDBF] space-y-3">
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-[11px] font-bold text-[#5E000B] mb-1">طريقة عرض القسم الهندسي للطلاب:</label>
+                              <select
+                                value={dept.displayMode || 'cards'}
+                                onChange={(e) =>
+                                  updateDepartment(dept.id, {
+                                    displayMode: e.target.value as 'cards' | 'inline_full' | 'accordion' | 'all',
+                                  })
+                                }
+                                className="w-full px-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300"
+                              >
+                                <option value="cards">بطاقات منظمة (الافتراضي)</option>
+                                <option value="inline_full">عرض مباشر شامل</option>
+                                <option value="accordion">قوائم أكورديون</option>
+                                <option value="all">جميع الطرق مع أزرار تبديل</option>
+                              </select>
+                            </div>
+                            <div>
+                              <label className="block text-[11px] font-bold text-[#5E000B] mb-1">نوع المعلومات المعروضة في القسم:</label>
+                              <select
+                                value={dept.contentFormat || 'all'}
+                                onChange={(e) =>
+                                  updateDepartment(dept.id, {
+                                    contentFormat: e.target.value as ContentFormatMode,
+                                  })
+                                }
+                                className="w-full px-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300"
+                              >
+                                <option value="all">جميع الطرق المتاحة (نصوص + ملفات + روابط)</option>
+                                <option value="text">نصوص فقط</option>
+                                <option value="file">ملفات فقط</option>
+                                <option value="link">روابط فقط</option>
+                                <option value="text_and_file">نصوص + ملفات</option>
+                                <option value="text_and_link">نصوص + روابط</option>
+                                <option value="file_and_link">ملفات + روابط</option>
+                              </select>
+                            </div>
+                          </div>
+
+                          <div>
+                            <label className="block text-[11px] font-bold text-[#5E000B] mb-1">نص حر أو ملاحظات إضافية للقسم (اختياري):</label>
+                            <textarea
+                              rows={2}
+                              value={dept.extraNotes || ''}
+                              onChange={(e) => updateDepartment(dept.id, { extraNotes: e.target.value })}
+                              placeholder="أضف نصوصاً أو إرشادات إضافية لطلبة هذا القسم..."
+                              className="w-full px-3 py-2 bg-white rounded-xl text-xs border border-gray-300"
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-[11px] font-black text-[#5E000B]">
+                                ملفات وروابط ونصوص إضافية للقسم ({(dept.attachments || []).length}):
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const existingAtts = dept.attachments || [];
+                                  const newAtt: ResourceAttachment = {
+                                    id: 'dept-att-' + Date.now(),
+                                    label: 'مرفق جديد',
+                                    kind: 'link',
+                                    url: '',
+                                  };
+                                  updateDepartment(dept.id, { attachments: [...existingAtts, newAtt] });
+                                }}
+                                className="px-2.5 py-1 bg-[#5E000B] text-[#FFA800] rounded-lg text-[11px] font-bold flex items-center gap-1"
+                              >
+                                <Plus className="w-3 h-3" />
+                                <span>إضافة ملف / رابط / نص</span>
+                              </button>
+                            </div>
+
+                            {(dept.attachments || []).map((att, aIdx) => {
+                              const deptAtts = dept.attachments || [];
+                              return (
+                                <div key={att.id} className="p-2.5 bg-white rounded-lg border border-[#DFC7A0] space-y-2">
+                                  <div className="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+                                    <input
+                                      type="text"
+                                      value={att.label}
+                                      onChange={(e) => {
+                                        const nextAtts = deptAtts.map((a, i) => (i === aIdx ? { ...a, label: e.target.value } : a));
+                                        updateDepartment(dept.id, { attachments: nextAtts });
+                                      }}
+                                      placeholder="العنوان"
+                                      className="md:col-span-3 px-2 py-1 bg-[#FFF9EF] rounded text-xs font-bold border border-gray-300"
+                                    />
+                                    <select
+                                      value={att.kind}
+                                      onChange={(e) => {
+                                        const nextAtts = deptAtts.map((a, i) =>
+                                          i === aIdx ? { ...a, kind: e.target.value as ResourceType } : a
+                                        );
+                                        updateDepartment(dept.id, { attachments: nextAtts });
+                                      }}
+                                      className="md:col-span-2 px-2 py-1 bg-[#FFF9EF] rounded text-[11px] font-bold border border-gray-300"
+                                    >
+                                      <option value="text">نص</option>
+                                      <option value="pdf">PDF</option>
+                                      <option value="word">Word</option>
+                                      <option value="excel">Excel</option>
+                                      <option value="drive">Drive</option>
+                                      <option value="link">رابط</option>
+                                      <option value="image">صورة</option>
+                                    </select>
+                                    <input
+                                      type="text"
+                                      value={att.url || ''}
+                                      onChange={(e) => {
+                                        const nextAtts = deptAtts.map((a, i) => (i === aIdx ? { ...a, url: e.target.value } : a));
+                                        updateDepartment(dept.id, { attachments: nextAtts });
+                                      }}
+                                      placeholder="رابط (اختياري)"
+                                      className="md:col-span-4 px-2 py-1 bg-[#FFF9EF] rounded text-xs border border-gray-300 font-mono"
+                                    />
+                                    <div className="md:col-span-3 flex items-center justify-end gap-1">
+                                      <label className="cursor-pointer px-2 py-1 bg-[#F3E5CE] text-[#5E000B] rounded text-[10px] font-bold">
+                                        <span>{att.fileName ? 'تغيير ملف' : 'رفع ملف'}</span>
+                                        <input
+                                          type="file"
+                                          className="hidden"
+                                          accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.png,.jpg,.jpeg,.webp"
+                                          onChange={(e) => {
+                                            const file = e.target.files?.[0];
+                                            e.target.value = '';
+                                            if (!file) return;
+                                            if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) {
+                                              showToast('ملفات SVG غير مسموح برفعها لأسباب أمنية');
+                                              return;
+                                            }
+                                            if (file.size > 200 * 1024) {
+                                              showToast('حجم الملف يتجاوز 200KB؛ يفضل استخدام رابط Drive');
+                                              return;
+                                            }
+                                            const reader = new FileReader();
+                                            reader.onload = () => {
+                                              const nextAtts = deptAtts.map((a, i) =>
+                                                i === aIdx
+                                                  ? { ...a, fileDataUrl: String(reader.result || ''), fileName: file.name }
+                                                  : a
+                                              );
+                                              updateDepartment(dept.id, { attachments: nextAtts });
+                                            };
+                                            reader.readAsDataURL(file);
+                                          }}
+                                        />
+                                      </label>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          updateDepartment(dept.id, {
+                                            attachments: deptAtts.filter((_, i) => i !== aIdx),
+                                          });
+                                        }}
+                                        className="p-1 bg-red-100 text-red-700 rounded"
+                                      >
+                                        <Trash2 className="w-3 h-3" />
+                                      </button>
+                                    </div>
+                                  </div>
+                                  <textarea
+                                    rows={2}
+                                    value={att.textContent || ''}
+                                    onChange={(e) => {
+                                      const nextAtts = deptAtts.map((a, i) =>
+                                        i === aIdx ? { ...a, textContent: e.target.value } : a
+                                      );
+                                      updateDepartment(dept.id, { attachments: nextAtts });
+                                    }}
+                                    placeholder="نص مرفق (اختياري)..."
+                                    className="w-full px-2 py-1 bg-[#FFF9EF] rounded text-xs border border-gray-300"
+                                  />
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Sub-specializations belonging to this department */}
+                        <div className="mt-4 pt-4 border-t border-dashed border-[#DFC7A0] space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                              <h4 className="text-xs font-black text-[#5E000B]">
+                                التخصصات الفرعية التابعة للقسم ({(dept.subSpecializations || []).length})
+                              </h4>
+                              <p className="text-[11px] text-gray-600 mt-0.5">
+                                إذا أُضيفت تخصصات فرعية ظاهرة، ستُعرض للزائر عند اختيار هذا القسم ليختار منها. وإذا لم تُضف أي تخصصات فرعية، يدخل الزائر مباشرة إلى صفحة التعريف بهذا القسم.
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => addSubSpec(dept)}
+                              className="px-3 py-1.5 bg-[#8F0012] hover:bg-[#6B0010] text-[#FFF8EE] text-[11px] font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer shrink-0"
+                            >
+                              <Plus className="w-3.5 h-3.5" />
+                              <span>إضافة تخصص فرعي</span>
+                            </button>
+                          </div>
+
+                          {(dept.subSpecializations || []).length === 0 ? (
+                            <div className="text-[11px] text-gray-500 bg-[#FFF9EF] border border-dashed border-[#DFC7A0] rounded-xl p-3 text-center">
+                              لا توجد تخصصات فرعية مضافة — الضغط على هذا القسم ينقل الزائر مباشرة إلى صفحة التعريف بالتخصص.
+                            </div>
+                          ) : (
+                            <div className="space-y-3">
+                              {(dept.subSpecializations || []).map((sub, subIdx) => (
+                                <div key={sub.id} className="bg-[#FFF9EF] border border-[#EEDDBF] rounded-xl p-3.5 space-y-3">
+                                  <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex items-center gap-2">
+                                      <span className="w-5 h-5 rounded bg-[#6B0010] text-[#E8A800] text-[10px] font-black flex items-center justify-center">
+                                        {subIdx + 1}
+                                      </span>
+                                      <span className="text-xs font-black text-[#5E000B]">{sub.name || 'تخصص فرعي'}</span>
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                      <label className="flex items-center gap-1 text-[11px] font-bold text-gray-700 cursor-pointer">
+                                        <input
+                                          type="checkbox"
+                                          checked={sub.isActive !== false}
+                                          onChange={(e) => updateSubSpec(dept, sub.id, { isActive: e.target.checked })}
+                                          className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                                        />
+                                        <span>{sub.isActive !== false ? 'ظاهر' : 'مخفي'}</span>
+                                      </label>
+                                      <button
+                                        type="button"
+                                        onClick={() => removeSubSpec(dept, sub.id)}
+                                        aria-label="حذف التخصص الفرعي"
+                                        className="p-1 text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
+                                      >
+                                        <Trash2 className="w-3.5 h-3.5" />
+                                      </button>
+                                    </div>
+                                  </div>
+
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <div>
+                                      <label className="block text-[10px] font-bold text-[#5E000B] mb-1">اسم التخصص الفرعي</label>
+                                      <input
+                                        type="text"
+                                        value={sub.name}
+                                        onChange={(e) => updateSubSpec(dept, sub.id, { name: e.target.value })}
+                                        className="w-full px-3 py-1.5 bg-white rounded-lg text-xs font-bold border border-gray-300"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-[10px] font-bold text-[#5E000B] mb-1">نبذة عن التخصص الفرعي</label>
+                                      <input
+                                        type="text"
+                                        value={sub.description}
+                                        onChange={(e) => updateSubSpec(dept, sub.id, { description: e.target.value })}
+                                        className="w-full px-3 py-1.5 bg-white rounded-lg text-xs border border-gray-300"
+                                      />
+                                    </div>
+                                  </div>
+
+                                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    <div>
+                                      <label className="block text-[10px] font-bold text-[#5E000B] mb-1">ماذا ستدرس (سطر لكل بند)</label>
+                                      <textarea
+                                        rows={3}
+                                        value={(sub.studies || []).join('\n')}
+                                        onChange={(e) =>
+                                          updateSubSpec(dept, sub.id, {
+                                            studies: e.target.value.split('\n').map((s) => s.trimStart()),
+                                          })
+                                        }
+                                        className="w-full px-3 py-1.5 bg-white rounded-lg text-xs border border-gray-300"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-[10px] font-bold text-[#5E000B] mb-1">مجالات العمل (سطر لكل بند)</label>
+                                      <textarea
+                                        rows={3}
+                                        value={(sub.careers || []).join('\n')}
+                                        onChange={(e) =>
+                                          updateSubSpec(dept, sub.id, {
+                                            careers: e.target.value.split('\n').map((s) => s.trimStart()),
+                                          })
+                                        }
+                                        className="w-full px-3 py-1.5 bg-white rounded-lg text-xs border border-gray-300"
+                                      />
+                                    </div>
+                                  </div>
+
+                                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                                    <div>
+                                      <label className="block text-[10px] font-bold text-[#5E000B] mb-1">رابط الخطة الدراسية</label>
+                                      <input
+                                        type="text"
+                                        dir="ltr"
+                                        value={sub.links?.studyPlan || ''}
+                                        onChange={(e) =>
+                                          updateSubSpec(dept, sub.id, {
+                                            links: { ...sub.links, studyPlan: e.target.value },
+                                          })
+                                        }
+                                        placeholder="https://..."
+                                        className="w-full px-2.5 py-1.5 bg-white rounded-lg text-[11px] font-mono text-left border border-gray-300"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-[10px] font-bold text-[#5E000B] mb-1">رابط المصادر والمذكرات</label>
+                                      <input
+                                        type="text"
+                                        dir="ltr"
+                                        value={sub.links?.resources || ''}
+                                        onChange={(e) =>
+                                          updateSubSpec(dept, sub.id, {
+                                            links: { ...sub.links, resources: e.target.value },
+                                          })
+                                        }
+                                        placeholder="https://..."
+                                        className="w-full px-2.5 py-1.5 bg-white rounded-lg text-[11px] font-mono text-left border border-gray-300"
+                                      />
+                                    </div>
+                                    <div>
+                                      <label className="block text-[10px] font-bold text-[#5E000B] mb-1">رابط جروب التخصص</label>
+                                      <input
+                                        type="text"
+                                        dir="ltr"
+                                        value={sub.links?.group || ''}
+                                        onChange={(e) =>
+                                          updateSubSpec(dept, sub.id, {
+                                            links: { ...sub.links, group: e.target.value },
+                                          })
+                                        }
+                                        placeholder="https://..."
+                                        className="w-full px-2.5 py-1.5 bg-white rounded-lg text-[11px] font-mono text-left border border-gray-300"
+                                      />
+                                    </div>
+                                  </div>
+
+                                  {/* إعدادات طريقة العرض والمحتوى المرن للتخصص الفرعي */}
+                                  <div className="p-2.5 bg-white rounded-lg border border-[#EEDDBF] space-y-2">
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                                      <div>
+                                        <label className="block text-[10px] font-bold text-[#5E000B] mb-1">طريقة عرض التخصص الفرعي:</label>
+                                        <select
+                                          value={sub.displayMode || 'cards'}
+                                          onChange={(e) =>
+                                            updateSubSpec(dept, sub.id, {
+                                              displayMode: e.target.value as 'cards' | 'inline_full' | 'accordion' | 'all',
+                                            })
+                                          }
+                                          className="w-full px-2.5 py-1.5 bg-[#FFF9EF] rounded-lg text-[11px] font-bold border border-gray-300"
+                                        >
+                                          <option value="cards">بطاقات منظمة</option>
+                                          <option value="inline_full">عرض مباشر شامل</option>
+                                          <option value="accordion">قوائم أكورديون</option>
+                                          <option value="all">جميع الطرق مع أزرار تبديل</option>
+                                        </select>
+                                      </div>
+                                      <div>
+                                        <label className="block text-[10px] font-bold text-[#5E000B] mb-1">نوع المعلومات المعروضة:</label>
+                                        <select
+                                          value={sub.contentFormat || 'all'}
+                                          onChange={(e) =>
+                                            updateSubSpec(dept, sub.id, {
+                                              contentFormat: e.target.value as ContentFormatMode,
+                                            })
+                                          }
+                                          className="w-full px-2.5 py-1.5 bg-[#FFF9EF] rounded-lg text-[11px] font-bold border border-gray-300"
+                                        >
+                                          <option value="all">جميع الطرق المتاحة (نصوص + ملفات + روابط)</option>
+                                          <option value="text">نصوص فقط</option>
+                                          <option value="file">ملفات فقط</option>
+                                          <option value="link">روابط فقط</option>
+                                          <option value="text_and_file">نصوص + ملفات</option>
+                                          <option value="text_and_link">نصوص + روابط</option>
+                                          <option value="file_and_link">ملفات + روابط</option>
+                                        </select>
+                                      </div>
+                                    </div>
+                                    <div>
+                                      <label className="block text-[10px] font-bold text-[#5E000B] mb-1">نصوص وملاحظات إضافية (اختياري):</label>
+                                      <textarea
+                                        rows={2}
+                                        value={sub.extraNotes || ''}
+                                        onChange={(e) => updateSubSpec(dept, sub.id, { extraNotes: e.target.value })}
+                                        placeholder="أضف نصاً أو إرشادات إضافية لهذا التخصص الفرعي..."
+                                        className="w-full px-2.5 py-1.5 bg-[#FFF9EF] rounded-lg text-xs border border-gray-300"
+                                      />
+                                    </div>
+                                    <div className="flex items-center justify-between">
+                                      <span className="text-[10px] font-bold text-[#5E000B]">
+                                        مرفقات التخصص الفرعي ({(sub.attachments || []).length}):
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const subAtts = sub.attachments || [];
+                                          updateSubSpec(dept, sub.id, {
+                                            attachments: [
+                                              ...subAtts,
+                                              { id: 'sub-att-' + Date.now(), label: 'مرفق جديد', kind: 'link', url: '' },
+                                            ],
+                                          });
+                                        }}
+                                        className="px-2 py-1 bg-[#8F0012] text-[#FFF8EE] rounded text-[10px] font-bold inline-flex items-center gap-1"
+                                      >
+                                        <Plus className="w-3 h-3" />
+                                        <span>إضافة ملف / رابط / نص</span>
+                                      </button>
+                                    </div>
+                                    {(sub.attachments || []).map((att, aIdx) => {
+                                      const subAtts = sub.attachments || [];
+                                      return (
+                                        <div key={att.id} className="p-2 bg-[#FFF9EF] rounded border border-[#DFC7A0] space-y-1.5">
+                                          <div className="grid grid-cols-1 md:grid-cols-12 gap-1.5 items-center">
+                                            <input
+                                              type="text"
+                                              value={att.label}
+                                              onChange={(e) => {
+                                                const nextAtts = subAtts.map((a, i) => (i === aIdx ? { ...a, label: e.target.value } : a));
+                                                updateSubSpec(dept, sub.id, { attachments: nextAtts });
+                                              }}
+                                              placeholder="العنوان"
+                                              className="md:col-span-3 px-2 py-1 bg-white rounded text-[11px] font-bold border border-gray-300"
+                                            />
+                                            <select
+                                              value={att.kind}
+                                              onChange={(e) => {
+                                                const nextAtts = subAtts.map((a, i) =>
+                                                  i === aIdx ? { ...a, kind: e.target.value as ResourceType } : a
+                                                );
+                                                updateSubSpec(dept, sub.id, { attachments: nextAtts });
+                                              }}
+                                              className="md:col-span-2 px-2 py-1 bg-white rounded text-[10px] font-bold border border-gray-300"
+                                            >
+                                              <option value="text">نص</option>
+                                              <option value="pdf">PDF</option>
+                                              <option value="word">Word</option>
+                                              <option value="drive">Drive</option>
+                                              <option value="link">رابط</option>
+                                              <option value="image">صورة</option>
+                                            </select>
+                                            <input
+                                              type="text"
+                                              value={att.url || ''}
+                                              onChange={(e) => {
+                                                const nextAtts = subAtts.map((a, i) => (i === aIdx ? { ...a, url: e.target.value } : a));
+                                                updateSubSpec(dept, sub.id, { attachments: nextAtts });
+                                              }}
+                                              placeholder="رابط (اختياري)"
+                                              className="md:col-span-4 px-2 py-1 bg-white rounded text-[11px] border border-gray-300 font-mono"
+                                            />
+                                            <div className="md:col-span-3 flex items-center justify-end gap-1">
+                                              <label className="cursor-pointer px-2 py-1 bg-white border border-gray-300 text-[#5E000B] rounded text-[10px] font-bold">
+                                                <span>{att.fileName ? 'تغيير ملف' : 'رفع ملف'}</span>
+                                                <input
+                                                  type="file"
+                                                  className="hidden"
+                                                  accept=".pdf,.doc,.docx,.xls,.xlsx,.txt,.png,.jpg,.jpeg,.webp"
+                                                  onChange={(e) => {
+                                                    const file = e.target.files?.[0];
+                                                    e.target.value = '';
+                                                    if (!file) return;
+                                                    if (file.type === 'image/svg+xml' || /\.svg$/i.test(file.name)) {
+                                                      showToast('ملفات SVG غير مسموح برفعها لأسباب أمنية');
+                                                      return;
+                                                    }
+                                                    if (file.size > 200 * 1024) {
+                                                      showToast('حجم الملف يتجاوز 200KB؛ يفضل استخدام رابط Drive');
+                                                      return;
+                                                    }
+                                                    const reader = new FileReader();
+                                                    reader.onload = () => {
+                                                      const nextAtts = subAtts.map((a, i) =>
+                                                        i === aIdx
+                                                          ? { ...a, fileDataUrl: String(reader.result || ''), fileName: file.name }
+                                                          : a
+                                                      );
+                                                      updateSubSpec(dept, sub.id, { attachments: nextAtts });
+                                                    };
+                                                    reader.readAsDataURL(file);
+                                                  }}
+                                                />
+                                              </label>
+                                              <button
+                                                type="button"
+                                                onClick={() => {
+                                                  updateSubSpec(dept, sub.id, {
+                                                    attachments: subAtts.filter((_, i) => i !== aIdx),
+                                                  });
+                                                }}
+                                                className="p-1 bg-red-100 text-red-700 rounded"
+                                              >
+                                                <Trash2 className="w-3 h-3" />
+                                              </button>
+                                            </div>
+                                          </div>
+                                          <textarea
+                                            rows={1}
+                                            value={att.textContent || ''}
+                                            onChange={(e) => {
+                                              const nextAtts = subAtts.map((a, i) =>
+                                                i === aIdx ? { ...a, textContent: e.target.value } : a
+                                              );
+                                              updateSubSpec(dept, sub.id, { attachments: nextAtts });
+                                            }}
+                                            placeholder="نص مرفق (اختياري)..."
+                                            className="w-full px-2 py-1 bg-white rounded text-[11px] border border-gray-300"
+                                          />
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     )}
                   </div>
@@ -1649,6 +2540,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     resources: (d.links?.resources || '#').trim() || '#',
                     group: (d.links?.group || '#').trim() || '#',
                   },
+                  subSpecializations: (d.subSpecializations || []).map((sub) => ({
+                    ...sub,
+                    name: sub.name.trim() || 'تخصص فرعي',
+                    studies: (sub.studies || []).map((s) => s.trim()).filter(Boolean),
+                    careers: (sub.careers || []).map((s) => s.trim()).filter(Boolean),
+                    links: {
+                      studyPlan: (sub.links?.studyPlan || '#').trim() || '#',
+                      resources: (sub.links?.resources || '#').trim() || '#',
+                      group: (sub.links?.group || '#').trim() || '#',
+                    },
+                  })),
                 }));
                 const nextConfig = { ...config, departments: cleanedDepts };
                 setConfirmAction({
@@ -1674,7 +2576,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
       })()}
 
       {/* TAB 4: LAYOUT & COLORS */}
-      {activeTab === 'layout' && isSuper && (
+      {activeTab === 'layout' && canEditContent && (
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
           <div>
             <h2 className="text-xl font-black text-[#5E000B]">التحكم في الهيكلة، التنسيق والألوان</h2>
@@ -1717,6 +2619,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     className="w-4 h-4 text-[#5E000B] rounded"
                   />
                   <span className="text-xs font-bold text-gray-800">إظهار شريط التنويه أسفل الهيدر</span>
+                </label>
+
+                <label className="flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={config.showMenuDrawer !== false}
+                    onChange={(e) => setConfig({ ...config, showMenuDrawer: e.target.checked })}
+                    className="w-4 h-4 text-[#5E000B] rounded"
+                  />
+                  <span className="text-xs font-bold text-gray-800">إظهار دليل الموقع الجانبي (زر الثلاث شحطات)</span>
                 </label>
 
                 <label className="flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-200 cursor-pointer">
@@ -1802,8 +2714,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
         </div>
       )}
 
-      {/* TAB 5: TEXTS & ALL CONTENT (Full freedom for BOTH master_owner and super_admin) */}
-      {activeTab === 'texts' && isSuper && (() => {
+      {/* TAB 5: TEXTS & ALL CONTENT (Full freedom for Admin, Super Admin & Master) */}
+      {activeTab === 'texts' && canEditContent && (() => {
         const heroStatsList: HeroStatConfig[] =
           Array.isArray(config.heroStats) && config.heroStats.length > 0
             ? config.heroStats
@@ -1867,7 +2779,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     className="w-full px-4 py-2.5 bg-white rounded-xl text-xs font-medium border border-gray-300 focus:outline-none focus:border-[#5E000B]"
                   />
                 </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-[#5E000B] mb-1">رابط شعار اللجنة</label>
                     <input
@@ -1876,6 +2788,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       value={config.logoUrl || ''}
                       onChange={(e) => setConfig({ ...config, logoUrl: e.target.value })}
                       placeholder="/assets/committee_logo.jpeg"
+                      className="w-full px-3 py-2 bg-white rounded-xl text-xs font-mono text-left border border-gray-300"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-[#5E000B] mb-1">شعار الانتقال الأبيض (المفرغ)</label>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={config.transitionLogoUrl || PORTAL_CONFIG.transitionLogoUrl}
+                      onChange={(e) => setConfig({ ...config, transitionLogoUrl: e.target.value })}
+                      placeholder="/assets/committee-white-logo.png"
                       className="w-full px-3 py-2 bg-white rounded-xl text-xs font-mono text-left border border-gray-300"
                     />
                   </div>
@@ -2055,7 +2978,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       <label className="block text-[11px] font-bold text-[#5E000B] mb-1">نص الزر:</label>
                       <input
                         type="text"
-                        value={config.gpaCalculatorCta ?? PORTAL_CONFIG.calculators.gpa.cta}
+                        value={config.gpaCalculatorCta && config.gpaCalculatorCta !== 'افتح الحاسبة' ? config.gpaCalculatorCta : 'دخول'}
                         onChange={(e) => setConfig({ ...config, gpaCalculatorCta: e.target.value })}
                         className="w-full px-3 py-2 bg-[#FFFDF8] rounded-xl text-xs font-bold border border-gray-300"
                       />
@@ -2118,7 +3041,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       <label className="block text-[11px] font-bold text-[#5E000B] mb-1">نص الزر:</label>
                       <input
                         type="text"
-                        value={config.loansCalculatorCta ?? PORTAL_CONFIG.calculators.loans.cta}
+                        value={config.loansCalculatorCta && config.loansCalculatorCta !== 'افتح الحاسبة' ? config.loansCalculatorCta : 'دخول'}
                         onChange={(e) => setConfig({ ...config, loansCalculatorCta: e.target.value })}
                         className="w-full px-3 py-2 bg-[#FFFDF8] rounded-xl text-xs font-bold border border-gray-300"
                       />
@@ -2189,6 +3112,286 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                 </div>
               </div>
 
+              {/* 4.5 Directory Drawer (Three Bars on the Left) - Full Admin Control */}
+              {(() => {
+                const customMenuItems: MenuDirectoryItem[] = Array.isArray(config.menuCustomItems)
+                  ? config.menuCustomItems
+                  : [];
+
+                const updateMenuItem = (id: string, patch: Partial<MenuDirectoryItem>) => {
+                  setConfig({
+                    ...config,
+                    menuCustomItems: customMenuItems.map((item) =>
+                      item.id === id ? { ...item, ...patch } : item
+                    ),
+                  });
+                };
+
+                const addMenuItem = () => {
+                  const newItem: MenuDirectoryItem = {
+                    id: `menu-${Date.now()}`,
+                    label: 'رابط جديد',
+                    url: '#',
+                    isActive: true,
+                  };
+                  setConfig({ ...config, menuCustomItems: [...customMenuItems, newItem] });
+                };
+
+                const removeMenuItem = (id: string) => {
+                  setConfig({
+                    ...config,
+                    menuCustomItems: customMenuItems.filter((item) => item.id !== id),
+                  });
+                };
+
+                const moveMenuItem = (idx: number, dir: 'up' | 'down') => {
+                  const targetIdx = dir === 'up' ? idx - 1 : idx + 1;
+                  if (targetIdx < 0 || targetIdx >= customMenuItems.length) return;
+                  const next = [...customMenuItems];
+                  const tmp = next[idx];
+                  next[idx] = next[targetIdx];
+                  next[targetIdx] = tmp;
+                  setConfig({ ...config, menuCustomItems: next });
+                };
+
+                return (
+                  <div className="bg-[#FFF9EF] p-5 rounded-2xl border-2 border-[#DFC7A0] space-y-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EEDDBF] pb-3">
+                      <div>
+                        <h3 className="text-sm font-black text-[#5E000B]">☰ التحكم الكامل في الدليل الجانبي على اليسار</h3>
+                        <p className="text-[11px] text-gray-600 mt-0.5">
+                          الترتيب داخل الدليل: الحاسبات أولاً، ثم الأقسام والمصادر وكل ما يتبعها، ثم الروابط الخاصة باللجنة، وأخيراً المفضلة.
+                        </p>
+                      </div>
+                      <label className="flex items-center gap-1.5 text-xs font-bold text-[#5E000B] bg-white px-3 py-1.5 rounded-xl border border-[#DFC7A0] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={config.showMenuDrawer !== false}
+                          onChange={(e) => setConfig({ ...config, showMenuDrawer: e.target.checked })}
+                          className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                        />
+                        <span>تفعيل زر الدليل (☰)</span>
+                      </label>
+                    </div>
+
+                    {/* Drawer Header Titles */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-bold text-[#5E000B] mb-1">العنوان الرئيسي للدليل</label>
+                        <input
+                          type="text"
+                          value={config.menuTitle ?? 'دليل الموقع'}
+                          onChange={(e) => setConfig({ ...config, menuTitle: e.target.value })}
+                          className="w-full px-4 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-bold text-[#5E000B] mb-1">العنوان الفرعي للدليل (تحت العنوان)</label>
+                        <input
+                          type="text"
+                          value={config.menuSubtitle ?? config.siteTitle}
+                          onChange={(e) => setConfig({ ...config, menuSubtitle: e.target.value })}
+                          className="w-full px-4 py-2 bg-white rounded-xl text-xs border border-gray-300"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Toggles & Titles for Directory Sections in exact order */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {/* 1. Calculators in Drawer */}
+                      <div className="bg-white p-3.5 rounded-xl border border-[#EEDDBF] space-y-2">
+                        <label className="flex items-center justify-between text-xs font-black text-[#5E000B] cursor-pointer">
+                          <span>1. قسم الحاسبات (أولاً في الدليل)</span>
+                          <input
+                            type="checkbox"
+                            checked={config.menuShowCalculators !== false}
+                            onChange={(e) => setConfig({ ...config, menuShowCalculators: e.target.checked })}
+                            className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                          />
+                        </label>
+                        <input
+                          type="text"
+                          value={config.menuCalculatorsTitle ?? config.calculatorsSectionTitle ?? 'الحاسبات الأكاديمية'}
+                          onChange={(e) => setConfig({ ...config, menuCalculatorsTitle: e.target.value })}
+                          placeholder="عنوان قسم الحاسبات في الدليل"
+                          className="w-full px-3 py-1.5 bg-[#FFFDF8] rounded-lg text-xs font-bold border border-gray-300"
+                        />
+                      </div>
+
+                      {/* 2. Categories & Resources in Drawer */}
+                      <div className="bg-white p-3.5 rounded-xl border border-[#EEDDBF] space-y-2">
+                        <label className="flex items-center justify-between text-xs font-black text-[#5E000B] cursor-pointer">
+                          <span>2. الأقسام والمصادر التابعة لها</span>
+                          <input
+                            type="checkbox"
+                            checked={config.menuShowCategories !== false}
+                            onChange={(e) => setConfig({ ...config, menuShowCategories: e.target.checked })}
+                            className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                          />
+                        </label>
+                        <input
+                          type="text"
+                          value={config.menuCategoriesTitle ?? config.sectionsTitle ?? 'الأقسام والمصادر'}
+                          onChange={(e) => setConfig({ ...config, menuCategoriesTitle: e.target.value })}
+                          placeholder="عنوان الأقسام والمحتويات في الدليل"
+                          className="w-full px-3 py-1.5 bg-[#FFFDF8] rounded-lg text-xs font-bold border border-gray-300"
+                        />
+                        <label className="flex items-center gap-1.5 text-[11px] font-bold text-gray-700 cursor-pointer pt-1">
+                          <input
+                            type="checkbox"
+                            checked={config.menuShowCategoryResources !== false}
+                            onChange={(e) => setConfig({ ...config, menuShowCategoryResources: e.target.checked })}
+                            className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                          />
+                          <span>إظهار المصادر المرفقة والتخصصات داخل كل قسم</span>
+                        </label>
+                      </div>
+
+                      {/* 3. Committee Links in Drawer */}
+                      <div className="bg-white p-3.5 rounded-xl border border-[#EEDDBF] space-y-2">
+                        <label className="flex items-center justify-between text-xs font-black text-[#5E000B] cursor-pointer">
+                          <span>3. الروابط الخاصة باللجنة</span>
+                          <input
+                            type="checkbox"
+                            checked={config.menuShowSocialLinks !== false}
+                            onChange={(e) => setConfig({ ...config, menuShowSocialLinks: e.target.checked })}
+                            className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                          />
+                        </label>
+                        <input
+                          type="text"
+                          value={config.menuSocialTitle ?? 'الروابط الخاصة باللجنة'}
+                          onChange={(e) => setConfig({ ...config, menuSocialTitle: e.target.value })}
+                          placeholder="عنوان الروابط الخاصة باللجنة"
+                          className="w-full px-3 py-1.5 bg-[#FFFDF8] rounded-lg text-xs font-bold border border-gray-300"
+                        />
+                      </div>
+
+                      {/* 4. Favourites (at the end) */}
+                      <div className="bg-white p-3.5 rounded-xl border border-[#EEDDBF] space-y-2">
+                        <label className="flex items-center justify-between text-xs font-black text-[#5E000B] cursor-pointer">
+                          <span>4. قسم المفضلة (في الأخير)</span>
+                          <input
+                            type="checkbox"
+                            checked={config.menuShowFavourites !== false}
+                            onChange={(e) => setConfig({ ...config, menuShowFavourites: e.target.checked })}
+                            className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                          />
+                        </label>
+                        <input
+                          type="text"
+                          value={config.menuFavouritesLabel ?? 'المفضلة'}
+                          onChange={(e) => setConfig({ ...config, menuFavouritesLabel: e.target.value })}
+                          placeholder="اسم قسم المفضلة"
+                          className="w-full px-3 py-1.5 bg-[#FFFDF8] rounded-lg text-xs font-bold border border-gray-300"
+                        />
+                      </div>
+                    </div>
+
+                    {/* 3. Custom Menu Items */}
+                    <div className="bg-white p-4 rounded-xl border border-[#EEDDBF] space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <label className="flex items-center gap-1.5 text-xs font-black text-[#5E000B] cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={config.menuShowCustomItems !== false}
+                            onChange={(e) => setConfig({ ...config, menuShowCustomItems: e.target.checked })}
+                            className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                          />
+                          <span>قسم الروابط المخصصة الإضافية</span>
+                        </label>
+                        <button
+                          type="button"
+                          onClick={addMenuItem}
+                          className="px-3 py-1.5 bg-[#8F0012] hover:bg-[#6B0010] text-[#FFF8EE] text-[11px] font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>إضافة رابط</span>
+                        </button>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان قسم الروابط المخصصة</label>
+                        <input
+                          type="text"
+                          value={config.menuCustomTitle ?? 'روابط سريعة إضافية'}
+                          onChange={(e) => setConfig({ ...config, menuCustomTitle: e.target.value })}
+                          className="w-full px-3 py-2 bg-[#FFFDF8] rounded-lg text-xs font-bold border border-gray-300"
+                        />
+                      </div>
+
+                      {customMenuItems.length === 0 ? (
+                        <p className="text-[11px] text-gray-500 bg-[#FFFDF8] border border-dashed border-gray-300 rounded-xl p-3 text-center">
+                          لا توجد روابط مخصصة إضافية بعد.
+                        </p>
+                      ) : (
+                        <div className="space-y-2">
+                          {customMenuItems.map((item, idx) => (
+                            <div
+                              key={item.id}
+                              className="bg-[#FFFDF8] p-3 rounded-xl border border-[#EEDDBF] flex flex-col sm:flex-row sm:items-center gap-2"
+                            >
+                              <input
+                                type="text"
+                                value={item.label}
+                                onChange={(e) => updateMenuItem(item.id, { label: e.target.value })}
+                                placeholder="اسم الموضوع أو الرابط"
+                                className="flex-1 min-w-0 px-3 py-2 bg-white rounded-lg text-xs font-bold border border-gray-300"
+                              />
+                              <input
+                                type="text"
+                                dir="ltr"
+                                value={item.url}
+                                onChange={(e) => updateMenuItem(item.id, { url: e.target.value })}
+                                placeholder="#sections أو https://..."
+                                className="flex-1 min-w-0 px-3 py-2 bg-white rounded-lg text-xs font-mono text-left border border-gray-300"
+                              />
+                              <div className="flex items-center gap-1.5 shrink-0">
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => moveMenuItem(idx, 'up')}
+                                  className="p-1 text-[#5E000B] hover:bg-[#FFF0D8] rounded disabled:opacity-30 cursor-pointer"
+                                  title="تحريك للأعلى"
+                                >
+                                  <ArrowUp className="w-3.5 h-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === customMenuItems.length - 1}
+                                  onClick={() => moveMenuItem(idx, 'down')}
+                                  className="p-1 text-[#5E000B] hover:bg-[#FFF0D8] rounded disabled:opacity-30 cursor-pointer"
+                                  title="تحريك للأسفل"
+                                >
+                                  <ArrowDown className="w-3.5 h-3.5" />
+                                </button>
+                                <label className="flex items-center gap-1 text-[11px] font-bold text-gray-700 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={item.isActive !== false}
+                                    onChange={(e) => updateMenuItem(item.id, { isActive: e.target.checked })}
+                                    className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                                  />
+                                  <span>ظاهر</span>
+                                </label>
+                                <button
+                                  type="button"
+                                  onClick={() => removeMenuItem(item.id)}
+                                  aria-label="حذف الرابط"
+                                  className="p-1.5 text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
+                                >
+                                  <Trash2 className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
+
               {/* 5. Footer Texts */}
               <div className="bg-[#FFF9EF] p-5 rounded-2xl border border-[#EEDDBF] space-y-4">
                 <h3 className="text-sm font-black text-[#5E000B]">🧾 نصوص التذييل (الفوتر)</h3>
@@ -2199,6 +3402,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     value={config.footerText || ''}
                     onChange={(e) => setConfig({ ...config, footerText: e.target.value })}
                     className="w-full px-4 py-2.5 bg-white rounded-xl text-xs font-medium border border-gray-300"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-[#5E000B] mb-1">نص الهوية أسفل التذييل (مع الشعارين)</label>
+                  <input
+                    type="text"
+                    value={config.footerNote || ''}
+                    onChange={(e) => setConfig({ ...config, footerNote: e.target.value })}
+                    placeholder="لجنة كلية الهندسة - التجمع الشبابي الأردني تشارك"
+                    className="w-full px-4 py-2.5 bg-white rounded-xl text-xs font-bold border border-gray-300"
                   />
                 </div>
               </div>
@@ -2403,6 +3616,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       type="button"
                       onClick={() => {
                         setUsers(db.getUsers());
+                        setNewPasswordMap({});
+                        setShowPasswordMap({});
                         setHasUnsavedUserEdits(false);
                         showToast('تم تجاهل التعديلات غير المحفوظة');
                       }}
@@ -2414,10 +3629,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       type="button"
                       onClick={() => {
                         const seen = new Set<string>();
-                        for (const u of users) {
+                        for (let idx = 0; idx < users.length; idx++) {
+                          const u = users[idx];
+                          const key = u.id || `user-${idx}`;
                           const t = u.username.trim();
-                          if (!t || !u.passwordHash) {
+                          const pendingNewPass = (newPasswordMap[key] || '').trim();
+                          if (!t || (!u.passwordHash && !pendingNewPass)) {
                             showToast('تأكد من أن جميع الحسابات تحتوي على اسم مستخدم وكلمة مرور');
+                            return;
+                          }
+                          if (pendingNewPass && pendingNewPass.length < 8) {
+                            showToast(`كلمة المرور الجديدة لحساب "${t}" يجب أن لا تقل عن 8 خانات`);
                             return;
                           }
                           const low = t.toLowerCase();
@@ -2430,18 +3652,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         setConfirmAction({
                           title: 'حفظ جميع تعديلات الحسابات',
                           message: 'هل تريد حفظ جميع تعديلات الأسماء وكلمات المرور لجميع الأدمنز الآن؟',
-                          onConfirm: () => {
-                            const cleaned = users.map(u => ({
-                              ...u,
-                              username: u.username.trim(),
-                              plainPassword: u.passwordHash,
-                            }));
+                          onConfirm: async () => {
+                            const cleaned = await Promise.all(
+                              users.map(async (u, idx) => {
+                                const key = u.id || `user-${idx}`;
+                                const pendingPass = (newPasswordMap[key] || '').trim();
+                                const passwordHash = pendingPass ? await hashPassword(pendingPass) : u.passwordHash;
+                                return {
+                                  ...u,
+                                  username: u.username.trim(),
+                                  passwordHash,
+                                };
+                              })
+                            );
                             setUsers(cleaned);
+                            setNewPasswordMap({});
+                            setShowPasswordMap({});
                             setHasUnsavedUserEdits(false);
                             db.saveUsers(cleaned, 'نسخة تلقائية قبل حفظ جميع تعديلات الحسابات');
                             setUserBackups(db.getUserBackups());
-                            db.logAction(username, 'تعديل حسابات المسؤولين', 'تم حفظ جميع تعديلات الحسابات وكلمات المرور');
-                            showToast('تم حفظ جميع الحسابات ومزامنتها بنجاح');
+                            db.logAction(username, 'تعديل حسابات المسؤولين', 'تم حفظ جميع تعديلات الحسابات وتشفير كلمات المرور');
+                            showToast('تم حفظ جميع الحسابات وتشفيرها بنجاح');
                           }
                         });
                       }}
@@ -2458,6 +3689,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                 {users.map((usr, index) => {
                   const key = usr.id || `user-${index}`;
                   const isVis = showPasswordMap[key] || false;
+                  const newPassValue = newPasswordMap[key] || '';
                   const masterCount = users.filter(u => u.role === 'master_owner').length;
                   const isCurrentSelf = usr.username.trim().toLowerCase() === username.trim().toLowerCase();
                   const canDelete = !(usr.role === 'master_owner' && masterCount <= 1) && !isCurrentSelf;
@@ -2472,12 +3704,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       : null;
 
                   const generateStrongPass = () => {
-                    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#$';
-                    let gen = '';
-                    for (let k = 0; k < 10; k++) {
-                      gen += chars[Math.floor(Math.random() * chars.length)];
-                    }
-                    setUsers(users.map((u, i) => (i === index ? { ...u, passwordHash: gen, plainPassword: gen } : u)));
+                    const gen = generateCryptoPassword(12);
+                    setNewPasswordMap({ ...newPasswordMap, [key]: gen });
                     setHasUnsavedUserEdits(true);
                     setShowPasswordMap({ ...showPasswordMap, [key]: true });
                   };
@@ -2494,6 +3722,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                               حسابك الحالي
                             </span>
                           )}
+                          <span className="inline-block bg-[#5E000B]/8 text-[#5E000B] text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                            {usr.passwordHash ? 'كلمة مرور مشفرة ✓' : 'بانتظار تعيين كلمة مرور'}
+                          </span>
                         </div>
                         {usr.lastLogin && (
                           <span className="text-[11px] text-gray-500 font-mono">آخر دخول: {usr.lastLogin}</span>
@@ -2532,27 +3763,29 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
                         <div>
                           <div className="flex items-center justify-between mb-1">
-                            <label className="text-[11px] font-bold text-gray-700">كلمة المرور:</label>
+                            <label className="text-[11px] font-bold text-gray-700">تعيين كلمة مرور جديدة:</label>
                             <button
                               type="button"
                               onClick={generateStrongPass}
                               className="text-[10px] font-bold text-[#960112] hover:underline flex items-center gap-0.5"
                             >
                               <KeyRound className="w-3 h-3" />
-                              <span>توليد عشوائية</span>
+                              <span>توليد آمنة</span>
                             </button>
                           </div>
                           <div className="relative">
                             <input
                               type={isVis ? 'text' : 'password'}
                               dir="ltr"
-                              value={usr.passwordHash}
+                              value={newPassValue}
                               onChange={(e) => {
                                 const val = e.target.value;
-                                setUsers(users.map((u, i) => i === index ? { ...u, passwordHash: val, plainPassword: val } : u));
+                                setNewPasswordMap({ ...newPasswordMap, [key]: val });
                                 setHasUnsavedUserEdits(true);
                               }}
-                              className="w-full pl-9 pr-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300 font-mono text-left"
+                              placeholder={usr.passwordHash ? 'اتركه فارغاً للإبقاء على الحالية' : '8 خانات فأكثر'}
+                              autoComplete="new-password"
+                              className="w-full pl-9 pr-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300 font-mono text-left placeholder:text-right"
                             />
                             <button
                               type="button"
@@ -2568,8 +3801,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           <button
                             onClick={() => {
                               const trimmed = usr.username.trim();
-                              if (!trimmed || !usr.passwordHash) {
+                              const pendingPass = newPassValue.trim();
+                              if (!trimmed || (!usr.passwordHash && !pendingPass)) {
                                 showToast('اسم المستخدم وكلمة المرور مطلوبان');
+                                return;
+                              }
+                              if (pendingPass && pendingPass.length < 8) {
+                                showToast('كلمة المرور الجديدة يجب أن لا تقل عن 8 خانات');
                                 return;
                               }
                               const duplicate = users.some((other, oi) => oi !== index && other.username.trim().toLowerCase() === trimmed.toLowerCase());
@@ -2579,19 +3817,23 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                               }
                               setConfirmAction({
                                 title: 'تأكيد تعديل بيانات الحساب',
-                                message: `هل أنت متأكد من حفظ التعديلات على حساب "${trimmed}" (اليوزر وكلمة السر)؟ سيتم أخذ نسخة احتياطية تلقائية قبل الحفظ.`,
-                                onConfirm: () => {
+                                message: `هل أنت متأكد من حفظ التعديلات على حساب "${trimmed}"؟ سيتم التشفير وأخذ نسخة احتياطية تلقائية قبل الحفظ.`,
+                                onConfirm: async () => {
+                                  const nextHash = pendingPass ? await hashPassword(pendingPass) : usr.passwordHash;
                                   const cleaned = users.map((u, i) =>
                                     i === index
-                                      ? { ...u, username: trimmed, plainPassword: u.passwordHash }
-                                      : { ...u, username: u.username.trim(), plainPassword: u.passwordHash }
+                                      ? { ...u, username: trimmed, passwordHash: nextHash }
+                                      : { ...u, username: u.username.trim() }
                                   );
                                   setUsers(cleaned);
+                                  const nextMap = { ...newPasswordMap };
+                                  delete nextMap[key];
+                                  setNewPasswordMap(nextMap);
                                   setHasUnsavedUserEdits(false);
                                   db.saveUsers(cleaned, `نسخة تلقائية قبل تعديل حساب ${trimmed}`);
                                   setUserBackups(db.getUserBackups());
-                                  db.logAction(username, 'تعديل حساب مسؤول', `تم تعديل بيانات حساب ${trimmed}`);
-                                  showToast('تم حفظ بيانات الحساب مع أخذ نسخة احتياطية');
+                                  db.logAction(username, 'تعديل حساب مسؤول', `تم تعديل وتشفير بيانات حساب ${trimmed}`);
+                                  showToast('تم حفظ بيانات الحساب المشفرة مع أخذ نسخة احتياطية');
                                 }
                               });
                             }}
@@ -2728,13 +3970,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-gray-700 mb-1">كلمة المرور:</label>
+                    <label className="block text-[11px] font-bold text-gray-700 mb-1">كلمة المرور (8 خانات فأكثر):</label>
                     <input
-                      type="text"
+                      type="password"
                       dir="ltr"
                       value={newUserPassword}
                       onChange={(e) => setNewUserPassword(e.target.value)}
                       placeholder="كلمة مرور قوية"
+                      autoComplete="new-password"
                       className="w-full px-3 py-2 bg-white rounded-xl text-xs border border-gray-300 font-mono text-left placeholder:text-right"
                     />
                   </div>
@@ -2754,6 +3997,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           showToast('يرجى إدخال اسم المستخدم وكلمة المرور');
                           return;
                         }
+                        if (newUserPassword.length < 8) {
+                          showToast('كلمة المرور يجب أن لا تقل عن 8 خانات للأمان');
+                          return;
+                        }
                         if (users.some(u => u.username.trim().toLowerCase() === cleanU.toLowerCase())) {
                           showToast('اسم المستخدم موجود مسبقاً');
                           return;
@@ -2761,12 +4008,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         setConfirmAction({
                           title: 'إضافة أدمن جديد',
                           message: `هل تريد إضافة الحساب "${cleanU}" بصلاحية (${newUserRole === 'super_admin' ? 'سوبر أدمن' : 'أدمن تحليلات'})؟`,
-                          onConfirm: () => {
+                          onConfirm: async () => {
+                            const hashed = await hashPassword(newUserPassword);
                             const created: UserAccount = {
                               id: 'usr-' + Date.now(),
                               username: cleanU,
-                              passwordHash: newUserPassword,
-                              plainPassword: newUserPassword,
+                              passwordHash: hashed,
                               role: newUserRole,
                               fullName: newUserFullName.trim() || cleanU
                             };
@@ -2775,11 +4022,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             setHasUnsavedUserEdits(false);
                             db.saveUsers(updated, `نسخة تلقائية قبل إضافة حساب ${cleanU}`);
                             setUserBackups(db.getUserBackups());
-                            db.logAction(username, 'إضافة حساب مسؤول', `تم إنشاء حساب ${cleanU} (${newUserRole})`);
+                            db.logAction(username, 'إضافة حساب مسؤول', `تم إنشاء حساب مشفر ${cleanU} (${newUserRole})`);
                             setNewUserFullName('');
                             setNewUserUsername('');
                             setNewUserPassword('');
-                            showToast('تم إضافة الحساب الجديد بنجاح');
+                            showToast('تم إضافة وتشفير الحساب الجديد بنجاح');
                           }
                         });
                       }}
@@ -2866,31 +4113,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         const file = e.target.files?.[0];
                         e.target.value = '';
                         if (!file) return;
+                        if (file.size > 5 * 1024 * 1024) {
+                          showToast('حجم الملف يتجاوز الحد الأقصى المسموح (5MB)');
+                          return;
+                        }
                         const reader = new FileReader();
                         reader.onload = () => {
-                          try {
-                            const parsed = JSON.parse(String(reader.result || '{}'));
-                            const candidate = Array.isArray(parsed) ? parsed : parsed?.users;
-                            if (!Array.isArray(candidate) || candidate.length === 0) {
-                              showToast('ملف النسخة غير صالح أو فارغ');
-                              return;
-                            }
-                            setConfirmAction({
-                              title: 'تأكيد استيراد نسخة الحسابات',
-                              message: `سيتم استبدال حسابات الأدمنز الحالية بـ (${candidate.length}) حساب من الملف "${file.name}" مع حفظ نسخة احتياطية تلقائية للحسابات الحالية. هل تريد المتابعة؟`,
-                              onConfirm: () => {
-                                const res = db.importUserAccounts(candidate, username);
-                                if (res.ok) {
-                                  setUsers(db.getUsers());
-                                  setHasUnsavedUserEdits(false);
-                                  setUserBackups(db.getUserBackups());
-                                }
-                                showToast(res.message);
-                              }
-                            });
-                          } catch {
-                            showToast('تعذر قراءة ملف JSON');
+                          const parsed = safeJsonParse<UserAccount[] | { users?: UserAccount[] } | null>(
+                            String(reader.result || '{}'),
+                            null
+                          );
+                          const candidate = Array.isArray(parsed) ? parsed : parsed?.users;
+                          if (!Array.isArray(candidate) || candidate.length === 0) {
+                            showToast('ملف النسخة غير صالح أو فارغ');
+                            return;
                           }
+                          setConfirmAction({
+                            title: 'تأكيد استيراد نسخة الحسابات',
+                            message: `سيتم استبدال حسابات الأدمنز الحالية بـ (${candidate.length}) حساب من الملف "${file.name}" مع حفظ نسخة احتياطية تلقائية للحسابات الحالية. هل تريد المتابعة؟`,
+                            onConfirm: async () => {
+                              const res = await db.importUserAccounts(candidate, username);
+                              if (res.ok) {
+                                setUsers(db.getUsers());
+                                setNewPasswordMap({});
+                                setHasUnsavedUserEdits(false);
+                                setUserBackups(db.getUserBackups());
+                              }
+                              showToast(res.message);
+                            }
+                          });
                         };
                         reader.readAsText(file);
                       }}
@@ -3002,6 +4253,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   a.href = url;
                   a.download = `eng_committee_full_backup_${Date.now()}.json`;
                   a.click();
+                  URL.revokeObjectURL(url);
                   showToast('تم تنزيل النسخة الاحتياطية');
                 }}
                 className="w-full py-3 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] font-black rounded-xl text-xs flex items-center justify-center gap-2"

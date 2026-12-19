@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Resource, ResourceType } from '../types';
+import { ContentFormatMode, Resource, ResourceType } from '../types';
 import {
   X,
   Download,
@@ -13,14 +13,22 @@ import {
   AlignRight,
   Paperclip,
   Check,
+  Image as ImageIcon,
+  Video,
 } from 'lucide-react';
 import { db } from '../services/db';
+import {
+  sanitizeDownloadDataUrl,
+  sanitizeExternalUrl,
+  sanitizeImageUrl,
+} from '../utils/sanitizeUrl';
 
 interface ResourceModalProps {
   resource: Resource | null;
   onClose: () => void;
   isFavourite: boolean;
   onToggleFavourite: (id: string) => void;
+  contentFormat?: ContentFormatMode;
 }
 
 export const getResourceTypeLabel = (type: ResourceType): string => {
@@ -52,6 +60,15 @@ export const getResourceTypeLabel = (type: ResourceType): string => {
   }
 };
 
+export const formatAllowsText = (fmt: ContentFormatMode = 'all'): boolean =>
+  fmt === 'all' || fmt === 'text' || fmt === 'text_and_file' || fmt === 'text_and_link';
+
+export const formatAllowsFile = (fmt: ContentFormatMode = 'all'): boolean =>
+  fmt === 'all' || fmt === 'file' || fmt === 'text_and_file' || fmt === 'file_and_link';
+
+export const formatAllowsLink = (fmt: ContentFormatMode = 'all'): boolean =>
+  fmt === 'all' || fmt === 'link' || fmt === 'text_and_link' || fmt === 'file_and_link';
+
 const getTypeIcon = (type: ResourceType, className = 'w-5 h-5') => {
   const props = { className, strokeWidth: 1.6 };
   switch (type) {
@@ -65,6 +82,10 @@ const getTypeIcon = (type: ResourceType, className = 'w-5 h-5') => {
       return <FileText {...props} />;
     case 'drive':
       return <Folder {...props} />;
+    case 'image':
+      return <ImageIcon {...props} />;
+    case 'video':
+      return <Video {...props} />;
     default:
       return <ExternalLink {...props} />;
   }
@@ -75,29 +96,40 @@ export const ResourceModal: React.FC<ResourceModalProps> = ({
   onClose,
   isFavourite,
   onToggleFavourite,
+  contentFormat = 'all',
 }) => {
   const [copied, setCopied] = useState(false);
 
   if (!resource) return null;
 
-  const hasValidUrl = Boolean(
-    resource.url && resource.url.trim() && resource.url.trim() !== '#'
-  );
+  const showText = formatAllowsText(contentFormat);
+  const showFile = formatAllowsFile(contentFormat);
+  const showLink = formatAllowsLink(contentFormat);
+
+  const safeResourceUrl = showLink ? sanitizeExternalUrl(resource.url) : null;
+  const safeFileDataUrl = showFile ? sanitizeDownloadDataUrl(resource.fileDataUrl) : null;
+  const isImagePreviewable =
+    showFile &&
+    (resource.type === 'image' ||
+      Boolean(resource.fileDataUrl && resource.fileDataUrl.startsWith('data:image/')));
+  const safePreviewImage = isImagePreviewable
+    ? sanitizeImageUrl(resource.fileDataUrl || resource.url)
+    : '';
+  const hasValidUrl = Boolean(safeResourceUrl);
   const attachments = resource.attachments || [];
 
   const handleShare = () => {
+    const shareUrl = sanitizeExternalUrl(resource.url) || window.location.href;
     if (navigator.share) {
       navigator
         .share({
           title: resource.title,
           text: resource.description,
-          url: hasValidUrl ? resource.url : window.location.href,
+          url: shareUrl,
         })
         .catch(() => {});
     } else if (navigator.clipboard) {
-      void navigator.clipboard.writeText(
-        hasValidUrl ? resource.url : window.location.href
-      );
+      void navigator.clipboard.writeText(shareUrl);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
     }
@@ -150,10 +182,22 @@ export const ResourceModal: React.FC<ResourceModalProps> = ({
           </p>
         )}
 
+        {/* معاينة صورة إن وُجدت */}
+        {safePreviewImage && (
+          <div className="mb-5 bg-[#FFF8EE] p-2.5 rounded-[12px] border border-[#E6D9C6] overflow-hidden">
+            <img
+              src={safePreviewImage}
+              alt={resource.title}
+              referrerPolicy="no-referrer"
+              className="w-full max-h-72 object-contain rounded-[8px] mx-auto"
+            />
+          </div>
+        )}
+
         {/* المحتوى النصي المباشر */}
-        {resource.textContent && resource.textContent.trim() !== '' && (
+        {showText && resource.textContent && resource.textContent.trim() !== '' && (
           <div className="mb-5 bg-[#FFF8EE] p-4 rounded-[12px] border border-[#E6D9C6]">
-            <div className="text-xs font-bold text-[#2B1416] mb-2">النص المرفق</div>
+            <div className="text-xs font-bold text-[#2B1416] mb-2">النص والمحتوى</div>
             <div className="text-sm text-[#2B1416]/90 whitespace-pre-wrap leading-relaxed">
               {resource.textContent}
             </div>
@@ -161,7 +205,7 @@ export const ResourceModal: React.FC<ResourceModalProps> = ({
         )}
 
         {/* ملف مرفق مباشر */}
-        {resource.fileDataUrl && (
+        {safeFileDataUrl && (
           <div className="mb-5 bg-[#FFF8EE] p-3.5 rounded-[12px] border border-[#E6D9C6] flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs font-bold text-[#2B1416] truncate">
               <Paperclip strokeWidth={1.6} className="w-4 h-4 text-[#8F0012] shrink-0" />
@@ -171,7 +215,7 @@ export const ResourceModal: React.FC<ResourceModalProps> = ({
               )}
             </div>
             <a
-              href={resource.fileDataUrl}
+              href={safeFileDataUrl}
               download={resource.fileName || 'file'}
               onClick={() => db.trackDownload(resource.id, resource.title)}
               className="btn-burgundy min-h-[40px] px-4 text-xs font-bold inline-flex items-center gap-1.5 shrink-0"
@@ -189,7 +233,20 @@ export const ResourceModal: React.FC<ResourceModalProps> = ({
               مرفقات إضافية ({attachments.length})
             </div>
             {attachments.map((att) => {
-              const attHasUrl = Boolean(att.url && att.url.trim() && att.url.trim() !== '#');
+              const safeAttUrl = showLink ? sanitizeExternalUrl(att.url) : null;
+              const safeAttFile = showFile ? sanitizeDownloadDataUrl(att.fileDataUrl) : null;
+              const attText = showText ? att.textContent : undefined;
+              const safeAttImg =
+                showFile &&
+                (att.kind === 'image' ||
+                  Boolean(att.fileDataUrl && att.fileDataUrl.startsWith('data:image/')))
+                  ? sanitizeImageUrl(att.fileDataUrl || att.url)
+                  : '';
+
+              if (!safeAttUrl && !safeAttFile && !attText && !safeAttImg) {
+                return null;
+              }
+
               return (
                 <div
                   key={att.id}
@@ -200,14 +257,15 @@ export const ResourceModal: React.FC<ResourceModalProps> = ({
                       <span className="text-[11px] text-[#664D4F] shrink-0">
                         {getResourceTypeLabel(att.kind)}
                       </span>
+                      <span aria-hidden="true" className="text-[#664D4F]/50">·</span>
                       <span className="text-xs font-bold text-[#2B1416] truncate">
                         {att.label}
                       </span>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      {att.fileDataUrl && (
+                      {safeAttFile && (
                         <a
-                          href={att.fileDataUrl}
+                          href={safeAttFile}
                           download={att.fileName || 'attachment'}
                           className="btn-burgundy min-h-[36px] px-3 text-[11px] font-bold inline-flex items-center gap-1"
                         >
@@ -215,9 +273,9 @@ export const ResourceModal: React.FC<ResourceModalProps> = ({
                           <span>ملف</span>
                         </a>
                       )}
-                      {attHasUrl && (
+                      {safeAttUrl && (
                         <a
-                          href={att.url}
+                          href={safeAttUrl}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="min-h-[36px] px-3 rounded-[8px] border border-[#E6D9C6] bg-white hover:bg-[#F4E9D8] text-[11px] font-bold text-[#2B1416] inline-flex items-center gap-1"
@@ -228,9 +286,17 @@ export const ResourceModal: React.FC<ResourceModalProps> = ({
                       )}
                     </div>
                   </div>
-                  {att.textContent && (
+                  {safeAttImg && (
+                    <img
+                      src={safeAttImg}
+                      alt={att.label}
+                      referrerPolicy="no-referrer"
+                      className="w-full max-h-52 object-contain rounded-[8px] bg-white p-1 border border-[#E6D9C6]"
+                    />
+                  )}
+                  {attText && (
                     <div className="text-xs text-[#664D4F] whitespace-pre-wrap leading-relaxed pt-1">
-                      {att.textContent}
+                      {attText}
                     </div>
                   )}
                 </div>
@@ -248,9 +314,9 @@ export const ResourceModal: React.FC<ResourceModalProps> = ({
 
         {/* الأزرار */}
         <div className="flex items-center gap-3 pt-2">
-          {hasValidUrl && (
+          {hasValidUrl && safeResourceUrl && (
             <a
-              href={resource.url}
+              href={safeResourceUrl}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => db.trackDownload(resource.id, resource.title)}

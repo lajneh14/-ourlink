@@ -1,11 +1,18 @@
 import React, { useState, useEffect } from 'react';
-import { X, KeyRound, Eye, EyeOff, Lock, User, Check } from 'lucide-react';
+import { X, KeyRound, Eye, EyeOff, Lock, User, Check, Chrome } from 'lucide-react';
 import { db } from '../services/db';
+import {
+  getAuthLockoutRemainingSeconds,
+  recordFailedAuthAttempt,
+  resetAuthAttempts,
+} from '../services/securityGuard';
 
 interface MasterLoginModalProps {
   onClose: () => void;
   onLoginSuccess: (role: 'admin' | 'super_admin' | 'master_owner', username: string) => void;
 }
+
+const MASTER_SCOPE = 'master_portal';
 
 export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onLoginSuccess }) => {
   const [isConfigured, setIsConfigured] = useState<boolean>(db.isMasterConfigured());
@@ -22,23 +29,50 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [lockSeconds, setLockSeconds] = useState(() => getAuthLockoutRemainingSeconds(MASTER_SCOPE));
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+
+  useEffect(() => {
+    if (lockSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      const rem = getAuthLockoutRemainingSeconds(MASTER_SCOPE);
+      setLockSeconds(rem);
+      if (rem <= 0) window.clearInterval(timer);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [lockSeconds]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSubmitting) return;
+
+    const rem = getAuthLockoutRemainingSeconds(MASTER_SCOPE);
+    if (rem > 0) {
+      setLockSeconds(rem);
+      setError(`تم تجاوز الحد المسموح للمحاولات. يرجى الانتظار ${rem} ثانية`);
+      return;
+    }
+
     setError('');
     setIsSubmitting(true);
     try {
       const user = await db.authenticateAdmin(username, password, true);
       if (user) {
+        resetAuthAttempts(MASTER_SCOPE);
         db.trackLoginAttempt(true);
         db.logAction(user.username, 'تسجيل دخول', `تم الدخول بنجاح (${user.role})`);
         onLoginSuccess(user.role, user.username);
       } else {
+        const lockedFor = recordFailedAuthAttempt(MASTER_SCOPE);
+        if (lockedFor > 0) {
+          setLockSeconds(lockedFor);
+          setError(`تم قفل المحاولات مؤقتاً لمدة ${lockedFor} ثانية للحماية`);
+        } else {
+          setError('اسم المستخدم أو كلمة المرور غير صحيحة');
+        }
         db.trackLoginAttempt(false);
-        setError('اسم المستخدم أو كلمة المرور غير صحيحة');
         db.logAction(username.trim() || 'unknown', 'محاولة دخول فاشلة', 'بيانات غير صحيحة');
       }
     } finally {
@@ -46,16 +80,18 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
     }
   };
 
-  const handleSetup = (e: React.FormEvent) => {
+  const handleSetup = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setError('');
 
-    if (!username.trim()) {
-      setError('يرجى إدخال اسم المستخدم');
+    const cleanUser = username.trim();
+    if (cleanUser.length < 3) {
+      setError('اسم المستخدم يجب أن لا يقل عن 3 أحرف');
       return;
     }
-    if (password.length < 4) {
-      setError('كلمة المرور يجب أن لا تقل عن 4 خانات');
+    if (password.length < 8) {
+      setError('كلمة المرور يجب أن لا تقل عن 8 خانات للأمان');
       return;
     }
     if (password !== confirmPassword) {
@@ -63,11 +99,36 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
       return;
     }
 
-    db.setupMasterAccount(username.trim(), password);
-    setSuccessMsg('تم الاعتماد بنجاح');
-    setTimeout(() => {
-      onLoginSuccess('master_owner', username.trim());
-    }, 500);
+    setIsSubmitting(true);
+    try {
+      await db.setupMasterAccount(cleanUser, password);
+      resetAuthAttempts(MASTER_SCOPE);
+      setSuccessMsg('تم التشفير والاعتماد بنجاح');
+      setTimeout(() => {
+        onLoginSuccess('master_owner', cleanUser);
+      }, 450);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleGoogleLogin = async () => {
+    if (isGoogleLoading || isSubmitting) return;
+    setError('');
+    setIsGoogleLoading(true);
+    try {
+      const res = await db.signInWithGoogleAdmin();
+      if (res.ok) {
+        resetAuthAttempts(MASTER_SCOPE);
+        db.trackLoginAttempt(true);
+        db.logAction(res.username, 'دخول سحابي موثق (Google)', `تم الدخول بصلاحية: ${res.role}`);
+        onLoginSuccess(res.role, res.username);
+      } else {
+        setError('error' in res ? res.error : 'تعذر تسجيل الدخول عبر Google');
+      }
+    } finally {
+      setIsGoogleLoading(false);
+    }
   };
 
   return (
@@ -75,6 +136,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
       <div className="bg-[#2D1517] text-[#FFF9EF] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border-4 border-[#FFA800] relative">
         
         <button
+          type="button"
           onClick={onClose}
           className="absolute top-5 left-5 p-2 bg-[#5E000B] hover:bg-[#FFA800] hover:text-[#5E000B] text-[#FFA800] rounded-full transition shadow"
           title="إغلاق"
@@ -87,7 +149,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
             <KeyRound className="w-7 h-7" />
           </div>
           <h2 className="text-xl font-black text-[#FFA800]">
-            {isConfigured ? 'تسجيل الدخول' : 'إنشاء بيانات الدخول'}
+            {isConfigured ? 'تسجيل الدخول' : 'إنشاء بيانات الدخول المشفرة'}
           </h2>
         </div>
 
@@ -125,7 +187,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#FFA800] mb-1">كلمة المرور</label>
+            <label className="block text-xs font-bold text-[#FFA800] mb-1">كلمة المرور {!isConfigured && '(8 خانات فأكثر)'}</label>
             <div className="relative">
               <span className="absolute inset-y-0 right-0 flex items-center pr-3 text-[#FFA800]">
                 <Lock className="w-4 h-4" />
@@ -178,18 +240,38 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
               onClick={onClose}
               className="flex-1 py-3 bg-[#5E000B] hover:bg-[#74000E] text-[#FFF9EF] font-bold rounded-xl text-xs transition"
             >
-              العودة للحاسبة
+              العودة للبوابة
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
+              disabled={isSubmitting || lockSeconds > 0}
               className="flex-1 py-3 bg-[#FFA800] hover:bg-[#e69800] disabled:opacity-60 text-[#5E000B] font-black rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 text-xs active:scale-95"
             >
               <KeyRound className="w-4 h-4" />
-              <span>{isSubmitting ? 'جاري التحقق...' : isConfigured ? 'دخول' : 'اعتماد ودخول'}</span>
+              <span>
+                {lockSeconds > 0
+                  ? `انتظر (${lockSeconds}ث)`
+                  : isSubmitting
+                  ? 'جاري التحقق...'
+                  : isConfigured
+                  ? 'دخول'
+                  : 'اعتماد ودخول'}
+              </span>
             </button>
           </div>
         </form>
+
+        <div className="mt-5 pt-4 border-t border-[#FFA800]/25">
+          <button
+            type="button"
+            disabled={isGoogleLoading}
+            onClick={handleGoogleLogin}
+            className="w-full py-2.5 px-4 bg-[#480007] hover:bg-[#5E000B] disabled:opacity-60 text-[#FFA800] border border-[#FFA800]/40 font-bold rounded-xl text-xs transition flex items-center justify-center gap-2"
+          >
+            <Chrome className="w-4 h-4" />
+            <span>{isGoogleLoading ? 'جاري التحقق السحابي...' : 'الدخول الموثق بحساب المالك عبر Google'}</span>
+          </button>
+        </div>
 
       </div>
     </div>

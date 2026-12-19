@@ -32,6 +32,7 @@ export const PORTAL_CONFIG = {
   siteTitle: 'البوابة الرقمية للجنة كلية الهندسة',
   announcementText: 'تنويه: موقع طلابي غير رسمي يخدم طلبة كلية الهندسة',
   logoUrl: '/assets/committee_logo.jpeg',
+  transitionLogoUrl: '/assets/committee-white-logo.png',
   tasharukLogoUrl: '/assets/tasharuk_logo.png',
 
   // قسم الواجهة الرئيسية (Hero) — بدون صورة مبنى
@@ -196,13 +197,13 @@ export const PORTAL_CONFIG = {
     gpa: {
       title: 'حاسبة المعدل الجامعي',
       description: 'احسب معدلك الفصلي والتراكمي بدقة لجميع التخصصات والجامعات الحكومية الأردنية.',
-      cta: 'افتح الحاسبة',
+      cta: 'دخول',
       defaultUrl: 'https://gpacalculator-blond.vercel.app/',
     },
     loans: {
       title: 'حاسبة نقاط القروض والمنح',
       description: 'تعرَّف على مجموع نقاطك التقديري في مفاضلة صندوق دعم الطالب للجامعات الحكومية.',
-      cta: 'افتح الحاسبة',
+      cta: 'دخول',
       defaultUrl: 'https://2-lajneh2.vercel.app/',
     },
   },
@@ -247,7 +248,7 @@ export const PORTAL_CONFIG = {
   // الفوتر
   footerText:
     'البوابة الرقمية للجنة كلية الهندسة، منصة طلابية موحدة تهدف إلى خدمة طلبة الكلية وتسهيل مسيرتهم الأكاديمية، من خلال جمع أهم الروابط، والخطط الدراسية، والأدلة، والحاسبات الأكاديمية في مكان واحد.',
-  footerNote: '',
+  footerNote: 'لجنة كلية الهندسة - التجمع الشبابي الأردني تشارك',
 
   // مسارات الدخول الإدارية الخاصة
   routes: {

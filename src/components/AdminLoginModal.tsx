@@ -76,8 +76,8 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
-      <div className="bg-[#FFF9EF] rounded-3xl max-w-md w-full p-8 shadow-2xl border-4 border-[#FFA800] relative">
+    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-fadeIn">
+      <div className="bg-[#FFF9EF] rounded-3xl max-w-md w-full max-h-[92dvh] overflow-y-auto my-auto p-6 sm:p-8 shadow-2xl border-4 border-[#FFA800] relative">
 
         <button
           type="button"

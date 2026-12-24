@@ -157,7 +157,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
         newCats[targetIndex] = item;
         const ordered = newCats.map((c, idx) => ({ ...c, order: idx + 1 }));
         setCategories(ordered);
-        const draftOnly = !isMaster;
+        const draftOnly = false;
         db.saveCategories(ordered, username, draftOnly);
         syncAfterSave(draftOnly);
         showToast(draftOnly ? 'تم حفظ الترتيب في المسودة' : 'تم تغيير الترتيب وتطبيقه على الموقع');
@@ -180,7 +180,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
         newLinks[targetIndex] = item;
         const ordered = newLinks.map((s, idx) => ({ ...s, order: idx + 1 }));
         setSocialLinks(ordered);
-        const draftOnly = !isMaster;
+        const draftOnly = false;
         db.saveSocialLinks(ordered, username, draftOnly);
         syncAfterSave(draftOnly);
         showToast(draftOnly ? 'تم حفظ الترتيب في المسودة' : 'تم تغيير الترتيب وتطبيقه على الموقع');
@@ -598,7 +598,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     };
                     const updated = [...categories, newCat];
                     setCategories(updated);
-                    const draftOnly = !isMaster;
+                    const draftOnly = false;
                     db.saveCategories(updated, username, draftOnly);
                     syncAfterSave(draftOnly);
                     showToast(draftOnly ? 'تمت إضافة القسم إلى المسودة' : 'تمت إضافة القسم الجديد بنجاح');
@@ -648,7 +648,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     onConfirm: () => {
                       const updatedConfig = { ...config, showSidebar: nextShow };
                       setConfig(updatedConfig);
-                      const draftOnly = !isMaster;
+                      const draftOnly = false;
                       db.saveConfig(updatedConfig, username, draftOnly);
                       syncAfterSave(draftOnly);
                       showToast(
@@ -678,7 +678,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     onConfirm: () => {
                       const updated = categories.map(c => ({ ...c, isActive: true }));
                       setCategories(updated);
-                      const draftOnly = !isMaster;
+                      const draftOnly = false;
                       db.saveCategories(updated, username, draftOnly);
                       syncAfterSave(draftOnly);
                       showToast(draftOnly ? 'تم إظهار جميع الأقسام في المسودة' : 'تم إظهار جميع الأقسام');
@@ -700,7 +700,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     onConfirm: () => {
                       const updated = categories.map(c => ({ ...c, isActive: false }));
                       setCategories(updated);
-                      const draftOnly = !isMaster;
+                      const draftOnly = false;
                       db.saveCategories(updated, username, draftOnly);
                       syncAfterSave(draftOnly);
                       showToast(draftOnly ? 'تم إخفاء جميع الأقسام في المسودة' : 'تم إخفاء جميع الأقسام');
@@ -788,7 +788,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             title: 'حفظ تعديلات القسم',
                             message: `هل أنت متأكد من حفظ التعديلات على قسم "${cat.name}"؟`,
                             onConfirm: () => {
-                              const draftOnly = !isMaster;
+                              const draftOnly = false;
                               db.saveCategories(categories, username, draftOnly);
                               syncAfterSave(draftOnly);
                               showToast(draftOnly ? 'تم الحفظ في المسودة' : 'تم حفظ التعديلات وتطبيقها على الموقع');
@@ -809,7 +809,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             onConfirm: () => {
                               const updated = categories.map(c => c.id === cat.id ? { ...c, isActive: newStatus } : c);
                               setCategories(updated);
-                              const draftOnly = !isMaster;
+                              const draftOnly = false;
                               db.saveCategories(updated, username, draftOnly);
                               syncAfterSave(draftOnly);
                               showToast(newStatus ? 'تم إظهار القسم' : 'تم إخفاء القسم');
@@ -833,7 +833,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             onConfirm: () => {
                               const updated = categories.filter(c => c.id !== cat.id);
                               setCategories(updated);
-                              const draftOnly = !isMaster;
+                              const draftOnly = false;
                               db.saveCategories(updated, username, draftOnly);
                               syncAfterSave(draftOnly);
                               showToast('تم حذف القسم');
@@ -860,7 +860,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           <button
                             type="button"
                             onClick={() => {
-                              const draftOnly = !isMaster;
+                              const draftOnly = false;
                               db.saveCategories(categories, username, draftOnly);
                               syncAfterSave(draftOnly);
                               showToast(draftOnly ? 'تم حفظ إعدادات العرض في المسودة' : 'تم حفظ إعدادات العرض على الموقع');
@@ -1122,7 +1122,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                     onConfirm: () => {
                                       const updatedRes = resources.map(r => r.categoryId === cat.id ? { ...r, isAvailable: true } : r);
                                       setResources(updatedRes);
-                                      const draftOnly = !isMaster;
+                                      const draftOnly = false;
                                       db.saveResources(updatedRes, username, draftOnly);
                                       syncAfterSave(draftOnly);
                                       showToast(draftOnly ? 'تم إظهار عناصر القسم في المسودة' : 'تم إظهار جميع عناصر القسم');
@@ -1143,7 +1143,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                     onConfirm: () => {
                                       const updatedRes = resources.map(r => r.categoryId === cat.id ? { ...r, isAvailable: false } : r);
                                       setResources(updatedRes);
-                                      const draftOnly = !isMaster;
+                                      const draftOnly = false;
                                       db.saveResources(updatedRes, username, draftOnly);
                                       syncAfterSave(draftOnly);
                                       showToast(draftOnly ? 'تم إخفاء عناصر القسم في المسودة' : 'تم إخفاء جميع عناصر القسم');
@@ -1175,7 +1175,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                   };
                                   const updatedRes = [...resources, newRes];
                                   setResources(updatedRes);
-                                  const draftOnly = !isMaster;
+                                  const draftOnly = false;
                                   db.saveResources(updatedRes, username, draftOnly);
                                   syncAfterSave(draftOnly);
                                   showToast(draftOnly ? 'تمت الإضافة للمسودة' : 'تمت إضافة الفرع ونشره');
@@ -1288,7 +1288,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                           onConfirm: () => {
                                             const updatedRes = resources.map(r => r.id === res.id ? { ...r, isAvailable: nextVisible } : r);
                                             setResources(updatedRes);
-                                            const draftOnly = !isMaster;
+                                            const draftOnly = false;
                                             db.saveResources(updatedRes, username, draftOnly);
                                             syncAfterSave(draftOnly);
                                             showToast(
@@ -1313,7 +1313,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                           title: 'حفظ تعديل العنصر',
                                           message: `هل تريد حفظ التعديلات على "${res.title}"؟`,
                                           onConfirm: () => {
-                                            const draftOnly = !isMaster;
+                                            const draftOnly = false;
                                             db.saveResources(resources, username, draftOnly);
                                             syncAfterSave(draftOnly);
                                             showToast(draftOnly ? 'تم حفظ العنصر في المسودة' : 'تم حفظ العنصر على الموقع');
@@ -1332,7 +1332,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                           onConfirm: () => {
                                             const updatedRes = resources.filter(r => r.id !== res.id);
                                             setResources(updatedRes);
-                                            const draftOnly = !isMaster;
+                                            const draftOnly = false;
                                             db.saveResources(updatedRes, username, draftOnly);
                                             syncAfterSave(draftOnly);
                                             showToast('تم حذف العنصر');
@@ -1574,7 +1574,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     };
                     const updated = [...socialLinks, newLink];
                     setSocialLinks(updated);
-                    const draftOnly = !isMaster;
+                    const draftOnly = false;
                     db.saveSocialLinks(updated, username, draftOnly);
                     syncAfterSave(draftOnly);
                     setOpenIconPickerId(newLink.id);
@@ -1662,7 +1662,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             title: 'حفظ التعديل',
                             message: `هل تريد حفظ التعديلات على "${soc.title}"؟`,
                             onConfirm: () => {
-                              const draftOnly = !isMaster;
+                              const draftOnly = false;
                               db.saveSocialLinks(socialLinks, username, draftOnly);
                               syncAfterSave(draftOnly);
                               setOpenIconPickerId(null);
@@ -1684,7 +1684,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             onConfirm: () => {
                               const updated = socialLinks.map(s => s.id === soc.id ? { ...s, isActive: newStatus } : s);
                               setSocialLinks(updated);
-                              const draftOnly = !isMaster;
+                              const draftOnly = false;
                               db.saveSocialLinks(updated, username, draftOnly);
                               syncAfterSave(draftOnly);
                               showToast(newStatus ? 'تم إظهار الرابط' : 'تم إخفاء الرابط');
@@ -1706,7 +1706,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             onConfirm: () => {
                               const updated = socialLinks.filter(s => s.id !== soc.id);
                               setSocialLinks(updated);
-                              const draftOnly = !isMaster;
+                              const draftOnly = false;
                               db.saveSocialLinks(updated, username, draftOnly);
                               syncAfterSave(draftOnly);
                               showToast('تم الحذف بنجاح');
@@ -3157,15 +3157,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                 const nextConfig = { ...config, departments: cleanedDepts };
                 setConfirmAction({
                   title: 'تأكيد حفظ الأقسام والتخصصات',
-                  message: isMaster
-                    ? 'هل تريد حفظ تعديلات الأقسام والتخصصات الفرعية وتطبيقها مباشرة على الموقع؟'
-                    : 'هل تريد حفظ تعديلات الأقسام والتخصصات الفرعية في المسودة؟',
+                  message: 'هل تريد حفظ تعديلات الأقسام والتخصصات الفرعية وتطبيقها مباشرة على الموقع؟',
                   onConfirm: () => {
-                    const draftOnly = !isMaster;
                     setConfig(nextConfig);
-                    db.saveConfig(nextConfig, username, draftOnly);
-                    syncAfterSave(draftOnly);
-                    showToast(draftOnly ? 'تم حفظ الأقسام والتخصصات في المسودة!' : 'تم حفظ الأقسام والتخصصات وتطبيقها على الموقع مباشرة!');
+                    const ok = db.saveConfig(nextConfig, username, false);
+                    if (!ok) {
+                      showToast('تعذر الحفظ: حجم الملفات المرفقة كبير على مساحة المتصفح؛ جرّب رابطاً خارجياً أو صورة أصغر');
+                      return;
+                    }
+                    syncAfterSave(false);
+                    showToast('تم حفظ الأقسام والتخصصات وتطبيقها على الموقع مباشرة!');
                   },
                 });
               }}
@@ -3310,12 +3311,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             onClick={() => {
               setConfirmAction({
                 title: 'تأكيد حفظ الهيكلة والألوان',
-                message: 'هل تريد حفظ التعديلات على هيكلة الموقع وألوانه؟',
+                message: 'هل تريد حفظ التعديلات على هيكلة الموقع وألوانه وتطبيقها مباشرة؟',
                 onConfirm: () => {
-                  const draftOnly = !isMaster;
-                  db.saveConfig(config, username, draftOnly);
-                  syncAfterSave(draftOnly);
-                  showToast(draftOnly ? 'تم حفظ الهيكلة والألوان في المسودة' : 'تم حفظ الهيكلة والألوان وتطبيقها فوراً على الموقع');
+                  const ok = db.saveConfig(config, username, false);
+                  if (!ok) {
+                    showToast('تعذر حفظ الإعدادات في مساحة التخزين المحلية للمتصفح');
+                    return;
+                  }
+                  syncAfterSave(false);
+                  showToast('تم حفظ الهيكلة والألوان وتطبيقها فوراً على الموقع');
                 }
               });
             }}
@@ -4109,14 +4113,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                 onClick={() => {
                   setConfirmAction({
                     title: 'تأكيد الحفظ',
-                    message: isMaster
-                      ? 'هل تريد حفظ جميع التعديلات وتطبيقها على الموقع مباشرة؟'
-                      : 'هل تريد حفظ جميع التعديلات على النصوص في المسودة؟',
+                    message: 'هل تريد حفظ جميع التعديلات وتطبيقها على الموقع مباشرة؟',
                     onConfirm: () => {
-                      const draftOnly = !isMaster;
-                      db.saveConfig(config, username, draftOnly);
-                      syncAfterSave(draftOnly);
-                      showToast(draftOnly ? 'تم حفظ جميع التعديلات في المسودة!' : 'تم حفظ جميع التعديلات وتطبيقها على الموقع مباشرة!');
+                      const ok = db.saveConfig(config, username, false);
+                      if (!ok) {
+                        showToast('تعذر الحفظ: مساحة التخزين المحلية للمتصفح ممتلئة');
+                        return;
+                      }
+                      syncAfterSave(false);
+                      showToast('تم حفظ جميع التعديلات وتطبيقها على الموقع مباشرة!');
                     }
                   });
                 }}
@@ -5072,7 +5077,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           academicEvents: ACADEMIC_EVENTS.map((e) => ({ ...e })),
                         };
                         setConfig(restored);
-                        const draftOnly = !isMaster;
+                        const draftOnly = false;
                         db.saveConfig(restored, username, draftOnly);
                         syncAfterSave(draftOnly);
                         showToast(draftOnly ? 'تمت استعادة المواعيد الافتراضية في المسودة' : 'تمت استعادة المواعيد الافتراضية وتطبيقها');
@@ -5249,7 +5254,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                   const nextEvents = eventsList.filter((item) => item.id !== ev.id);
                                   const nextConfig = { ...config, academicEvents: nextEvents };
                                   setConfig(nextConfig);
-                                  const draftOnly = !isMaster;
+                                  const draftOnly = false;
                                   db.saveConfig(nextConfig, username, draftOnly);
                                   syncAfterSave(draftOnly);
                                   showToast('تم حذف الموعد');
@@ -5336,18 +5341,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               onClick={() => {
                 setConfirmAction({
                   title: 'تأكيد حفظ التقويم الجامعي',
-                  message: isMaster
-                    ? 'هل تريد حفظ تعديلات التقويم الجامعي والمواعيد وتطبيقها مباشرة على الموقع؟'
-                    : 'هل تريد حفظ تعديلات التقويم الجامعي في المسودة؟',
+                  message: 'هل تريد حفظ تعديلات التقويم الجامعي والمواعيد وتطبيقها مباشرة على الموقع؟',
                   onConfirm: () => {
-                    const draftOnly = !isMaster;
-                    db.saveConfig(config, username, draftOnly);
-                    syncAfterSave(draftOnly);
-                    showToast(
-                      draftOnly
-                        ? 'تم حفظ مواعيد التقويم الجامعي في المسودة'
-                        : 'تم حفظ مواعيد التقويم الجامعي وتطبيقها على الموقع مباشرة!'
-                    );
+                    const ok = db.saveConfig(config, username, false);
+                    if (!ok) {
+                      showToast('تعذر حفظ التقويم الجامعي في مساحة التخزين المحلية للمتصفح');
+                      return;
+                    }
+                    syncAfterSave(false);
+                    showToast('تم حفظ مواعيد التقويم الجامعي وتطبيقها على الموقع مباشرة!');
                   },
                 });
               }}

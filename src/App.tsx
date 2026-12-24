@@ -106,10 +106,10 @@ export default function App() {
   const [showAdminLoginModal, setShowAdminLoginModal] = useState<boolean>(false);
   const [showMasterLoginModal, setShowMasterLoginModal] = useState<boolean>(false);
 
-  // تتبع الضغطات السرية على الشعارين والتنويه
-  const [logoClickCount, setLogoClickCount] = useState<number>(0);
-  const [tasharukClickCount, setTasharukClickCount] = useState<number>(0);
-  const [noticeClickCount, setNoticeClickCount] = useState<number>(0);
+  // تتبع الضغطات السرية على الشعارين والتنويه (باستخدام refs لضمان عدم ضياع النقرات على الهواتف)
+  const logoTapTimesRef = useRef<number[]>([]);
+  const tasharukTapTimesRef = useRef<number[]>([]);
+  const noticeTapTimesRef = useRef<number[]>([]);
 
   const refreshFromDb = () => {
     setConfig(db.getConfig());
@@ -169,44 +169,42 @@ export default function App() {
     };
   }, [adminAuth]);
 
-  // ضغطتان على شعار اللجنة + ضغطتان على شعار تشارك لفتح بوابة الإدارة
+  // ضغطتان على شعار اللجنة + ضغطتان على شعار تشارك خلال 6 ثوانٍ لفتح بوابة الإدارة
   const handleLogoSecretClick = () => {
-    setLogoClickCount((prev) => {
-      const next = prev + 1;
-      if (next >= 2 && tasharukClickCount >= 2) {
-        setShowAdminLoginModal(true);
-        setTasharukClickCount(0);
-        return 0;
-      }
-      window.setTimeout(() => setLogoClickCount(0), 4000);
-      return next;
-    });
+    const now = Date.now();
+    logoTapTimesRef.current = [...logoTapTimesRef.current.filter((t) => now - t < 6000), now];
+    tasharukTapTimesRef.current = tasharukTapTimesRef.current.filter((t) => now - t < 6000);
+    if (logoTapTimesRef.current.length >= 2 && tasharukTapTimesRef.current.length >= 2) {
+      logoTapTimesRef.current = [];
+      tasharukTapTimesRef.current = [];
+      setShowAdminLoginModal(true);
+    }
   };
 
   const handleTasharukSecretClick = () => {
-    setTasharukClickCount((prev) => {
-      const next = prev + 1;
-      if (logoClickCount >= 2 && next >= 2) {
-        setShowAdminLoginModal(true);
-        setLogoClickCount(0);
-        return 0;
-      }
-      window.setTimeout(() => setTasharukClickCount(0), 4000);
-      return next;
-    });
+    const now = Date.now();
+    tasharukTapTimesRef.current = [...tasharukTapTimesRef.current.filter((t) => now - t < 6000), now];
+    logoTapTimesRef.current = logoTapTimesRef.current.filter((t) => now - t < 6000);
+    if (logoTapTimesRef.current.length >= 2 && tasharukTapTimesRef.current.length >= 2) {
+      logoTapTimesRef.current = [];
+      tasharukTapTimesRef.current = [];
+      setShowAdminLoginModal(true);
+    }
   };
 
-  // 5 ضغطات على شريط التنويه لفتح بوابة الإدارة المخفية
+  // 5 ضغطات على شريط التنويه خلال 7 ثوانٍ لفتح بوابة الإدارة المخفية (يعمل بسلاسة على الهواتف)
   const handleNoticeFiveClick = () => {
-    setNoticeClickCount((prev) => {
-      const next = prev + 1;
-      if (next >= 5) {
-        setShowMasterLoginModal(true);
-        return 0;
-      }
-      window.setTimeout(() => setNoticeClickCount(0), 5000);
-      return next;
-    });
+    const now = Date.now();
+    noticeTapTimesRef.current = [...noticeTapTimesRef.current.filter((t) => now - t < 7000), now];
+    if (noticeTapTimesRef.current.length >= 5) {
+      noticeTapTimesRef.current = [];
+      setShowMasterLoginModal(true);
+    }
+  };
+
+  const handleNoticeLongPress = () => {
+    noticeTapTimesRef.current = [];
+    setShowMasterLoginModal(true);
   };
 
   const handleToggleFavourite = (id: string) => {
@@ -539,6 +537,7 @@ export default function App() {
           onLogoSecretClick={handleLogoSecretClick}
           onTasharukSecretClick={handleTasharukSecretClick}
           onNoticeClick={handleNoticeFiveClick}
+          onNoticeLongPress={handleNoticeLongPress}
         />
       </div>
     );
@@ -899,8 +898,8 @@ export default function App() {
         ) : (
           /* ======================== الصفحة الرئيسية 60-30-10 ======================== */
           <>
-            {/* 1) قسم البداية (Hero) بالتدرج الخمري والشبكة الهندسية والأشكال الهادئة */}
-            <section className="relative w-full overflow-hidden bg-[linear-gradient(135deg,#74000D_0%,#960112_55%,#68000B_100%)] text-[#FFF9EF] border-b border-[#5A0009]">
+            {/* 1) قسم البداية (Hero) بالتدرج الخمري الداكن والنقاط المتحركة */}
+            <section className="relative w-full overflow-hidden bg-[linear-gradient(135deg,#4D0008_0%,#6E000C_55%,#3E0006_100%)] text-[#FFF9EF] border-b border-[#3A0006]">
               <HeroMarqueeBg />
               <div
                 aria-hidden="true"
@@ -988,18 +987,18 @@ export default function App() {
                               setShowOfflineGpa(true);
                             }
                           }}
-                          className="calc-banner relative overflow-hidden w-full h-full min-h-[146px] bg-[linear-gradient(135deg,#74000D_0%,#960112_62%,#68000B_100%)] text-[#FFF9EF] border border-[#5A0009] p-5 sm:p-6 flex flex-col justify-center group"
+                          className="calc-banner relative overflow-hidden w-full h-full min-h-[88px] sm:min-h-[96px] bg-[linear-gradient(135deg,#74000D_0%,#960112_62%,#68000B_100%)] text-[#FFF9EF] border border-[#5A0009] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-center group"
                         >
                           {/* نقاط ذهبية متباعدة وخفيفة في الخلفية */}
                           <div
                             aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 calc-golden-dots opacity-65"
+                            className="pointer-events-none absolute inset-0 calc-golden-dots opacity-55"
                           />
                           {/* حركة أشكال هندسية بسيطة وهادئة */}
                           <svg
                             aria-hidden="true"
                             viewBox="0 0 180 180"
-                            className="pointer-events-none absolute -bottom-10 -left-10 w-44 h-44 geo-drift-slow"
+                            className="pointer-events-none absolute -bottom-12 -left-10 w-36 h-36 geo-drift-slow"
                           >
                             <circle
                               cx="90"
@@ -1017,17 +1016,17 @@ export default function App() {
                             />
                           </svg>
 
-                          <div className="relative z-10 flex items-center justify-between gap-4">
-                            <div className="min-w-0 space-y-1.5 flex-1">
-                              <h3 className="text-base sm:text-xl font-black text-white leading-snug">
+                          <div className="relative z-10 flex items-center justify-between gap-3 sm:gap-4">
+                            <div className="min-w-0 space-y-1 flex-1">
+                              <h3 className="text-[clamp(0.95rem,3.6vw,1.18rem)] font-black text-white leading-tight whitespace-nowrap truncate">
                                 {gpaTitle}
                               </h3>
-                              <p className="text-xs sm:text-sm text-[#FFF9EF]/85 leading-relaxed">
+                              <p className="text-xs sm:text-[13px] text-[#FFF9EF]/85 leading-snug">
                                 {gpaDesc}
                               </p>
                             </div>
 
-                            <span className="self-center shrink-0 min-h-[42px] px-5 rounded-xl bg-[#FFF9EF] group-hover:bg-[#FFA800] text-[#74000D] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
+                            <span className="self-center shrink-0 min-h-[38px] px-4 sm:px-5 rounded-xl bg-[#FFF9EF] group-hover:bg-[#FFA800] text-[#74000D] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
                               {gpaCta}
                             </span>
                           </div>
@@ -1045,18 +1044,18 @@ export default function App() {
                           onClick={() => {
                             db.trackCalculatorUsage('loans');
                           }}
-                          className="calc-banner relative overflow-hidden w-full h-full min-h-[146px] bg-[linear-gradient(135deg,#74000D_0%,#960112_62%,#68000B_100%)] text-[#FFF9EF] border border-[#5A0009] p-5 sm:p-6 flex flex-col justify-center group"
+                          className="calc-banner relative overflow-hidden w-full h-full min-h-[88px] sm:min-h-[96px] bg-[linear-gradient(135deg,#74000D_0%,#960112_62%,#68000B_100%)] text-[#FFF9EF] border border-[#5A0009] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-center group"
                         >
                           {/* نقاط ذهبية متباعدة وخفيفة في الخلفية */}
                           <div
                             aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 calc-golden-dots opacity-65"
+                            className="pointer-events-none absolute inset-0 calc-golden-dots opacity-55"
                           />
                           {/* حركة أشكال هندسية بسيطة وهادئة */}
                           <svg
                             aria-hidden="true"
                             viewBox="0 0 180 180"
-                            className="pointer-events-none absolute -bottom-10 -left-10 w-44 h-44 geo-drift-reverse"
+                            className="pointer-events-none absolute -bottom-12 -left-10 w-36 h-36 geo-drift-reverse"
                           >
                             <circle
                               cx="90"
@@ -1080,17 +1079,17 @@ export default function App() {
                             />
                           </svg>
 
-                          <div className="relative z-10 flex items-center justify-between gap-4">
-                            <div className="min-w-0 space-y-1.5 flex-1">
-                              <h3 className="text-base sm:text-xl font-black text-white leading-snug">
+                          <div className="relative z-10 flex items-center justify-between gap-3 sm:gap-4">
+                            <div className="min-w-0 space-y-1 flex-1">
+                              <h3 className="text-[clamp(0.95rem,3.6vw,1.18rem)] font-black text-white leading-tight whitespace-nowrap truncate">
                                 {loansTitle}
                               </h3>
-                              <p className="text-xs sm:text-sm text-[#FFF9EF]/85 leading-relaxed">
+                              <p className="text-xs sm:text-[13px] text-[#FFF9EF]/85 leading-snug">
                                 {loansDesc}
                               </p>
                             </div>
 
-                            <span className="self-center shrink-0 min-h-[42px] px-5 rounded-xl bg-[#FFF9EF] group-hover:bg-[#FFA800] text-[#74000D] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
+                            <span className="self-center shrink-0 min-h-[38px] px-4 sm:px-5 rounded-xl bg-[#FFF9EF] group-hover:bg-[#FFA800] text-[#74000D] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
                               {loansCta}
                             </span>
                           </div>
@@ -1262,6 +1261,7 @@ export default function App() {
         onLogoSecretClick={handleLogoSecretClick}
         onTasharukSecretClick={handleTasharukSecretClick}
         onNoticeClick={handleNoticeFiveClick}
+        onNoticeLongPress={handleNoticeLongPress}
       />
 
       {/* الدليل الجانبي على اليسار */}
@@ -1310,7 +1310,12 @@ export default function App() {
       {/* بوابة دخول الأدمن العادي / السوبر أدمن */}
       {showAdminLoginModal && (
         <AdminLoginModal
-          onClose={() => setShowAdminLoginModal(false)}
+          onClose={() => {
+            setShowAdminLoginModal(false);
+            if (window.location.hash === PORTAL_CONFIG.routes.adminHash) {
+              window.location.hash = '';
+            }
+          }}
           onLoginSuccess={(role, username) => {
             setShowAdminLoginModal(false);
             setAdminAuth({ role, username });
@@ -1321,7 +1326,12 @@ export default function App() {
       {/* بوابة دخول الأدمن المخفي */}
       {showMasterLoginModal && (
         <MasterLoginModal
-          onClose={() => setShowMasterLoginModal(false)}
+          onClose={() => {
+            setShowMasterLoginModal(false);
+            if (window.location.hash === PORTAL_CONFIG.routes.masterHash) {
+              window.location.hash = '';
+            }
+          }}
           onLoginSuccess={(role, username) => {
             setShowMasterLoginModal(false);
             setAdminAuth({ role, username });

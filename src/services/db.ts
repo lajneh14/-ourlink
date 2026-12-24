@@ -70,6 +70,33 @@ const STORAGE_KEYS = {
   DRAFT_PENDING: 'eng_comm_draft_pending_v1',
   MASTER_CONFIGURED: 'eng_comm_master_configured_v1',
   CALENDAR_CAT_SEEDED: 'eng_comm_calendar_cat_seeded_v1',
+  LOCAL_UPDATED_AT: 'eng_comm_local_updated_at_v1',
+};
+
+const getLocalUpdatedAt = (): number => {
+  try {
+    const raw = Number(localStorage.getItem(STORAGE_KEYS.LOCAL_UPDATED_AT) || '0');
+    return Number.isFinite(raw) && raw > 0 ? raw : 0;
+  } catch {
+    return 0;
+  }
+};
+
+const setLocalUpdatedAt = (ts: number): void => {
+  try {
+    localStorage.setItem(STORAGE_KEYS.LOCAL_UPDATED_AT, String(Math.max(0, Math.floor(ts))));
+  } catch {
+    // ignore
+  }
+};
+
+const trySetLocalStorage = (key: string, value: string): boolean => {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
 };
 
 export interface UserAccountsBackup {
@@ -436,25 +463,73 @@ export const db = {
         (snap) => {
           if (!snap.exists()) return;
           const d = stripDangerousKeys(snap.data());
+          const cloudUpdatedAt = Number(d.updatedAt || 0);
+          const localUpdatedAt = getLocalUpdatedAt();
+          // Never overwrite newer local admin edits with an older cloud snapshot
+          if (localUpdatedAt > 0 && cloudUpdatedAt <= localUpdatedAt) {
+            return;
+          }
           if (d.config) {
             const normCfg = { ...initialConfig, ...d.config };
-            if (normCfg.siteTitle === 'بوابة لجنة كلية الهندسة') normCfg.siteTitle = initialConfig.siteTitle;
-            if (
-              !normCfg.footerText ||
-              normCfg.footerText.includes('جميع الحقوق') ||
-              normCfg.footerText === 'البوابة الرقمية الموحدة لطلبة كلية الهندسة. نجمع لكم الروابط، الخطط، والخدمات لتسهيل مسيرتكم الأكاديمية.'
-            ) {
-              normCfg.footerText = initialConfig.footerText;
-            }
-            if (!normCfg.footerNote) {
-              normCfg.footerNote = initialConfig.footerNote;
-            }
-            if (
-              !normCfg.heroSubtitle ||
-              normCfg.heroSubtitle.includes('حاسبات، وخطط دراسية، وأدلة، ومصادر منظمة')
-            ) {
-              normCfg.heroSubtitle = initialConfig.heroSubtitle;
-              normCfg.introText = initialConfig.heroSubtitle;
+            if (cloudUpdatedAt === 0 && localUpdatedAt === 0) {
+              if (normCfg.siteTitle === 'بوابة لجنة كلية الهندسة') normCfg.siteTitle = initialConfig.siteTitle;
+              if (
+                !normCfg.footerText ||
+                normCfg.footerText.includes('جميع الحقوق') ||
+                normCfg.footerText === 'البوابة الرقمية الموحدة لطلبة كلية الهندسة. نجمع لكم الروابط، الخطط، والخدمات لتسهيل مسيرتكم الأكاديمية.'
+              ) {
+                normCfg.footerText = initialConfig.footerText;
+              }
+              if (!normCfg.footerNote) {
+                normCfg.footerNote = initialConfig.footerNote;
+              }
+              if (
+                !normCfg.heroSubtitle ||
+                normCfg.heroSubtitle.includes('حاسبات، وخطط دراسية، وأدلة، ومصادر منظمة')
+              ) {
+                normCfg.heroSubtitle = initialConfig.heroSubtitle;
+                normCfg.introText = initialConfig.heroSubtitle;
+              }
+              if (
+                !normCfg.deptCompassTitle ||
+                normCfg.deptCompassTitle === 'بوصلة التخصصات الهندسية'
+              ) {
+                normCfg.deptCompassTitle = initialConfig.deptCompassTitle;
+              }
+              if (normCfg.deptCompassAllLabel === 'عرض جميع التخصصات') {
+                normCfg.deptCompassAllLabel = initialConfig.deptCompassAllLabel;
+              }
+              if (normCfg.deptCompassDialTitle === 'اختر التخصص') {
+                normCfg.deptCompassDialTitle = initialConfig.deptCompassDialTitle;
+              }
+              if (
+                normCfg.deptHubTitle === 'تخصصات كلية الهندسة' ||
+                normCfg.deptHubTitle === 'التخصصات التابعة لكلية الهندسة'
+              ) {
+                normCfg.deptHubTitle = initialConfig.deptHubTitle;
+              }
+              if (normCfg.navDepartmentsLabel === 'التخصصات') {
+                normCfg.navDepartmentsLabel = initialConfig.navDepartmentsLabel;
+              }
+              if (normCfg.deptGroupLabel === 'جروب التخصص') {
+                normCfg.deptGroupLabel = initialConfig.deptGroupLabel;
+              }
+              if (normCfg.deptAttachmentsHeading === 'ملفات ومرفقات وروابط التخصص') {
+                normCfg.deptAttachmentsHeading = initialConfig.deptAttachmentsHeading;
+              }
+              if (
+                typeof normCfg.deptCompassSubtitle === 'string' &&
+                normCfg.deptCompassSubtitle.includes('اضغط على أي تخصص')
+              ) {
+                normCfg.deptCompassSubtitle = initialConfig.deptCompassSubtitle;
+              }
+              if (Array.isArray(normCfg.menuTopics)) {
+                normCfg.menuTopics = normCfg.menuTopics.map((t) =>
+                  t.label === 'تخصصات كلية الهندسة' || t.label === 'التخصصات التابعة لكلية الهندسة'
+                    ? { ...t, label: 'أقسام كلية الهندسة' }
+                    : t
+                );
+              }
             }
             if (!Array.isArray(d.config.academicEvents)) {
               normCfg.academicEvents = initialConfig.academicEvents;
@@ -478,50 +553,10 @@ export const db = {
                 normCfg.departments = ensured.departments;
               }
             }
-            if (
-              !normCfg.deptCompassTitle ||
-              normCfg.deptCompassTitle === 'بوصلة التخصصات الهندسية'
-            ) {
-              normCfg.deptCompassTitle = initialConfig.deptCompassTitle;
-            }
-            if (normCfg.deptCompassAllLabel === 'عرض جميع التخصصات') {
-              normCfg.deptCompassAllLabel = initialConfig.deptCompassAllLabel;
-            }
-            if (normCfg.deptCompassDialTitle === 'اختر التخصص') {
-              normCfg.deptCompassDialTitle = initialConfig.deptCompassDialTitle;
-            }
-            if (
-              normCfg.deptHubTitle === 'تخصصات كلية الهندسة' ||
-              normCfg.deptHubTitle === 'التخصصات التابعة لكلية الهندسة'
-            ) {
-              normCfg.deptHubTitle = initialConfig.deptHubTitle;
-            }
-            if (normCfg.navDepartmentsLabel === 'التخصصات') {
-              normCfg.navDepartmentsLabel = initialConfig.navDepartmentsLabel;
-            }
-            if (normCfg.deptGroupLabel === 'جروب التخصص') {
-              normCfg.deptGroupLabel = initialConfig.deptGroupLabel;
-            }
-            if (normCfg.deptAttachmentsHeading === 'ملفات ومرفقات وروابط التخصص') {
-              normCfg.deptAttachmentsHeading = initialConfig.deptAttachmentsHeading;
-            }
-            if (
-              typeof normCfg.deptCompassSubtitle === 'string' &&
-              normCfg.deptCompassSubtitle.includes('اضغط على أي تخصص')
-            ) {
-              normCfg.deptCompassSubtitle = initialConfig.deptCompassSubtitle;
-            }
-            if (Array.isArray(normCfg.menuTopics)) {
-              normCfg.menuTopics = normCfg.menuTopics.map((t) =>
-                t.label === 'تخصصات كلية الهندسة' || t.label === 'التخصصات التابعة لكلية الهندسة'
-                  ? { ...t, label: 'أقسام كلية الهندسة' }
-                  : t
-              );
-            }
             if (typeof d.config.showDeptDescription !== 'boolean') {
               normCfg.showDeptDescription = false;
             }
-            localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(normCfg));
+            trySetLocalStorage(STORAGE_KEYS.CONFIG, JSON.stringify(normCfg));
           }
           if (Array.isArray(d.categories)) {
             let incomingCats = (d.categories as Category[]).map((c) =>
@@ -539,13 +574,16 @@ export const db = {
                 incomingCats = [incomingCats[0], calendarCat, ...incomingCats.slice(1)]
                   .filter(Boolean)
                   .map((c, idx) => ({ ...c, order: idx + 1 }));
-                localStorage.setItem(STORAGE_KEYS.CALENDAR_CAT_SEEDED, 'true');
+                trySetLocalStorage(STORAGE_KEYS.CALENDAR_CAT_SEEDED, 'true');
               }
             }
-            localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(incomingCats));
+            trySetLocalStorage(STORAGE_KEYS.CATEGORIES, JSON.stringify(incomingCats));
           }
-          if (Array.isArray(d.resources)) localStorage.setItem(STORAGE_KEYS.RESOURCES, JSON.stringify(d.resources));
-          if (Array.isArray(d.socialLinks)) localStorage.setItem(STORAGE_KEYS.SOCIAL, JSON.stringify(d.socialLinks));
+          if (Array.isArray(d.resources)) trySetLocalStorage(STORAGE_KEYS.RESOURCES, JSON.stringify(d.resources));
+          if (Array.isArray(d.socialLinks)) trySetLocalStorage(STORAGE_KEYS.SOCIAL, JSON.stringify(d.socialLinks));
+          if (cloudUpdatedAt > localUpdatedAt) {
+            setLocalUpdatedAt(cloudUpdatedAt);
+          }
           notifyLiveUpdate();
         },
         (error) => {
@@ -824,91 +862,94 @@ export const db = {
     const parsed = safeJsonParse<SiteConfig | null>(data, null);
     if (!parsed) return initialConfig;
 
+    const hasLocalAdminEdits = getLocalUpdatedAt() > 0;
     let changed = false;
-    if (parsed.announcementText && parsed.announcementText.includes('أهلًا بكم زوارنا')) {
-      parsed.announcementText = 'تنويه: هذا موقع طلابي غير رسمي يمثل البوابة الرقمية للجنة كلية الهندسة';
-      changed = true;
-    }
-    if (parsed.siteTitle === 'بوابة لجنة كلية الهندسة') {
-      parsed.siteTitle = initialConfig.siteTitle;
-      changed = true;
-    }
-    if (
-      !parsed.footerText ||
-      parsed.footerText.includes('جميع الحقوق') ||
-      parsed.footerText === 'البوابة الرقمية الموحدة لطلبة كلية الهندسة. نجمع لكم الروابط، الخطط، والخدمات لتسهيل مسيرتكم الأكاديمية.'
-    ) {
-      parsed.footerText = initialConfig.footerText;
-      changed = true;
-    }
-    if (parsed.deptCompassTitle === 'بوصلة التخصصات الهندسية') {
-      parsed.deptCompassTitle = initialConfig.deptCompassTitle;
-      changed = true;
-    }
-    if (parsed.deptCompassAllLabel === 'عرض جميع التخصصات') {
-      parsed.deptCompassAllLabel = initialConfig.deptCompassAllLabel;
-      changed = true;
-    }
-    if (parsed.deptCompassDialTitle === 'اختر التخصص') {
-      parsed.deptCompassDialTitle = initialConfig.deptCompassDialTitle;
-      changed = true;
-    }
-    if (
-      parsed.deptHubTitle === 'التخصصات التابعة لكلية الهندسة' ||
-      parsed.deptHubTitle === 'تخصصات كلية الهندسة'
-    ) {
-      parsed.deptHubTitle = initialConfig.deptHubTitle;
-      changed = true;
-    }
-    if (parsed.navDepartmentsLabel === 'التخصصات') {
-      parsed.navDepartmentsLabel = initialConfig.navDepartmentsLabel;
-      changed = true;
-    }
-    if (parsed.deptGroupLabel === 'جروب التخصص') {
-      parsed.deptGroupLabel = initialConfig.deptGroupLabel;
-      changed = true;
-    }
-    if (parsed.deptAttachmentsHeading === 'ملفات ومرفقات وروابط التخصص') {
-      parsed.deptAttachmentsHeading = initialConfig.deptAttachmentsHeading;
-      changed = true;
-    }
-    if (
-      typeof parsed.deptCompassSubtitle === 'string' &&
-      parsed.deptCompassSubtitle.includes('اضغط على أي تخصص')
-    ) {
-      parsed.deptCompassSubtitle = initialConfig.deptCompassSubtitle;
-      changed = true;
-    }
-    if (Array.isArray(parsed.menuTopics)) {
-      const updatedTopics = parsed.menuTopics.map((t) =>
-        t.label === 'التخصصات التابعة لكلية الهندسة' || t.label === 'تخصصات كلية الهندسة'
-          ? { ...t, label: 'أقسام كلية الهندسة' }
-          : t
-      );
-      if (JSON.stringify(updatedTopics) !== JSON.stringify(parsed.menuTopics)) {
-        parsed.menuTopics = updatedTopics;
+    if (!hasLocalAdminEdits) {
+      if (parsed.announcementText && parsed.announcementText.includes('أهلًا بكم زوارنا')) {
+        parsed.announcementText = 'تنويه: هذا موقع طلابي غير رسمي يمثل البوابة الرقمية للجنة كلية الهندسة';
         changed = true;
       }
-    }
-    if (parsed.menuSocialTitle === 'الروابط الرسمية') {
-      parsed.menuSocialTitle = 'الروابط الخاصة باللجنة';
-      changed = true;
-    }
-    if (!parsed.footerNote && initialConfig.footerNote) {
-      parsed.footerNote = initialConfig.footerNote;
-      changed = true;
-    }
-    if (
-      !parsed.heroSubtitle ||
-      parsed.heroSubtitle.includes('حاسبات، وخطط دراسية، وأدلة، ومصادر منظمة')
-    ) {
-      parsed.heroSubtitle = initialConfig.heroSubtitle;
-      parsed.introText = initialConfig.heroSubtitle;
-      changed = true;
-    }
-    if (typeof parsed.showDeptDescription !== 'boolean') {
-      parsed.showDeptDescription = false;
-      changed = true;
+      if (parsed.siteTitle === 'بوابة لجنة كلية الهندسة') {
+        parsed.siteTitle = initialConfig.siteTitle;
+        changed = true;
+      }
+      if (
+        !parsed.footerText ||
+        parsed.footerText.includes('جميع الحقوق') ||
+        parsed.footerText === 'البوابة الرقمية الموحدة لطلبة كلية الهندسة. نجمع لكم الروابط، الخطط، والخدمات لتسهيل مسيرتكم الأكاديمية.'
+      ) {
+        parsed.footerText = initialConfig.footerText;
+        changed = true;
+      }
+      if (parsed.deptCompassTitle === 'بوصلة التخصصات الهندسية') {
+        parsed.deptCompassTitle = initialConfig.deptCompassTitle;
+        changed = true;
+      }
+      if (parsed.deptCompassAllLabel === 'عرض جميع التخصصات') {
+        parsed.deptCompassAllLabel = initialConfig.deptCompassAllLabel;
+        changed = true;
+      }
+      if (parsed.deptCompassDialTitle === 'اختر التخصص') {
+        parsed.deptCompassDialTitle = initialConfig.deptCompassDialTitle;
+        changed = true;
+      }
+      if (
+        parsed.deptHubTitle === 'التخصصات التابعة لكلية الهندسة' ||
+        parsed.deptHubTitle === 'تخصصات كلية الهندسة'
+      ) {
+        parsed.deptHubTitle = initialConfig.deptHubTitle;
+        changed = true;
+      }
+      if (parsed.navDepartmentsLabel === 'التخصصات') {
+        parsed.navDepartmentsLabel = initialConfig.navDepartmentsLabel;
+        changed = true;
+      }
+      if (parsed.deptGroupLabel === 'جروب التخصص') {
+        parsed.deptGroupLabel = initialConfig.deptGroupLabel;
+        changed = true;
+      }
+      if (parsed.deptAttachmentsHeading === 'ملفات ومرفقات وروابط التخصص') {
+        parsed.deptAttachmentsHeading = initialConfig.deptAttachmentsHeading;
+        changed = true;
+      }
+      if (
+        typeof parsed.deptCompassSubtitle === 'string' &&
+        parsed.deptCompassSubtitle.includes('اضغط على أي تخصص')
+      ) {
+        parsed.deptCompassSubtitle = initialConfig.deptCompassSubtitle;
+        changed = true;
+      }
+      if (Array.isArray(parsed.menuTopics)) {
+        const updatedTopics = parsed.menuTopics.map((t) =>
+          t.label === 'التخصصات التابعة لكلية الهندسة' || t.label === 'تخصصات كلية الهندسة'
+            ? { ...t, label: 'أقسام كلية الهندسة' }
+            : t
+        );
+        if (JSON.stringify(updatedTopics) !== JSON.stringify(parsed.menuTopics)) {
+          parsed.menuTopics = updatedTopics;
+          changed = true;
+        }
+      }
+      if (parsed.menuSocialTitle === 'الروابط الرسمية') {
+        parsed.menuSocialTitle = 'الروابط الخاصة باللجنة';
+        changed = true;
+      }
+      if (!parsed.footerNote && initialConfig.footerNote) {
+        parsed.footerNote = initialConfig.footerNote;
+        changed = true;
+      }
+      if (
+        !parsed.heroSubtitle ||
+        parsed.heroSubtitle.includes('حاسبات، وخطط دراسية، وأدلة، ومصادر منظمة')
+      ) {
+        parsed.heroSubtitle = initialConfig.heroSubtitle;
+        parsed.introText = initialConfig.heroSubtitle;
+        changed = true;
+      }
+      if (typeof parsed.showDeptDescription !== 'boolean') {
+        parsed.showDeptDescription = false;
+        changed = true;
+      }
     }
     if (Array.isArray(parsed.departments)) {
       let cleanedDepts = parsed.departments.map((dept) => ({
@@ -936,7 +977,7 @@ export const db = {
       }
     }
     if (changed) {
-      localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(parsed));
+      trySetLocalStorage(STORAGE_KEYS.CONFIG, JSON.stringify(parsed));
     }
     return {
       ...initialConfig,
@@ -961,7 +1002,7 @@ export const db = {
     };
   },
 
-  saveConfig(config: SiteConfig, username = 'master', isDraftOnly = false): void {
+  saveConfig(config: SiteConfig, username = 'master', isDraftOnly = false): boolean {
     const cleanConfig = stripDangerousKeys({
       ...config,
       calendarCategoryInitialized: true,
@@ -976,10 +1017,14 @@ export const db = {
       db.createSnapshotFromData(`مسودة إعدادات بواسطة ${username}`, draft, false);
       db.logAction(username, 'تعديل مسودة الإعدادات', 'تم حفظ تعديل النصوص أو الهيكلة في المسودة بانتظار التعميم');
       void pushDraftToCloud(true, draft, username);
-      return;
+      return true;
     }
     db.createSnapshot(`تحديث الإعدادات بواسطة ${username}`);
-    localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(cleanConfig));
+    const saved = trySetLocalStorage(STORAGE_KEYS.CONFIG, JSON.stringify(cleanConfig));
+    if (!saved) {
+      return false;
+    }
+    setLocalUpdatedAt(Date.now());
     if (!db.isDraftPending()) {
       const draft = db.getDraft();
       draft.config = cleanConfig;
@@ -990,6 +1035,7 @@ export const db = {
     db.logAction(username, 'تحديث إعدادات الموقع', 'تم تعديل إعدادات أو نصوص أو ألوان الموقع وتطبيقها مباشرة');
     notifyLiveUpdate();
     void pushLiveToCloud(username);
+    return true;
   },
 
   getCategories(): Category[] {
@@ -1028,7 +1074,7 @@ export const db = {
     return parsed;
   },
 
-  saveCategories(categories: Category[], username = 'master', isDraftOnly = false): void {
+  saveCategories(categories: Category[], username = 'master', isDraftOnly = false): boolean {
     const cleanCats = stripDangerousKeys(categories);
     if (isDraftOnly) {
       const draft = db.getDraft();
@@ -1039,10 +1085,14 @@ export const db = {
       db.createSnapshotFromData(`مسودة الأقسام بواسطة ${username}`, draft, false);
       db.logAction(username, 'تعديل مسودة الأقسام', 'تم تعديل الأقسام في المسودة بانتظار التعميم');
       void pushDraftToCloud(true, draft, username);
-      return;
+      return true;
     }
     db.createSnapshot(`تحديث التصنيفات بواسطة ${username}`);
-    localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(cleanCats));
+    const saved = trySetLocalStorage(STORAGE_KEYS.CATEGORIES, JSON.stringify(cleanCats));
+    if (!saved) {
+      return false;
+    }
+    setLocalUpdatedAt(Date.now());
     if (!db.isDraftPending()) {
       const draft = db.getDraft();
       draft.categories = cleanCats;
@@ -1053,6 +1103,7 @@ export const db = {
     db.logAction(username, 'تحديث الأقسام والخطط', 'تم تحديث الأقسام والخطط الدراسية على الموقع مباشرة');
     notifyLiveUpdate();
     void pushLiveToCloud(username);
+    return true;
   },
 
   getResources(): Resource[] {
@@ -1064,7 +1115,7 @@ export const db = {
     return safeJsonParse<Resource[]>(data, initialResources);
   },
 
-  saveResources(resources: Resource[], username = 'master', isDraftOnly = false): void {
+  saveResources(resources: Resource[], username = 'master', isDraftOnly = false): boolean {
     const cleanRes = stripDangerousKeys(resources);
     if (isDraftOnly) {
       const draft = db.getDraft();
@@ -1075,10 +1126,14 @@ export const db = {
       db.createSnapshotFromData(`مسودة المحتويات بواسطة ${username}`, draft, false);
       db.logAction(username, 'تعديل مسودة المحتويات', 'تم تعديل محتويات الأقسام في المسودة بانتظار التعميم');
       void pushDraftToCloud(true, draft, username);
-      return;
+      return true;
     }
     db.createSnapshot(`تحديث الموارد بواسطة ${username}`);
-    localStorage.setItem(STORAGE_KEYS.RESOURCES, JSON.stringify(cleanRes));
+    const saved = trySetLocalStorage(STORAGE_KEYS.RESOURCES, JSON.stringify(cleanRes));
+    if (!saved) {
+      return false;
+    }
+    setLocalUpdatedAt(Date.now());
     if (!db.isDraftPending()) {
       const draft = db.getDraft();
       draft.resources = cleanRes;
@@ -1089,6 +1144,7 @@ export const db = {
     db.logAction(username, 'تحديث محتويات الأقسام', 'تم تحديث الروابط والملفات داخل الأقسام مباشرة');
     notifyLiveUpdate();
     void pushLiveToCloud(username);
+    return true;
   },
 
   getSocialLinks(): SocialLink[] {
@@ -1100,7 +1156,7 @@ export const db = {
     return safeJsonParse<SocialLink[]>(data, initialSocialLinks);
   },
 
-  saveSocialLinks(links: SocialLink[], username = 'master', isDraftOnly = false): void {
+  saveSocialLinks(links: SocialLink[], username = 'master', isDraftOnly = false): boolean {
     const cleanLinks = stripDangerousKeys(links);
     if (isDraftOnly) {
       const draft = db.getDraft();
@@ -1111,10 +1167,14 @@ export const db = {
       db.createSnapshotFromData(`مسودة الروابط بواسطة ${username}`, draft, false);
       db.logAction(username, 'تعديل مسودة الروابط', 'تم تعديل روابط الصفحات والجروبات في المسودة بانتظار التعميم');
       void pushDraftToCloud(true, draft, username);
-      return;
+      return true;
     }
     db.createSnapshot(`تحديث روابط التواصل بواسطة ${username}`);
-    localStorage.setItem(STORAGE_KEYS.SOCIAL, JSON.stringify(cleanLinks));
+    const saved = trySetLocalStorage(STORAGE_KEYS.SOCIAL, JSON.stringify(cleanLinks));
+    if (!saved) {
+      return false;
+    }
+    setLocalUpdatedAt(Date.now());
     if (!db.isDraftPending()) {
       const draft = db.getDraft();
       draft.socialLinks = cleanLinks;
@@ -1125,6 +1185,7 @@ export const db = {
     db.logAction(username, 'تحديث الصفحات والجروبات', 'تم تحديث روابط الصفحات والجروبات الرسمية مباشرة');
     notifyLiveUpdate();
     void pushLiveToCloud(username);
+    return true;
   },
 
   getDraft(): DraftData {
@@ -1165,18 +1226,23 @@ export const db = {
     localStorage.setItem(STORAGE_KEYS.DRAFT_PENDING, val ? 'true' : 'false');
   },
 
-  publishDraft(username = 'superadmin'): void {
+  publishDraft(username = 'superadmin'): boolean {
     const draft = db.getDraft();
-    localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(draft.config));
-    localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(draft.categories));
-    localStorage.setItem(STORAGE_KEYS.RESOURCES, JSON.stringify(draft.resources));
-    localStorage.setItem(STORAGE_KEYS.SOCIAL, JSON.stringify(draft.socialLinks));
+    const ok1 = trySetLocalStorage(STORAGE_KEYS.CONFIG, JSON.stringify(draft.config));
+    const ok2 = trySetLocalStorage(STORAGE_KEYS.CATEGORIES, JSON.stringify(draft.categories));
+    const ok3 = trySetLocalStorage(STORAGE_KEYS.RESOURCES, JSON.stringify(draft.resources));
+    const ok4 = trySetLocalStorage(STORAGE_KEYS.SOCIAL, JSON.stringify(draft.socialLinks));
+    if (!ok1 || !ok2 || !ok3 || !ok4) {
+      return false;
+    }
+    setLocalUpdatedAt(Date.now());
     db.createSnapshot(`نسخة معتمدة بعد التعميم بواسطة ${username}`, true);
     db.setDraftPending(false);
     db.logAction(username, 'تعميم التعديلات على الموقع', 'تم رفع وتعميم كافة تعديلات المسودة على الموقع الرسمي للطلاب');
     notifyLiveUpdate();
     void pushLiveToCloud(username);
     void pushDraftToCloud(false, draft, username);
+    return true;
   },
 
   discardDraft(username = 'superadmin'): void {
@@ -1513,10 +1579,14 @@ export const db = {
     const snap = snapshots.find((s) => s.id === id);
     if (!snap) return false;
     const cleanData = stripDangerousKeys(snap.data);
-    localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(cleanData.config));
-    localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(cleanData.categories));
-    localStorage.setItem(STORAGE_KEYS.RESOURCES, JSON.stringify(cleanData.resources));
-    localStorage.setItem(STORAGE_KEYS.SOCIAL, JSON.stringify(cleanData.socialLinks));
+    const ok1 = trySetLocalStorage(STORAGE_KEYS.CONFIG, JSON.stringify(cleanData.config));
+    const ok2 = trySetLocalStorage(STORAGE_KEYS.CATEGORIES, JSON.stringify(cleanData.categories));
+    const ok3 = trySetLocalStorage(STORAGE_KEYS.RESOURCES, JSON.stringify(cleanData.resources));
+    const ok4 = trySetLocalStorage(STORAGE_KEYS.SOCIAL, JSON.stringify(cleanData.socialLinks));
+    if (!ok1 || !ok2 || !ok3 || !ok4) {
+      return false;
+    }
+    setLocalUpdatedAt(Date.now());
     encryptedMemCache.draft = cleanData;
     persistEncrypted(STORAGE_KEYS.DRAFT, cleanData);
     db.setDraftPending(false);

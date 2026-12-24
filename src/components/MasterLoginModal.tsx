@@ -24,13 +24,22 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
     const loadState = async () => {
       try {
         await db.ensureReady();
-        await db.fetchLatestUsersFromCloud();
       } catch {
         // ignore and read local state
       } finally {
         if (active) {
           setIsConfigured(db.isMasterConfigured());
           setIsReady(true);
+        }
+      }
+      if (db.isCloudAuthenticated()) {
+        try {
+          await db.fetchLatestUsersFromCloud();
+          if (active) {
+            setIsConfigured(db.isMasterConfigured());
+          }
+        } catch {
+          // ignore
         }
       }
     };
@@ -152,8 +161,8 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-fadeIn">
-      <div className="bg-[#2D1517] text-[#FFF9EF] rounded-3xl max-w-md w-full p-6 sm:p-8 shadow-2xl border-4 border-[#FFA800] relative">
+    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-fadeIn">
+      <div className="bg-[#2D1517] text-[#FFF9EF] rounded-3xl max-w-md w-full max-h-[92dvh] overflow-y-auto my-auto p-6 sm:p-8 shadow-2xl border-4 border-[#FFA800] relative">
 
         <button
           type="button"

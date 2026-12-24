@@ -156,12 +156,23 @@ export function generateCryptoPassword(length = 16): string {
   return result;
 }
 
+const IDB_TIMEOUT_MS = 1500;
+
 function openKeyDatabase(): Promise<IDBDatabase | null> {
   return new Promise((resolve) => {
     if (typeof indexedDB === 'undefined') {
       resolve(null);
       return;
     }
+    let settled = false;
+    const finish = (db: IDBDatabase | null) => {
+      if (!settled) {
+        settled = true;
+        window.clearTimeout(timer);
+        resolve(db);
+      }
+    };
+    const timer = window.setTimeout(() => finish(null), IDB_TIMEOUT_MS);
     try {
       const req = indexedDB.open(KEY_DB_NAME, 1);
       req.onupgradeneeded = () => {
@@ -180,47 +191,68 @@ function openKeyDatabase(): Promise<IDBDatabase | null> {
           }
           cachedAesKeyPromise = null;
         };
-        resolve(idb);
+        if (settled) {
+          try {
+            idb.close();
+          } catch {
+            // ignore
+          }
+          return;
+        }
+        finish(idb);
       };
-      req.onerror = () => resolve(null);
-      req.onblocked = () => resolve(null);
+      req.onerror = () => finish(null);
+      req.onblocked = () => finish(null);
     } catch {
-      resolve(null);
+      finish(null);
     }
   });
 }
 
 function idbGetKey(idb: IDBDatabase): Promise<CryptoKey | null> {
   return new Promise((resolve) => {
+    let settled = false;
+    const finish = (key: CryptoKey | null) => {
+      if (!settled) {
+        settled = true;
+        window.clearTimeout(timer);
+        resolve(key);
+      }
+    };
+    const timer = window.setTimeout(() => finish(null), IDB_TIMEOUT_MS);
     try {
       const tx = idb.transaction(KEY_STORE_NAME, 'readonly');
       const req = tx.objectStore(KEY_STORE_NAME).get(AES_KEY_RECORD_ID);
-      req.onsuccess = () => resolve(req.result instanceof CryptoKey ? req.result : null);
-      req.onerror = () => resolve(null);
+      req.onsuccess = () => finish(req.result instanceof CryptoKey ? req.result : null);
+      req.onerror = () => finish(null);
+      tx.onerror = () => finish(null);
+      tx.onabort = () => finish(null);
     } catch {
-      resolve(null);
+      finish(null);
     }
   });
 }
 
 function idbPutKey(idb: IDBDatabase, key: CryptoKey): Promise<boolean> {
   return new Promise((resolve) => {
+    let settled = false;
+    const finish = (ok: boolean) => {
+      if (!settled) {
+        settled = true;
+        window.clearTimeout(timer);
+        resolve(ok);
+      }
+    };
+    const timer = window.setTimeout(() => finish(false), IDB_TIMEOUT_MS);
     try {
       const tx = idb.transaction(KEY_STORE_NAME, 'readwrite');
-      let settled = false;
-      const done = (ok: boolean) => {
-        if (!settled) {
-          settled = true;
-          resolve(ok);
-        }
-      };
       const req = tx.objectStore(KEY_STORE_NAME).put(key, AES_KEY_RECORD_ID);
-      tx.oncomplete = () => done(true);
-      tx.onerror = () => done(false);
-      tx.onabort = () => done(false);
-      req.onerror = () => done(false);
+      tx.oncomplete = () => finish(true);
+      tx.onerror = () => finish(false);
+      tx.onabort = () => finish(false);
+      req.onerror = () => finish(false);
     } catch {
-      resolve(false);
+      finish(false);
     }
   });
 }

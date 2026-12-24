@@ -72,10 +72,10 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full bg-[linear-gradient(135deg,#74000D_0%,#960112_55%,#6E000C_100%)] text-[#FFF9EF] border-b transition-shadow duration-200 ${
+      className={`sticky top-0 z-40 w-full bg-[linear-gradient(135deg,#4D0008_0%,#6E000C_55%,#3E0006_100%)] text-[#FFF9EF] border-b transition-shadow duration-200 ${
         scrolled
-          ? 'border-[#5A0009] shadow-[0_10px_28px_-10px_rgba(31,10,12,0.42)]'
-          : 'border-[#5A0009]/80'
+          ? 'border-[#3A0006] shadow-[0_10px_28px_-10px_rgba(31,10,12,0.52)]'
+          : 'border-[#3A0006]/85'
       }`}
     >
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-[64px] sm:h-[72px] flex items-center justify-between gap-4 sm:gap-8">

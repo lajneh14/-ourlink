@@ -769,25 +769,23 @@ export const db = {
 
   async fetchLatestUsersFromCloud(): Promise<UserAccount[]> {
     await db.ensureReady();
-    if (isVerifiedCloudSession()) {
-      try {
-        const accSnap = await getDoc(doc(firestoreDb, 'portal_admin', 'accounts'));
-        if (accSnap.exists()) {
-          const d = stripDangerousKeys(accSnap.data());
-          if (Array.isArray(d?.users) && d.users.length > 0) {
-            const cleaned = sanitizeUsersForCloud(d.users as UserAccount[]);
-            encryptedMemCache.users = cleaned;
-            await persistEncryptedAsync(STORAGE_KEYS.USERS, cleaned);
-            if (typeof d.masterConfigured === 'boolean') {
-              localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, d.masterConfigured ? 'true' : 'false');
-            }
-            notifyLiveUpdate();
-            return cleaned;
+    try {
+      const accSnap = await getDoc(doc(firestoreDb, 'portal_admin', 'accounts'));
+      if (accSnap.exists()) {
+        const d = stripDangerousKeys(accSnap.data());
+        if (Array.isArray(d?.users) && d.users.length > 0) {
+          const cleaned = sanitizeUsersForCloud(d.users as UserAccount[]);
+          encryptedMemCache.users = cleaned;
+          await persistEncryptedAsync(STORAGE_KEYS.USERS, cleaned);
+          if (typeof d.masterConfigured === 'boolean') {
+            localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, d.masterConfigured ? 'true' : 'false');
           }
+          notifyLiveUpdate();
+          return cleaned;
         }
-      } catch {
-        // non-admin or offline
       }
+    } catch {
+      // offline or error
     }
     return db.getUsers();
   },

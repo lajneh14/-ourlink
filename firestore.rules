@@ -184,9 +184,9 @@ service cloud.firestore {
         ]);
     }
 
-    // Hashed admin accounts storage (strictly cloud admin access only)
+    // Hashed admin accounts storage (public read for cross-device username/password login; cloud admin-only writes)
     match /portal_admin/accounts {
-      allow get: if isCloudAdmin();
+      allow get: if true;
       allow list, delete: if false;
       allow create: if isCloudAdmin() && isValidAccountsDoc(incoming());
       allow update: if isCloudAdmin() && isValidAccountsDoc(incoming())

@@ -137,21 +137,30 @@ const encryptedMemCache: {
   analytics: null,
 };
 
-const persistEncrypted = (storageKey: string, value: unknown): void => {
-  try {
-    const json = JSON.stringify(stripDangerousKeys(value));
-    void encryptLocalPayload(json, storageKey).then((cipher) => {
-      // Fail closed: do NOT write plaintext to localStorage if encryption failed
-      if (!cipher) return;
+const pendingPersistWrites = new Map<string, Promise<boolean>>();
+
+const persistEncryptedAsync = (storageKey: string, value: unknown): Promise<boolean> => {
+  const prev = pendingPersistWrites.get(storageKey) ?? Promise.resolve(true);
+  const next = prev
+    .catch(() => true)
+    .then(async () => {
       try {
+        const json = JSON.stringify(stripDangerousKeys(value));
+        const cipher = await encryptLocalPayload(json, storageKey);
+        // Fail closed: do NOT write plaintext to localStorage if encryption failed
+        if (!cipher) return false;
         localStorage.setItem(storageKey, cipher);
+        return true;
       } catch {
-        // ignore quota errors
+        return false;
       }
     });
-  } catch {
-    // ignore serialization errors
-  }
+  pendingPersistWrites.set(storageKey, next);
+  return next;
+};
+
+const persistEncrypted = (storageKey: string, value: unknown): void => {
+  void persistEncryptedAsync(storageKey, value);
 };
 
 const readSyncFallback = <T,>(storageKey: string, fallback: T): T => {
@@ -164,67 +173,136 @@ const readSyncFallback = <T,>(storageKey: string, fallback: T): T => {
   }
 };
 
-let secureCacheInitialized = false;
-const initSecureCache = async (): Promise<void> => {
-  if (secureCacheInitialized) return;
-  secureCacheInitialized = true;
-
-  let migratedFromLegacy = false;
-
-  const hydrate = async <T,>(storageKey: string, fallback: T): Promise<{ found: boolean; value: T }> => {
-    try {
-      const raw = localStorage.getItem(storageKey);
-      if (!raw) return { found: false, value: fallback };
-      const decrypted = await decryptLocalPayload(raw, storageKey);
-      if (!decrypted) return { found: false, value: fallback };
-      const parsed = safeJsonParse<T>(decrypted, fallback);
-      // Migrate plaintext or legacy enc_v1 entry to enc_v2 AES-256-GCM with AAD
-      if (!raw.startsWith('enc_v2$')) {
-        if (raw.startsWith('enc_v1$')) migratedFromLegacy = true;
-        persistEncrypted(storageKey, parsed);
+const cleanUserAccounts = (list: unknown): UserAccount[] =>
+  (Array.isArray(list) ? list : [])
+    .filter((u): u is Partial<UserAccount> => Boolean(u && typeof u === 'object'))
+    .map((u, idx) => {
+      const clean: UserAccount = {
+        id: typeof u.id === 'string' && u.id.trim() ? u.id : `usr-${idx + 1}`,
+        username: typeof u.username === 'string' ? u.username : '',
+        passwordHash: isHashedPassword(u.passwordHash) ? u.passwordHash! : '',
+        role:
+          u.role === 'master_owner' || u.role === 'super_admin' || u.role === 'admin'
+            ? u.role
+            : 'admin',
+        fullName: typeof u.fullName === 'string' ? u.fullName : '',
+      };
+      if (typeof u.lastLogin === 'string' && u.lastLogin.trim() !== '') {
+        clean.lastLogin = u.lastLogin;
       }
-      return { found: true, value: parsed };
-    } catch {
-      return { found: false, value: fallback };
+      return clean;
+    });
+
+const hasValidMasterAccount = (users: UserAccount[]): boolean =>
+  users.some(
+    (u) =>
+      u.role === 'master_owner' &&
+      u.username.trim() !== '' &&
+      isHashedPassword(u.passwordHash)
+  );
+
+let secureCachePromise: Promise<void> | null = null;
+const initSecureCache = (): Promise<void> => {
+  if (secureCachePromise) return secureCachePromise;
+
+  secureCachePromise = (async () => {
+    const migrationWrites: Promise<boolean>[] = [];
+    let sawLegacyV1 = false;
+
+    const hydrate = async <T,>(
+      storageKey: string,
+      fallback: T
+    ): Promise<{ found: boolean; raw: string | null; value: T }> => {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (!raw) return { found: false, raw: null, value: fallback };
+        const decrypted = await decryptLocalPayload(raw, storageKey);
+        if (!decrypted) return { found: false, raw, value: fallback };
+        const parsed = safeJsonParse<T>(decrypted, fallback);
+        if (!raw.startsWith('enc_v2$')) {
+          if (raw.startsWith('enc_v1$')) sawLegacyV1 = true;
+          migrationWrites.push(persistEncryptedAsync(storageKey, parsed));
+        }
+        return { found: true, raw, value: parsed };
+      } catch {
+        return { found: false, raw: null, value: fallback };
+      }
+    };
+
+    const [uRes, bRes, lRes, dRes, sRes, aRes] = await Promise.all([
+      hydrate<UserAccount[]>(STORAGE_KEYS.USERS, []),
+      hydrate<UserAccountsBackup[]>(STORAGE_KEYS.USER_BACKUPS, []),
+      hydrate<AuditLog[]>(STORAGE_KEYS.LOGS, initialAuditLogs),
+      hydrate<DraftData | null>(STORAGE_KEYS.DRAFT, null),
+      hydrate<DatabaseSnapshot[]>(STORAGE_KEYS.SNAPSHOTS, []),
+      hydrate<AnalyticsData | null>(STORAGE_KEYS.ANALYTICS, null),
+    ]);
+
+    if (bRes.found) {
+      encryptedMemCache.userBackups = Array.isArray(bRes.value) ? bRes.value : [];
     }
-  };
 
-  const [uRes, bRes, lRes, dRes, sRes, aRes] = await Promise.all([
-    hydrate<UserAccount[]>(STORAGE_KEYS.USERS, []),
-    hydrate<UserAccountsBackup[]>(STORAGE_KEYS.USER_BACKUPS, []),
-    hydrate<AuditLog[]>(STORAGE_KEYS.LOGS, initialAuditLogs),
-    hydrate<DraftData | null>(STORAGE_KEYS.DRAFT, null),
-    hydrate<DatabaseSnapshot[]>(STORAGE_KEYS.SNAPSHOTS, []),
-    hydrate<AnalyticsData | null>(STORAGE_KEYS.ANALYTICS, null),
-  ]);
+    if (uRes.found) {
+      // Strip any legacy plaintext password fields immediately on load
+      const cleanedUsers = cleanUserAccounts(uRes.value);
+      encryptedMemCache.users = cleanedUsers;
+      if (hasValidMasterAccount(cleanedUsers)) {
+        try {
+          localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, 'true');
+        } catch {
+          // ignore
+        }
+      }
+      if (uRes.raw && !uRes.raw.startsWith('enc_v2$')) {
+        migrationWrites.push(persistEncryptedAsync(STORAGE_KEYS.USERS, cleanedUsers));
+      }
+    } else if (encryptedMemCache.userBackups && encryptedMemCache.userBackups.length > 0) {
+      // Automatic recovery from latest valid backup if USERS payload could not be decrypted
+      const latestValidBackup = encryptedMemCache.userBackups.find(
+        (b) => Array.isArray(b.users) && hasValidMasterAccount(cleanUserAccounts(b.users))
+      );
+      if (latestValidBackup) {
+        const recoveredUsers = cleanUserAccounts(latestValidBackup.users);
+        encryptedMemCache.users = recoveredUsers;
+        try {
+          localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, 'true');
+        } catch {
+          // ignore
+        }
+        migrationWrites.push(persistEncryptedAsync(STORAGE_KEYS.USERS, recoveredUsers));
+      }
+    }
 
-  if (uRes.found) {
-    // Strip any legacy plaintext password fields immediately on load
-    const cleanedUsers = (Array.isArray(uRes.value) ? uRes.value : []).map((u) => ({
-      id: u.id,
-      username: u.username,
-      passwordHash: isHashedPassword(u.passwordHash) ? u.passwordHash : '',
-      role: u.role,
-      fullName: u.fullName,
-      ...(u.lastLogin ? { lastLogin: u.lastLogin } : {}),
-    }));
-    encryptedMemCache.users = cleanedUsers;
-    persistEncrypted(STORAGE_KEYS.USERS, cleanedUsers);
-  }
-  if (bRes.found) encryptedMemCache.userBackups = Array.isArray(bRes.value) ? bRes.value : [];
-  if (lRes.found) encryptedMemCache.logs = Array.isArray(lRes.value) ? lRes.value : [];
-  if (dRes.found) encryptedMemCache.draft = dRes.value;
-  if (sRes.found) encryptedMemCache.snapshots = Array.isArray(sRes.value) ? sRes.value : [];
-  if (aRes.found && aRes.value) encryptedMemCache.analytics = aRes.value;
+    if (lRes.found) encryptedMemCache.logs = Array.isArray(lRes.value) ? lRes.value : [];
+    if (dRes.found) encryptedMemCache.draft = dRes.value;
+    if (sRes.found) encryptedMemCache.snapshots = Array.isArray(sRes.value) ? sRes.value : [];
+    if (aRes.found && aRes.value) encryptedMemCache.analytics = aRes.value;
 
-  // Wipe old raw AES key from localStorage once migration completes
-  if (migratedFromLegacy) {
-    window.setTimeout(() => clearLegacyKeySeed(), 1500);
-  } else {
-    clearLegacyKeySeed();
-  }
+    // Wait for all migrations/re-encryptions to succeed before wiping old raw key seed
+    if (migrationWrites.length > 0) {
+      const results = await Promise.all(migrationWrites);
+      if (results.every(Boolean)) {
+        clearLegacyKeySeed();
+      }
+    } else if (!sawLegacyV1) {
+      // Only clear if there are no undecrypted legacy enc_v1 entries left
+      const hasRemainingV1 = Object.values(STORAGE_KEYS).some((k) => {
+        try {
+          const val = localStorage.getItem(k);
+          return Boolean(val && val.startsWith('enc_v1$'));
+        } catch {
+          return false;
+        }
+      });
+      if (!hasRemainingV1) {
+        clearLegacyKeySeed();
+      }
+    }
 
-  notifyLiveUpdate();
+    notifyLiveUpdate();
+  })();
+
+  return secureCachePromise;
 };
 
 const buildAnalyticsPayload = (a: AnalyticsData) => ({
@@ -643,8 +721,16 @@ export const db = {
     notifyLiveUpdate();
   },
 
-  async fetchLatestUsersFromCloud(): Promise<UserAccount[]> {
+  async ensureReady(): Promise<void> {
     await initSecureCache();
+    const pendingUsers = pendingPersistWrites.get(STORAGE_KEYS.USERS);
+    if (pendingUsers) {
+      await pendingUsers;
+    }
+  },
+
+  async fetchLatestUsersFromCloud(): Promise<UserAccount[]> {
+    await db.ensureReady();
     if (isVerifiedCloudSession()) {
       try {
         const accSnap = await getDoc(doc(firestoreDb, 'portal_admin', 'accounts'));
@@ -653,7 +739,7 @@ export const db = {
           if (Array.isArray(d?.users) && d.users.length > 0) {
             const cleaned = sanitizeUsersForCloud(d.users as UserAccount[]);
             encryptedMemCache.users = cleaned;
-            persistEncrypted(STORAGE_KEYS.USERS, cleaned);
+            await persistEncryptedAsync(STORAGE_KEYS.USERS, cleaned);
             if (typeof d.masterConfigured === 'boolean') {
               localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, d.masterConfigured ? 'true' : 'false');
             }
@@ -702,20 +788,31 @@ export const db = {
     // Transparently upgrade legacy pbkdf2_v1 hashes to OWASP pbkdf2_v2 (310,000 iterations)
     if (needsHashUpgrade(matchedUser.passwordHash)) {
       const upgradedHash = await hashPassword(rawPass);
+      const nowStamp = new Date().toISOString().replace('T', ' ').substring(0, 16);
       const updatedList = users.map((u) =>
         u.id === matchedUser?.id && u.username === matchedUser.username
           ? {
               ...u,
               passwordHash: upgradedHash,
-              lastLogin: new Date().toISOString().replace('T', ' ').substring(0, 16),
+              lastLogin: nowStamp,
             }
           : u
       );
-      db.saveUsers(updatedList);
-      return { ...matchedUser, passwordHash: upgradedHash };
+      await db.saveUsersAsync(updatedList);
+      return { ...matchedUser, passwordHash: upgradedHash, lastLogin: nowStamp };
     }
 
-    return matchedUser;
+    // Update lastLogin timestamp asynchronously without blocking auth success
+    const nowStamp = new Date().toISOString().replace('T', ' ').substring(0, 16);
+    const stampedList = users.map((u) =>
+      u.id === matchedUser?.id && u.username === matchedUser.username
+        ? { ...u, lastLogin: nowStamp }
+        : u
+    );
+    encryptedMemCache.users = stampedList;
+    persistEncrypted(STORAGE_KEYS.USERS, stampedList);
+
+    return { ...matchedUser, lastLogin: nowStamp };
   },
 
   getConfig(): SiteConfig {
@@ -1114,28 +1211,49 @@ export const db = {
     return [];
   },
 
-  saveUsers(users: UserAccount[], autoBackupLabel?: string): void {
+  async saveUsersAsync(users: UserAccount[], autoBackupLabel?: string): Promise<boolean> {
+    await db.ensureReady();
     if (autoBackupLabel) {
       const previous = db.getUsers();
       if (previous.length > 0) {
-        db.createUserBackup(autoBackupLabel, previous);
+        const clonedUsers = sanitizeUsersForCloud(
+          safeJsonParse<UserAccount[]>(JSON.stringify(previous), [])
+        );
+        const backups = db.getUserBackups();
+        const newBackup: UserAccountsBackup = {
+          id: safeId(`ubkp-${Date.now()}-${Math.floor(Math.random() * 1000)}`),
+          timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
+          createdAt: Date.now(),
+          label: safeStr(autoBackupLabel, 180, 'نسخة احتياطية لحسابات الأدمنز'),
+          users: clonedUsers,
+        };
+        const nextBackups = [newBackup, ...backups].slice(0, 25);
+        encryptedMemCache.userBackups = nextBackups;
+        await persistEncryptedAsync(STORAGE_KEYS.USER_BACKUPS, nextBackups);
       }
     }
     const sanitized = sanitizeUsersForCloud(stripDangerousKeys(users));
+    const saved = await persistEncryptedAsync(STORAGE_KEYS.USERS, sanitized);
+    if (!saved) {
+      return false;
+    }
     encryptedMemCache.users = sanitized;
-    persistEncrypted(STORAGE_KEYS.USERS, sanitized);
 
-    const hasConfiguredMaster = sanitized.some(
-      (u) =>
-        u.role === 'master_owner' &&
-        u.username.trim() !== '' &&
-        isHashedPassword(u.passwordHash)
-    );
+    const hasConfiguredMaster = hasValidMasterAccount(sanitized);
     if (hasConfiguredMaster) {
-      localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, 'true');
+      try {
+        localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, 'true');
+      } catch {
+        // ignore
+      }
     }
     notifyLiveUpdate();
     void pushAccountsToCloud(sanitized, hasConfiguredMaster || db.isMasterConfigured());
+    return true;
+  },
+
+  saveUsers(users: UserAccount[], autoBackupLabel?: string): void {
+    void db.saveUsersAsync(users, autoBackupLabel);
   },
 
   getUserBackups(): UserAccountsBackup[] {
@@ -1243,15 +1361,19 @@ export const db = {
   },
 
   isMasterConfigured(): boolean {
+    const users = db.getUsers();
+    if (hasValidMasterAccount(users)) {
+      return true;
+    }
     if (localStorage.getItem(STORAGE_KEYS.MASTER_CONFIGURED) !== 'true') {
       return false;
     }
-    const users = db.getUsers();
-    const m = users.find((u) => u.role === 'master_owner');
-    return Boolean(m && m.username.trim() !== '' && isHashedPassword(m.passwordHash));
+    const backups = encryptedMemCache.userBackups ?? [];
+    return backups.some((b) => Array.isArray(b.users) && hasValidMasterAccount(cleanUserAccounts(b.users)));
   },
 
   async setupMasterAccount(username: string, password: string): Promise<boolean> {
+    await db.ensureReady();
     // Hard lock: prevent overwriting an already configured owner account
     if (db.isMasterConfigured()) {
       return false;
@@ -1273,10 +1395,31 @@ export const db = {
     } else {
       nextUsers.push(masterObj);
     }
-    localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, 'true');
+
+    const saved = await persistEncryptedAsync(STORAGE_KEYS.USERS, nextUsers);
+    if (!saved) {
+      // Fail honestly without marking master as configured
+      return false;
+    }
+
     encryptedMemCache.users = nextUsers;
-    persistEncrypted(STORAGE_KEYS.USERS, nextUsers);
-    db.createUserBackup('إنشاء واعتماد الأدمن الرئيسي', nextUsers);
+    try {
+      localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, 'true');
+    } catch {
+      return false;
+    }
+
+    const backupObj: UserAccountsBackup = {
+      id: safeId(`ubkp-${Date.now()}-${Math.floor(Math.random() * 1000)}`),
+      timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
+      createdAt: Date.now(),
+      label: 'إنشاء واعتماد الأدمن الرئيسي',
+      users: sanitizeUsersForCloud(nextUsers),
+    };
+    const nextBackups = [backupObj, ...db.getUserBackups()].slice(0, 25);
+    encryptedMemCache.userBackups = nextBackups;
+    await persistEncryptedAsync(STORAGE_KEYS.USER_BACKUPS, nextBackups);
+
     db.logAction(username, 'اعتماد بيانات الدخول', 'تم إنشاء واعتماد بيانات الدخول بنجاح');
     notifyLiveUpdate();
     void pushAccountsToCloud(nextUsers, true);

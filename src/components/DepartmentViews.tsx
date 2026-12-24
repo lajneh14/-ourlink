@@ -124,7 +124,7 @@ export const SpecializationsHubView: React.FC<SpecializationsHubViewProps> = ({
               >
                 <div className="flex-1 flex flex-col gap-3">
                   <div className="flex items-center gap-3 min-h-[44px]">
-                    <div className="w-10 h-10 rounded-[10px] bg-[#960112] text-[#FFA800] flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-[10px] bg-[#960112] text-white flex items-center justify-center shrink-0">
                       <AnimatedDepartmentIcon type={dept.icon} className="w-5 h-5" />
                     </div>
                     <h3 className="text-base font-black text-[#1F0A0C] group-hover:text-[#960112] transition-colors leading-snug">
@@ -322,7 +322,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
 
         <div className="space-y-2 pb-5 border-b border-[#960112]/60">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-[12px] bg-[#960112] text-[#FFA800] flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-[12px] bg-[#960112] text-white flex items-center justify-center shrink-0">
               <AnimatedDepartmentIcon type={department.icon} className="w-7 h-7" />
             </div>
             <div>
@@ -362,7 +362,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
                 >
                   <div className="space-y-2">
                     <div className="flex items-start gap-3">
-                      <div className="w-9 h-9 rounded-[10px] bg-[#960112] text-[#FFA800] flex items-center justify-center shrink-0 mt-0.5">
+                      <div className="w-9 h-9 rounded-[10px] bg-[#960112] text-white flex items-center justify-center shrink-0 mt-0.5">
                         <AnimatedDepartmentIcon type={department.icon} className="w-5 h-5" />
                       </div>
                       <h4 className="text-base font-black text-[#1F0A0C] group-hover:text-[#960112] transition-colors leading-snug pt-1">
@@ -909,7 +909,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
       {/* بطاقة معلومات التخصص المختار */}
       <div className="bg-[#F3E5CE] border border-[#960112] rounded-[16px] p-5 sm:p-8 shadow-sm space-y-6">
         <div className="flex items-start gap-4 pb-5 border-b border-[#960112]/55">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-[14px] bg-[#960112] text-[#FFA800] flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-[14px] bg-[#960112] text-white flex items-center justify-center shrink-0">
             <AnimatedDepartmentIcon type={department.icon} className="w-7 h-7 sm:w-8 sm:h-8" />
           </div>
           <div className="space-y-1.5 min-w-0">

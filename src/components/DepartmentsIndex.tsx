@@ -175,7 +175,6 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
   }
 
   const activeDept = visibleDepartments[activeIndex];
-  const activeNumber = String(activeIndex + 1).padStart(2, '0');
   const isUserHovering = hoveredIndex !== null;
 
   const sectorGap = count > 1 ? 1.4 : 0;
@@ -190,7 +189,6 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
     'اضغط على أي قسم لعرض التخصصات التابعة له، ثم اختر التخصص للدخول إلى معلوماته وخطته الدراسية وروابطه.';
   const compassAllLabel = (config?.deptCompassAllLabel || 'عرض جميع الأقسام').trim();
   const dialTitle = (config?.deptCompassDialTitle || 'اختر القسم').trim();
-  const dialHint = (config?.deptCompassDialHint || 'انقر للدخول').trim();
 
   return (
     <section
@@ -342,7 +340,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                     textAnchor="middle"
                     dominantBaseline="central"
                     fill="rgba(92, 82, 83, 0.68)"
-                    fontSize="11"
+                    fontSize="12"
                     fontWeight="700"
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
@@ -374,8 +372,8 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                 const tx = Math.cos(midRad) * liftPx;
                 const ty = Math.sin(midRad) * liftPx;
 
-                const numPos = polarToCartesian(cx, cy, 118, midDeg);
-                const labelPos = polarToCartesian(cx, cy, 174, midDeg);
+                const numPos = polarToCartesian(cx, cy, 114, midDeg);
+                const labelPos = polarToCartesian(cx, cy, 178, midDeg);
                 const lines = getShortSectorLines(dept);
                 const numStr = String(idx + 1).padStart(2, '0');
 
@@ -444,7 +442,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                         textAnchor="middle"
                         dominantBaseline="central"
                         fill={isActive ? '#FFA800' : 'rgba(150, 1, 18, 0.85)'}
-                        fontSize="12.5"
+                        fontSize="14"
                         fontWeight="900"
                         className="transition-colors duration-300"
                         style={{
@@ -458,18 +456,18 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                       {/* اسم القسم داخل القطاع */}
                       <text
                         x={labelPos.x}
-                        y={lines[1] ? labelPos.y - 8 : labelPos.y}
+                        y={lines[1] ? labelPos.y - 11 : labelPos.y}
                         textAnchor="middle"
                         dominantBaseline="central"
                         fill={isActive ? '#FFFFFF' : '#1F0A0C'}
-                        fontSize="13.5"
+                        fontSize="17"
                         fontWeight="800"
                         className="transition-colors duration-300"
                         style={{ pointerEvents: 'none' }}
                       >
                         <tspan x={labelPos.x}>{lines[0]}</tspan>
                         {lines[1] && (
-                          <tspan x={labelPos.x} dy="17">
+                          <tspan x={labelPos.x} dy="22">
                             {lines[1]}
                           </tspan>
                         )}
@@ -527,40 +525,17 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                 className="compass-ring-reverse"
               />
 
-              <g key={`center-copy-${activeDept.id}`} className="compass-center-text">
+              <g>
                 <text
                   x={cx}
-                  y={cy - 22}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill="#FFA800"
-                  fontSize="12"
-                  fontWeight="900"
-                  style={{ fontVariantNumeric: 'tabular-nums' }}
-                >
-                  {`${activeNumber} / ${String(count).padStart(2, '0')}`}
-                </text>
-                <text
-                  x={cx}
-                  y={cy + 2}
+                  y={cy}
                   textAnchor="middle"
                   dominantBaseline="central"
                   fill="#FFFFFF"
-                  fontSize="17"
+                  fontSize="20"
                   fontWeight="900"
                 >
                   {dialTitle}
-                </text>
-                <text
-                  x={cx}
-                  y={cy + 26}
-                  textAnchor="middle"
-                  dominantBaseline="central"
-                  fill="rgba(255, 249, 239, 0.9)"
-                  fontSize="11.5"
-                  fontWeight="700"
-                >
-                  {isUserHovering ? getShortSectorLines(activeDept).join(' ') : `${getShortSectorLines(activeDept).join(' ')} · ${dialHint}`}
                 </text>
               </g>
             </svg>

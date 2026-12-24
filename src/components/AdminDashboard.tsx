@@ -91,10 +91,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
   // Confirmation modal & toast
   const [confirmAction, setConfirmAction] = useState<{ title: string; message: string; onConfirm: () => void | Promise<void> } | null>(null);
+  const [isConfirmBusy, setIsConfirmBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
-    void db.refreshAdminCollections();
+    void (async () => {
+      await db.ensureReady();
+      await db.refreshAdminCollections();
+      if (!hasUnsavedUserEditsRef.current) {
+        setUsers(db.getUsers());
+      }
+      setUserBackups(db.getUserBackups());
+    })();
     const syncDashboardLists = () => {
       setAnalytics(db.getAnalytics());
       setSnapshots(db.getSnapshots());
@@ -202,11 +210,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
         <ConfirmModal
           title={confirmAction.title}
           message={confirmAction.message}
-          onConfirm={() => {
-            confirmAction.onConfirm();
-            setConfirmAction(null);
+          isBusy={isConfirmBusy}
+          onConfirm={async () => {
+            if (isConfirmBusy) return;
+            setIsConfirmBusy(true);
+            try {
+              await confirmAction.onConfirm();
+            } catch {
+              showToast('تعذر إتمام العملية؛ يرجى إعادة المحاولة');
+            } finally {
+              setIsConfirmBusy(false);
+              setConfirmAction(null);
+            }
           }}
-          onCancel={() => setConfirmAction(null)}
+          onCancel={() => {
+            if (!isConfirmBusy) setConfirmAction(null);
+          }}
         />
       )}
 
@@ -4303,7 +4322,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           const u = users[idx];
                           const key = u.id || `user-${idx}`;
                           const t = u.username.trim();
-                          const pendingNewPass = (newPasswordMap[key] || '').trim();
+                          const pendingNewPass = newPasswordMap[key] || '';
                           if (!t || (!u.passwordHash && !pendingNewPass)) {
                             showToast('تأكد من أن جميع الحسابات تحتوي على اسم مستخدم وكلمة مرور');
                             return;
@@ -4326,7 +4345,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             const cleaned = await Promise.all(
                               users.map(async (u, idx) => {
                                 const key = u.id || `user-${idx}`;
-                                const pendingPass = (newPasswordMap[key] || '').trim();
+                                const pendingPass = newPasswordMap[key] || '';
                                 const passwordHash = pendingPass ? await hashPassword(pendingPass) : u.passwordHash;
                                 return {
                                   ...u,
@@ -4335,11 +4354,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                 };
                               })
                             );
+                            const ok = await db.saveUsersAsync(cleaned, 'نسخة تلقائية قبل حفظ جميع تعديلات الحسابات');
+                            if (!ok) {
+                              showToast('تعذر حفظ الحسابات المشفرة في هذا المتصفح؛ يرجى إعادة المحاولة');
+                              return;
+                            }
                             setUsers(cleaned);
                             setNewPasswordMap({});
                             setShowPasswordMap({});
                             setHasUnsavedUserEdits(false);
-                            db.saveUsers(cleaned, 'نسخة تلقائية قبل حفظ جميع تعديلات الحسابات');
                             setUserBackups(db.getUserBackups());
                             db.logAction(username, 'تعديل حسابات المسؤولين', 'تم حفظ جميع تعديلات الحسابات وتشفير كلمات المرور');
                             showToast('تم حفظ جميع الحسابات وتشفيرها بنجاح');
@@ -4471,7 +4494,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           <button
                             onClick={() => {
                               const trimmed = usr.username.trim();
-                              const pendingPass = newPassValue.trim();
+                              const pendingPass = newPassValue;
                               if (!trimmed || (!usr.passwordHash && !pendingPass)) {
                                 showToast('اسم المستخدم وكلمة المرور مطلوبان');
                                 return;
@@ -4495,12 +4518,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                       ? { ...u, username: trimmed, passwordHash: nextHash }
                                       : { ...u, username: u.username.trim() }
                                   );
+                                  const ok = await db.saveUsersAsync(cleaned, `نسخة تلقائية قبل تعديل حساب ${trimmed}`);
+                                  if (!ok) {
+                                    showToast('تعذر حفظ تعديل الحساب المشفر في هذا المتصفح');
+                                    return;
+                                  }
                                   setUsers(cleaned);
                                   const nextMap = { ...newPasswordMap };
                                   delete nextMap[key];
                                   setNewPasswordMap(nextMap);
                                   setHasUnsavedUserEdits(false);
-                                  db.saveUsers(cleaned, `نسخة تلقائية قبل تعديل حساب ${trimmed}`);
                                   setUserBackups(db.getUserBackups());
                                   db.logAction(username, 'تعديل حساب مسؤول', `تم تعديل وتشفير بيانات حساب ${trimmed}`);
                                   showToast('تم حفظ بيانات الحساب المشفرة مع أخذ نسخة احتياطية');
@@ -4519,11 +4546,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                 setConfirmAction({
                                   title: 'حذف حساب مسؤول',
                                   message: `هل أنت متأكد من حذف حساب "${usr.username}"؟ سيتم أخذ نسخة احتياطية قبل الحذف.`,
-                                  onConfirm: () => {
+                                  onConfirm: async () => {
                                     const updated = users.filter((_, i) => i !== index);
+                                    const ok = await db.saveUsersAsync(updated, `نسخة تلقائية قبل حذف حساب ${usr.username}`);
+                                    if (!ok) {
+                                      showToast('تعذر تحديث الحسابات المشفرة في هذا المتصفح');
+                                      return;
+                                    }
                                     setUsers(updated);
                                     setHasUnsavedUserEdits(false);
-                                    db.saveUsers(updated, `نسخة تلقائية قبل حذف حساب ${usr.username}`);
                                     setUserBackups(db.getUserBackups());
                                     db.logAction(username, 'حذف حساب مسؤول', `تم حذف حساب ${usr.username}`);
                                     showToast('تم حذف الحساب مع حفظ نسخة احتياطية');
@@ -4551,13 +4582,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                 setConfirmAction({
                                   title: 'ترقية صلاحية الحساب',
                                   message: `هل أنت متأكد من ترقية "${usr.username}" من (${roleLabel(usr.role)}) إلى (${targetLabel})؟`,
-                                  onConfirm: () => {
+                                  onConfirm: async () => {
                                     const updated = users.map((u, i) =>
                                       i === index ? { ...u, role: nextPromoteRole } : u
                                     );
+                                    const ok = await db.saveUsersAsync(updated, `نسخة تلقائية قبل ترقية ${usr.username} إلى ${targetLabel}`);
+                                    if (!ok) {
+                                      showToast('تعذر حفظ ترقية الحساب المشفر في هذا المتصفح');
+                                      return;
+                                    }
                                     setUsers(updated);
                                     setHasUnsavedUserEdits(false);
-                                    db.saveUsers(updated, `نسخة تلقائية قبل ترقية ${usr.username} إلى ${targetLabel}`);
                                     setUserBackups(db.getUserBackups());
                                     db.logAction(username, 'ترقية حساب مسؤول', `تمت ترقية ${usr.username} إلى ${targetLabel}`);
                                     showToast(`تمت ترقية ${usr.username} إلى ${targetLabel}`);
@@ -4579,13 +4614,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                 setConfirmAction({
                                   title: 'خفض صلاحية الحساب',
                                   message: `هل أنت متأكد من خفض رتبة "${usr.username}" من (${roleLabel(usr.role)}) إلى (${targetLabel})؟`,
-                                  onConfirm: () => {
+                                  onConfirm: async () => {
                                     const updated = users.map((u, i) =>
                                       i === index ? { ...u, role: nextDemoteRole } : u
                                     );
+                                    const ok = await db.saveUsersAsync(updated, `نسخة تلقائية قبل خفض ${usr.username} إلى ${targetLabel}`);
+                                    if (!ok) {
+                                      showToast('تعذر حفظ تعديل الرتبة المشفر في هذا المتصفح');
+                                      return;
+                                    }
                                     setUsers(updated);
                                     setHasUnsavedUserEdits(false);
-                                    db.saveUsers(updated, `نسخة تلقائية قبل خفض ${usr.username} إلى ${targetLabel}`);
                                     setUserBackups(db.getUserBackups());
                                     db.logAction(username, 'خفض حساب مسؤول', `تم خفض رتبة ${usr.username} إلى ${targetLabel}`);
                                     showToast(`تم خفض ${usr.username} إلى ${targetLabel}`);
@@ -4688,9 +4727,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                               fullName: newUserFullName.trim() || cleanU
                             };
                             const updated = [...users, created];
+                            const ok = await db.saveUsersAsync(updated, `نسخة تلقائية قبل إضافة حساب ${cleanU}`);
+                            if (!ok) {
+                              showToast('تعذر حفظ الحساب الجديد المشفر في هذا المتصفح؛ يرجى إعادة المحاولة');
+                              return;
+                            }
                             setUsers(updated);
                             setHasUnsavedUserEdits(false);
-                            db.saveUsers(updated, `نسخة تلقائية قبل إضافة حساب ${cleanU}`);
                             setUserBackups(db.getUserBackups());
                             db.logAction(username, 'إضافة حساب مسؤول', `تم إنشاء حساب مشفر ${cleanU} (${newUserRole})`);
                             setNewUserFullName('');

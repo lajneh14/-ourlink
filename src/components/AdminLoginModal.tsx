@@ -23,6 +23,10 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
   const [error, setError] = useState('');
 
   useEffect(() => {
+    void db.ensureReady();
+  }, []);
+
+  useEffect(() => {
     if (lockSeconds <= 0) return;
     const timer = window.setInterval(() => {
       const rem = getAuthLockoutRemainingSeconds(LOGIN_SCOPE);
@@ -46,6 +50,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
     setError('');
     setIsSubmitting(true);
     try {
+      await db.ensureReady();
       const user = await db.authenticateAdmin(username, password, false);
       if (user) {
         resetAuthAttempts(LOGIN_SCOPE);
@@ -63,6 +68,8 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
         db.trackLoginAttempt(false);
         db.logAction('auth', 'محاولة دخول فاشلة', 'بيانات دخول غير صحيحة');
       }
+    } catch {
+      setError('حدث خطأ أثناء التحقق من البيانات المشفرة؛ يرجى إعادة المحاولة');
     } finally {
       setIsSubmitting(false);
     }

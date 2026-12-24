@@ -4,11 +4,12 @@ import { AlertCircle } from 'lucide-react';
 interface ConfirmModalProps {
   title: string;
   message: string;
+  isBusy?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-export const ConfirmModal: React.FC<ConfirmModalProps> = ({ title, message, onConfirm, onCancel }) => {
+export const ConfirmModal: React.FC<ConfirmModalProps> = ({ title, message, isBusy = false, onConfirm, onCancel }) => {
   return (
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
       <div className="bg-[#FFF9EF] rounded-3xl max-w-sm w-full p-6 shadow-2xl border-4 border-[#FFA800] text-center">
@@ -22,16 +23,20 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({ title, message, onCo
 
         <div className="flex gap-3">
           <button
+            type="button"
+            disabled={isBusy}
             onClick={onCancel}
-            className="flex-1 py-2.5 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold rounded-xl text-xs transition"
+            className="flex-1 py-2.5 bg-gray-200 hover:bg-gray-300 disabled:opacity-60 text-gray-800 font-bold rounded-xl text-xs transition"
           >
             إلغاء
           </button>
           <button
+            type="button"
+            disabled={isBusy}
             onClick={onConfirm}
-            className="flex-1 py-2.5 bg-[#960112] hover:bg-[#B31224] text-white font-bold rounded-xl text-xs shadow transition"
+            className="flex-1 py-2.5 bg-[#960112] hover:bg-[#B31224] disabled:opacity-60 text-white font-bold rounded-xl text-xs shadow transition"
           >
-            تأكيد
+            {isBusy ? 'جاري التنفيذ...' : 'تأكيد'}
           </button>
         </div>
 

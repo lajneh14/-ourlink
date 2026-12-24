@@ -16,13 +16,35 @@ interface MasterLoginModalProps {
 const MASTER_SCOPE = 'master_portal';
 
 export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onLoginSuccess }) => {
-  const [isConfigured, setIsConfigured] = useState<boolean>(db.isMasterConfigured());
+  const [isReady, setIsReady] = useState<boolean>(false);
+  const [isConfigured, setIsConfigured] = useState<boolean>(false);
 
   useEffect(() => {
-    void db.fetchLatestUsersFromCloud();
-    const syncState = () => setIsConfigured(db.isMasterConfigured());
+    let active = true;
+    const loadState = async () => {
+      try {
+        await db.ensureReady();
+        await db.fetchLatestUsersFromCloud();
+      } catch {
+        // ignore and read local state
+      } finally {
+        if (active) {
+          setIsConfigured(db.isMasterConfigured());
+          setIsReady(true);
+        }
+      }
+    };
+    void loadState();
+    const syncState = () => {
+      if (active) {
+        setIsConfigured(db.isMasterConfigured());
+      }
+    };
     window.addEventListener('eng_db_updated', syncState);
-    return () => window.removeEventListener('eng_db_updated', syncState);
+    return () => {
+      active = false;
+      window.removeEventListener('eng_db_updated', syncState);
+    };
   }, []);
 
   const [username, setUsername] = useState('');
@@ -58,6 +80,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
     setError('');
     setIsSubmitting(true);
     try {
+      await db.ensureReady();
       const user = await db.authenticateAdmin(username, password, true);
       if (user) {
         resetAuthAttempts(MASTER_SCOPE);
@@ -75,6 +98,8 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
         db.trackLoginAttempt(false);
         db.logAction('auth', 'محاولة دخول فاشلة', 'بيانات دخول غير صحيحة');
       }
+    } catch {
+      setError('حدث خطأ أثناء التحقق من البيانات المشفرة؛ يرجى إعادة المحاولة');
     } finally {
       setIsSubmitting(false);
     }
@@ -82,7 +107,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
 
   const handleSetup = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSubmitting) return;
+    if (isSubmitting || !isReady) return;
     setError('');
 
     const cleanUser = username.trim();
@@ -102,17 +127,25 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
 
     setIsSubmitting(true);
     try {
+      await db.ensureReady();
       const ok = await db.setupMasterAccount(cleanUser, password);
       if (!ok) {
-        setIsConfigured(true);
-        setError('الحساب الرئيسي مهيأ مسبقاً؛ يرجى تسجيل الدخول');
+        if (db.isMasterConfigured()) {
+          setIsConfigured(true);
+          setError('الحساب الرئيسي مهيأ مسبقاً؛ يرجى تسجيل الدخول');
+        } else {
+          setError('تعذر حفظ البيانات المشفرة في هذا المتصفح؛ تأكد من السماح بالتخزين المحلي ثم أعد المحاولة');
+        }
         return;
       }
       resetAuthAttempts(MASTER_SCOPE);
+      setIsConfigured(true);
       setSuccessMsg('تم التشفير والاعتماد بنجاح');
       setTimeout(() => {
         onLoginSuccess('master_owner', cleanUser);
       }, 450);
+    } catch {
+      setError('حدث خطأ أثناء تشفير وحفظ الحساب؛ يرجى إعادة المحاولة');
     } finally {
       setIsSubmitting(false);
     }
@@ -137,7 +170,11 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
             <KeyRound className="w-7 h-7" />
           </div>
           <h2 className="text-xl font-black text-[#FFA800]">
-            {isConfigured ? 'تسجيل الدخول' : 'إنشاء بيانات الدخول المشفرة'}
+            {!isReady
+              ? 'جاري تجهيز بوابة الدخول...'
+              : isConfigured
+              ? 'تسجيل الدخول'
+              : 'إنشاء بيانات الدخول المشفرة'}
           </h2>
         </div>
 
@@ -154,6 +191,11 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
           </div>
         )}
 
+        {!isReady ? (
+          <div className="py-10 text-center text-xs font-bold text-[#F3E5CE]">
+            جاري فك تشفير بيانات الدخول المحفوظة...
+          </div>
+        ) : (
         <form onSubmit={isConfigured ? handleLogin : handleSetup} className="space-y-4">
           <div>
             <label className="block text-xs font-bold text-[#FFA800] mb-1">اسم المستخدم</label>
@@ -235,7 +277,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
             </button>
             <button
               type="submit"
-              disabled={isSubmitting || lockSeconds > 0}
+              disabled={!isReady || isSubmitting || lockSeconds > 0}
               className="flex-1 py-3 bg-[#FFA800] hover:bg-[#e69800] disabled:opacity-60 text-[#5E000B] font-black rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 text-xs active:scale-95"
             >
               <KeyRound className="w-4 h-4" />
@@ -251,6 +293,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
             </button>
           </div>
         </form>
+        )}
 
       </div>
     </div>

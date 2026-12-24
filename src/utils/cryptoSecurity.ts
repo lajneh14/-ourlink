@@ -170,8 +170,20 @@ function openKeyDatabase(): Promise<IDBDatabase | null> {
           idb.createObjectStore(KEY_STORE_NAME);
         }
       };
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        const idb = req.result;
+        idb.onversionchange = () => {
+          try {
+            idb.close();
+          } catch {
+            // ignore
+          }
+          cachedAesKeyPromise = null;
+        };
+        resolve(idb);
+      };
       req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
     } catch {
       resolve(null);
     }
@@ -195,43 +207,92 @@ function idbPutKey(idb: IDBDatabase, key: CryptoKey): Promise<boolean> {
   return new Promise((resolve) => {
     try {
       const tx = idb.transaction(KEY_STORE_NAME, 'readwrite');
+      let settled = false;
+      const done = (ok: boolean) => {
+        if (!settled) {
+          settled = true;
+          resolve(ok);
+        }
+      };
       const req = tx.objectStore(KEY_STORE_NAME).put(key, AES_KEY_RECORD_ID);
-      req.onsuccess = () => resolve(true);
-      req.onerror = () => resolve(false);
+      tx.oncomplete = () => done(true);
+      tx.onerror = () => done(false);
+      tx.onabort = () => done(false);
+      req.onerror = () => done(false);
     } catch {
       resolve(false);
     }
   });
 }
 
+let hasPersistentKeyCached = false;
+let sessionFallbackKey: CryptoKey | null = null;
+let inFlightKeyPromise: Promise<CryptoKey | null> | null = null;
+
+export function hasPersistentEncryptionKey(): boolean {
+  return hasPersistentKeyCached;
+}
+
 async function getNonExtractableAesKey(): Promise<CryptoKey | null> {
   if (typeof crypto === 'undefined' || !crypto.subtle) return null;
-  if (cachedAesKeyPromise) return cachedAesKeyPromise;
+  if (cachedAesKeyPromise) {
+    const k = await cachedAesKeyPromise;
+    if (k && hasPersistentKeyCached) return k;
+    cachedAesKeyPromise = null;
+  }
 
-  cachedAesKeyPromise = (async () => {
+  // Deduplicate concurrent lookups/generations so parallel hydrate() calls
+  // never generate multiple conflicting keys on first browser load.
+  if (inFlightKeyPromise) {
+    return inFlightKeyPromise;
+  }
+
+  inFlightKeyPromise = (async (): Promise<CryptoKey | null> => {
     const idb = await openKeyDatabase();
     if (idb) {
-      const existing = await idbGetKey(idb);
-      if (existing) return existing;
-
-      const generated = await crypto.subtle.generateKey(
-        { name: 'AES-GCM', length: 256 },
-        false, // non-extractable: JS cannot read raw key bytes
-        ['encrypt', 'decrypt']
-      );
-      const saved = await idbPutKey(idb, generated);
-      if (saved) return generated;
+      try {
+        const existing = await idbGetKey(idb);
+        if (existing) {
+          hasPersistentKeyCached = true;
+          cachedAesKeyPromise = Promise.resolve(existing);
+          return existing;
+        }
+        const generated = await crypto.subtle.generateKey(
+          { name: 'AES-GCM', length: 256 },
+          false, // non-extractable: JS cannot read raw key bytes
+          ['encrypt', 'decrypt']
+        );
+        const saved = await idbPutKey(idb, generated);
+        if (saved) {
+          hasPersistentKeyCached = true;
+          cachedAesKeyPromise = Promise.resolve(generated);
+          return generated;
+        }
+      } finally {
+        try {
+          idb.close();
+        } catch {
+          // ignore
+        }
+      }
     }
 
-    // Fallback when IndexedDB is unavailable: session-only non-extractable memory key
-    return crypto.subtle.generateKey(
-      { name: 'AES-GCM', length: 256 },
-      false,
-      ['encrypt', 'decrypt']
-    );
+    // Fallback when IndexedDB is unavailable: reuse single in-memory non-extractable key during this tab session
+    if (!sessionFallbackKey) {
+      sessionFallbackKey = await crypto.subtle.generateKey(
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    }
+    return sessionFallbackKey;
   })();
 
-  return cachedAesKeyPromise;
+  try {
+    return await inFlightKeyPromise;
+  } finally {
+    inFlightKeyPromise = null;
+  }
 }
 
 async function getLegacyBrowserAesKey(): Promise<CryptoKey | null> {

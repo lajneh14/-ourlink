@@ -23,7 +23,6 @@ import { sanitizeExternalUrl, sanitizeImageUrl } from './utils/sanitizeUrl';
 import {
   ArrowLeft,
   ArrowRight,
-  Award,
   Calculator,
   Compass,
   ExternalLink,
@@ -397,14 +396,8 @@ export default function App() {
   const loansTitle = config.loansCalculatorTitle || PORTAL_CONFIG.calculators.loans.title;
   const loansDesc = config.loansCalculatorDesc || PORTAL_CONFIG.calculators.loans.description;
 
-  const gpaCta =
-    config.gpaCalculatorCta && config.gpaCalculatorCta.trim() && config.gpaCalculatorCta.trim() !== 'افتح الحاسبة'
-      ? config.gpaCalculatorCta.trim()
-      : 'احسب معدلك الآن';
-  const loansCta =
-    config.loansCalculatorCta && config.loansCalculatorCta.trim() && config.loansCalculatorCta.trim() !== 'افتح الحاسبة'
-      ? config.loansCalculatorCta.trim()
-      : 'احسب نقاطك الآن';
+  const gpaCta = 'احسب';
+  const loansCta = 'احسب';
 
   // البحث المباشر الموحد (للشاشة الكاملة + البحث الفوري في Hero)
   const runSearchMatch = (queryText: string) => {
@@ -625,7 +618,7 @@ export default function App() {
                           className="portal-card p-5 flex items-center justify-between gap-4"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-10 h-10 rounded-xl bg-[#960112] text-[#FFA800] flex items-center justify-center shrink-0">
+                            <span className="w-10 h-10 rounded-xl bg-[#960112] text-white flex items-center justify-center shrink-0">
                               <Calculator strokeWidth={1.75} className="w-5 h-5" />
                             </span>
                             <div className="min-w-0">
@@ -661,7 +654,7 @@ export default function App() {
                               onClick={() => handleOpenDepartment(dept, false)}
                               className="w-full text-right flex items-center gap-3 cursor-pointer group"
                             >
-                              <span className="w-9 h-9 rounded-xl bg-[#960112] text-[#FFA800] flex items-center justify-center shrink-0">
+                              <span className="w-9 h-9 rounded-xl bg-[#960112] text-white flex items-center justify-center shrink-0">
                                 <Compass strokeWidth={1.75} className="w-4 h-4" />
                               </span>
                               <h4 className="text-base font-bold text-[#1F0A0C] group-hover:text-[#960112] transition-colors leading-snug">
@@ -701,7 +694,7 @@ export default function App() {
                           className="portal-card p-5 text-right flex flex-col justify-between gap-3 cursor-pointer"
                         >
                           <div className="flex items-center gap-3">
-                            <span className="w-9 h-9 rounded-xl bg-[#960112] text-[#FFA800] flex items-center justify-center shrink-0">
+                            <span className="w-9 h-9 rounded-xl bg-[#960112] text-white flex items-center justify-center shrink-0">
                               {renderCategoryIcon(cat.id, cat.iconName, 'w-4 h-4')}
                             </span>
                             <h4 className="text-base font-bold text-[#1F0A0C] leading-snug">{cat.name}</h4>
@@ -1024,25 +1017,18 @@ export default function App() {
                             />
                           </svg>
 
-                          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <div className="min-w-0 space-y-2.5 flex-1">
-                              <div className="flex items-center gap-3 min-w-0">
-                                <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#FFF9EF]/12 border border-[#5A0009] text-[#FFA800] flex items-center justify-center shrink-0">
-                                  <Calculator strokeWidth={1.75} className="w-5 h-5 sm:w-6 sm:h-6" />
-                                </span>
-                                <h3 className="text-base sm:text-xl font-black text-white leading-snug">
-                                  {gpaTitle}
-                                </h3>
-                              </div>
-
+                          <div className="relative z-10 flex items-center justify-between gap-4">
+                            <div className="min-w-0 space-y-1.5 flex-1">
+                              <h3 className="text-base sm:text-xl font-black text-white leading-snug">
+                                {gpaTitle}
+                              </h3>
                               <p className="text-xs sm:text-sm text-[#FFF9EF]/85 leading-relaxed">
                                 {gpaDesc}
                               </p>
                             </div>
 
-                            <span className="self-end sm:self-center shrink-0 min-h-[42px] px-4 rounded-xl bg-[#FFF9EF] group-hover:bg-[#FFA800] text-[#74000D] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center gap-1.5 whitespace-nowrap transition-colors">
-                              <span>{gpaCta}</span>
-                              <ArrowLeft strokeWidth={1.75} className="w-4 h-4 transition-transform duration-150 group-hover:-translate-x-1" />
+                            <span className="self-center shrink-0 min-h-[42px] px-5 rounded-xl bg-[#FFF9EF] group-hover:bg-[#FFA800] text-[#74000D] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
+                              {gpaCta}
                             </span>
                           </div>
                         </a>
@@ -1094,25 +1080,18 @@ export default function App() {
                             />
                           </svg>
 
-                          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <div className="min-w-0 space-y-2.5 flex-1">
-                              <div className="flex items-center gap-3 min-w-0">
-                                <span className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-[#FFF9EF]/12 border border-[#5A0009] text-[#FFA800] flex items-center justify-center shrink-0">
-                                  <Award strokeWidth={1.75} className="w-5 h-5 sm:w-6 sm:h-6" />
-                                </span>
-                                <h3 className="text-base sm:text-xl font-black text-white leading-snug">
-                                  {loansTitle}
-                                </h3>
-                              </div>
-
+                          <div className="relative z-10 flex items-center justify-between gap-4">
+                            <div className="min-w-0 space-y-1.5 flex-1">
+                              <h3 className="text-base sm:text-xl font-black text-white leading-snug">
+                                {loansTitle}
+                              </h3>
                               <p className="text-xs sm:text-sm text-[#FFF9EF]/85 leading-relaxed">
                                 {loansDesc}
                               </p>
                             </div>
 
-                            <span className="self-end sm:self-center shrink-0 min-h-[42px] px-4 rounded-xl bg-[#FFF9EF] group-hover:bg-[#FFA800] text-[#74000D] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center gap-1.5 whitespace-nowrap transition-colors">
-                              <span>{loansCta}</span>
-                              <ArrowLeft strokeWidth={1.75} className="w-4 h-4 transition-transform duration-150 group-hover:-translate-x-1" />
+                            <span className="self-center shrink-0 min-h-[42px] px-5 rounded-xl bg-[#FFF9EF] group-hover:bg-[#FFA800] text-[#74000D] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
+                              {loansCta}
                             </span>
                           </div>
                         </a>
@@ -1181,7 +1160,7 @@ export default function App() {
                             >
                               <div className="space-y-2.5">
                                 <div className="flex items-center gap-3">
-                                  <div className="w-11 h-11 rounded-xl bg-[#960112] text-[#FFA800] flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                                  <div className="w-11 h-11 rounded-xl bg-[#960112] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
                                     {renderCategoryIcon(cat.id, cat.iconName, 'w-5 h-5')}
                                   </div>
                                   <h3 className="text-[15px] sm:text-base font-black text-[#1F0A0C] group-hover:text-[#960112] transition-colors leading-snug line-clamp-2">

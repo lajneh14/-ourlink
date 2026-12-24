@@ -12,6 +12,11 @@ export interface QuickLinkConfig {
   icon: 'Instagram' | 'Facebook' | 'Users' | 'MessageSquare';
 }
 
+export interface DefaultSubSpecSeed {
+  id: string;
+  name: string;
+}
+
 export interface DepartmentItem {
   id: string;
   name: string;
@@ -24,6 +29,7 @@ export interface DepartmentItem {
     resources: string;
     group: string;
   };
+  defaultSubSpecs?: DefaultSubSpecSeed[];
   isActive?: boolean;
 }
 
@@ -40,7 +46,7 @@ export const PORTAL_CONFIG = {
     titleBefore: 'كل ما تحتاجه في',
     titleHighlight: 'مكان واحد',
     subtitle:
-      'حاسبات، وخطط دراسية، وأدلة، ومصادر منظمة لتصل إلى ما تريد بسرعة ودون تعقيد، لطلبة كلية الهندسة في جامعة العلوم والتكنولوجيا.',
+      'منصة طلابية موحدة تهدف إلى خدمة طلبة الكلية وتسهيل مسيرتهم الأكاديمية، من خلال جمع أهم الروابط الرسمية، والخطط الدراسية والاسترشادية، والأدلة الإرشادية، والحاسبات الأكاديمية، ومختلف المصادر والخدمات الطلابية في مكان واحد منظم وسهل الوصول.',
     // غيّر القيمة إلى true لإظهار صف الإحصائيات وتعديل الأرقام أدناه
     showStats: false,
     stats: [
@@ -50,143 +56,109 @@ export const PORTAL_CONFIG = {
     ],
   },
 
-  // التخصصات الثمانية: عدّل الشرح والقوائم والروابط لكل تخصص مباشرة من هنا
+  // الأقسام الثمانية وتخصصاتها التابعة: عدّل الشرح والقوائم والروابط من هنا أو من لوحة التحكم
   departments: [
     {
       id: 'electrical',
       name: 'الهندسة الكهربائية',
       icon: 'electrical',
-      description: 'اكتب هنا شرح تخصص الهندسة الكهربائية ونبذة تعريفية موجزة للطلبة.',
-      studies: [
-        'اكتب هنا المساق أو المجال الأول',
-        'اكتب هنا المساق أو المجال الثاني',
-        'اكتب هنا المساق أو المجال الثالث',
-      ],
-      careers: [
-        'اكتب هنا مجال العمل الأول',
-        'اكتب هنا مجال العمل الثاني',
-        'اكتب هنا مجال العمل الثالث',
-      ],
+      description: '',
+      studies: [],
+      careers: [],
       links: { studyPlan: '#', resources: '#', group: '#' },
+      defaultSubSpecs: [
+        { id: 'electrical-main', name: 'الهندسة الكهربائية' },
+        { id: 'electrical-smart-systems', name: 'تكنولوجيا الأنظمة الكهربائية الذكية' },
+        { id: 'electrical-semiconductors', name: 'هندسة أشباه الموصلات' },
+      ],
     },
     {
       id: 'mechanical',
       name: 'الهندسة الميكانيكية',
       icon: 'mechanical',
-      description: 'اكتب هنا شرح تخصص الهندسة الميكانيكية ونبذة تعريفية موجزة للطلبة.',
-      studies: [
-        'اكتب هنا المساق أو المجال الأول',
-        'اكتب هنا المساق أو المجال الثاني',
-        'اكتب هنا المساق أو المجال الثالث',
-      ],
-      careers: [
-        'اكتب هنا مجال العمل الأول',
-        'اكتب هنا مجال العمل الثاني',
-        'اكتب هنا مجال العمل الثالث',
-      ],
+      description: '',
+      studies: [],
+      careers: [],
       links: { studyPlan: '#', resources: '#', group: '#' },
+      defaultSubSpecs: [
+        { id: 'mechanical-main', name: 'الهندسة الميكانيكية' },
+        { id: 'mechanical-ev-hybrid', name: 'تكنولوجيا السيارات الكهربائية والهجينة' },
+      ],
     },
     {
       id: 'aero',
       name: 'هندسة الطيران',
       icon: 'aero',
-      description: 'اكتب هنا شرح تخصص هندسة الطيران ونبذة تعريفية موجزة للطلبة.',
-      studies: [
-        'اكتب هنا المساق أو المجال الأول',
-        'اكتب هنا المساق أو المجال الثاني',
-        'اكتب هنا المساق أو المجال الثالث',
-      ],
-      careers: [
-        'اكتب هنا مجال العمل الأول',
-        'اكتب هنا مجال العمل الثاني',
-        'اكتب هنا مجال العمل الثالث',
-      ],
+      description: '',
+      studies: [],
+      careers: [],
       links: { studyPlan: '#', resources: '#', group: '#' },
+      defaultSubSpecs: [
+        { id: 'aero-main', name: 'هندسة الطيران' },
+        { id: 'aero-drones', name: 'تكنولوجيا الطائرات المسيرة' },
+        { id: 'aero-maintenance', name: 'تكنولوجيا صيانة الطائرات' },
+      ],
     },
     {
       id: 'civil',
       name: 'الهندسة المدنية',
       icon: 'civil',
-      description: 'اكتب هنا شرح تخصص الهندسة المدنية ونبذة تعريفية موجزة للطلبة.',
-      studies: [
-        'اكتب هنا المساق أو المجال الأول',
-        'اكتب هنا المساق أو المجال الثاني',
-        'اكتب هنا المساق أو المجال الثالث',
-      ],
-      careers: [
-        'اكتب هنا مجال العمل الأول',
-        'اكتب هنا مجال العمل الثاني',
-        'اكتب هنا مجال العمل الثالث',
-      ],
+      description: '',
+      studies: [],
+      careers: [],
       links: { studyPlan: '#', resources: '#', group: '#' },
+      defaultSubSpecs: [
+        { id: 'civil-main', name: 'الهندسة المدنية' },
+      ],
     },
     {
       id: 'biomedical',
       name: 'الهندسة الطبية الحيوية',
       icon: 'biomedical',
-      description: 'اكتب هنا شرح تخصص الهندسة الطبية الحيوية ونبذة تعريفية موجزة للطلبة.',
-      studies: [
-        'اكتب هنا المساق أو المجال الأول',
-        'اكتب هنا المساق أو المجال الثاني',
-        'اكتب هنا المساق أو المجال الثالث',
-      ],
-      careers: [
-        'اكتب هنا مجال العمل الأول',
-        'اكتب هنا مجال العمل الثاني',
-        'اكتب هنا مجال العمل الثالث',
-      ],
+      description: '',
+      studies: [],
+      careers: [],
       links: { studyPlan: '#', resources: '#', group: '#' },
+      defaultSubSpecs: [
+        { id: 'biomedical-main', name: 'الهندسة الطبية الحيوية' },
+      ],
     },
     {
       id: 'chemical',
       name: 'الهندسة الكيميائية',
       icon: 'chemical',
-      description: 'اكتب هنا شرح تخصص الهندسة الكيميائية ونبذة تعريفية موجزة للطلبة.',
-      studies: [
-        'اكتب هنا المساق أو المجال الأول',
-        'اكتب هنا المساق أو المجال الثاني',
-        'اكتب هنا المساق أو المجال الثالث',
-      ],
-      careers: [
-        'اكتب هنا مجال العمل الأول',
-        'اكتب هنا مجال العمل الثاني',
-        'اكتب هنا مجال العمل الثالث',
-      ],
+      description: '',
+      studies: [],
+      careers: [],
       links: { studyPlan: '#', resources: '#', group: '#' },
+      defaultSubSpecs: [
+        { id: 'chemical-main', name: 'الهندسة الكيميائية' },
+      ],
     },
     {
       id: 'industrial',
       name: 'الهندسة الصناعية',
       icon: 'industrial',
-      description: 'اكتب هنا شرح تخصص الهندسة الصناعية ونبذة تعريفية موجزة للطلبة.',
-      studies: [
-        'اكتب هنا المساق أو المجال الأول',
-        'اكتب هنا المساق أو المجال الثاني',
-        'اكتب هنا المساق أو المجال الثالث',
-      ],
-      careers: [
-        'اكتب هنا مجال العمل الأول',
-        'اكتب هنا مجال العمل الثاني',
-        'اكتب هنا مجال العمل الثالث',
-      ],
+      description: '',
+      studies: [],
+      careers: [],
       links: { studyPlan: '#', resources: '#', group: '#' },
+      defaultSubSpecs: [
+        { id: 'industrial-main', name: 'الهندسة الصناعية' },
+        { id: 'industrial-product-design', name: 'هندسة تصميم وتطوير المنتج' },
+      ],
     },
     {
       id: 'nuclear',
       name: 'الهندسة النووية',
       icon: 'nuclear',
-      description: 'اكتب هنا شرح تخصص الهندسة النووية ونبذة تعريفية موجزة للطلبة.',
-      studies: [
-        'اكتب هنا المساق أو المجال الأول',
-        'اكتب هنا المساق أو المجال الثاني',
-        'اكتب هنا المساق أو المجال الثالث',
-      ],
-      careers: [
-        'اكتب هنا مجال العمل الأول',
-        'اكتب هنا مجال العمل الثاني',
-        'اكتب هنا مجال العمل الثالث',
-      ],
+      description: '',
+      studies: [],
+      careers: [],
       links: { studyPlan: '#', resources: '#', group: '#' },
+      defaultSubSpecs: [
+        { id: 'nuclear-main', name: 'الهندسة النووية' },
+      ],
     },
   ] as DepartmentItem[],
 
@@ -246,8 +218,7 @@ export const PORTAL_CONFIG = {
   ] as QuickLinkConfig[],
 
   // الفوتر
-  footerText:
-    'البوابة الرقمية للجنة كلية الهندسة، منصة طلابية موحدة تهدف إلى خدمة طلبة الكلية وتسهيل مسيرتهم الأكاديمية، من خلال جمع أهم الروابط، والخطط الدراسية، والأدلة، والحاسبات الأكاديمية في مكان واحد.',
+  footerText: '',
   footerNote: 'لجنة كلية الهندسة - التجمع الشبابي الأردني تشارك',
 
   // مسارات الدخول الإدارية الخاصة

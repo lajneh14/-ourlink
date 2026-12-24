@@ -23,6 +23,7 @@ import {
   UserAccount,
 } from '../types';
 import {
+  ensureDefaultSubSpecializations,
   initialAnalytics,
   initialAuditLogs,
   initialCategories,
@@ -36,16 +37,18 @@ import {
   handleFirestoreError,
   onFirebaseAuthChange,
   OperationType,
-  OWNER_ADMIN_EMAIL,
-  signInWithGooglePopup,
   signOutFirebase,
   testConnection,
 } from './firebase';
 import {
+  clearLegacyKeySeed,
+  constantTimeStringEqual,
   decryptLocalPayload,
   encryptLocalPayload,
   hashPassword,
   isHashedPassword,
+  needsHashUpgrade,
+  runConstantTimingDummyCheck,
   safeJsonParse,
   stripDangerousKeys,
   verifyPassword,
@@ -66,6 +69,7 @@ const STORAGE_KEYS = {
   DRAFT: 'eng_comm_draft_data_v1',
   DRAFT_PENDING: 'eng_comm_draft_pending_v1',
   MASTER_CONFIGURED: 'eng_comm_master_configured_v1',
+  CALENDAR_CAT_SEEDED: 'eng_comm_calendar_cat_seeded_v1',
 };
 
 export interface UserAccountsBackup {
@@ -116,25 +120,29 @@ const safeId = (raw: string): string => {
 const isVerifiedCloudSession = (): boolean =>
   Boolean(auth.currentUser && auth.currentUser.emailVerified);
 
-// ذاكرة متزامنة للبيانات الحساسة المشفّرة بـ AES-256-GCM في localStorage
+// ذاكرة متزامنة للبيانات الحساسة المشفّرة بـ AES-256-GCM (مع AAD ومفتاح IndexedDB غير قابل للاستخراج)
 const encryptedMemCache: {
   users: UserAccount[] | null;
   userBackups: UserAccountsBackup[] | null;
   logs: AuditLog[] | null;
   draft: DraftData | null;
   snapshots: DatabaseSnapshot[] | null;
+  analytics: AnalyticsData | null;
 } = {
   users: null,
   userBackups: null,
   logs: null,
   draft: null,
   snapshots: null,
+  analytics: null,
 };
 
 const persistEncrypted = (storageKey: string, value: unknown): void => {
   try {
     const json = JSON.stringify(stripDangerousKeys(value));
-    void encryptLocalPayload(json).then((cipher) => {
+    void encryptLocalPayload(json, storageKey).then((cipher) => {
+      // Fail closed: do NOT write plaintext to localStorage if encryption failed
+      if (!cipher) return;
       try {
         localStorage.setItem(storageKey, cipher);
       } catch {
@@ -149,7 +157,7 @@ const persistEncrypted = (storageKey: string, value: unknown): void => {
 const readSyncFallback = <T,>(storageKey: string, fallback: T): T => {
   try {
     const raw = localStorage.getItem(storageKey);
-    if (!raw || raw.startsWith('enc_v1$')) return fallback;
+    if (!raw || raw.startsWith('enc_v1$') || raw.startsWith('enc_v2$')) return fallback;
     return safeJsonParse<T>(raw, fallback);
   } catch {
     return fallback;
@@ -161,15 +169,18 @@ const initSecureCache = async (): Promise<void> => {
   if (secureCacheInitialized) return;
   secureCacheInitialized = true;
 
+  let migratedFromLegacy = false;
+
   const hydrate = async <T,>(storageKey: string, fallback: T): Promise<{ found: boolean; value: T }> => {
     try {
       const raw = localStorage.getItem(storageKey);
       if (!raw) return { found: false, value: fallback };
-      const decrypted = await decryptLocalPayload(raw);
+      const decrypted = await decryptLocalPayload(raw, storageKey);
       if (!decrypted) return { found: false, value: fallback };
       const parsed = safeJsonParse<T>(decrypted, fallback);
-      // Migrate plaintext legacy entry to AES-256-GCM ciphertext
-      if (!raw.startsWith('enc_v1$')) {
+      // Migrate plaintext or legacy enc_v1 entry to enc_v2 AES-256-GCM with AAD
+      if (!raw.startsWith('enc_v2$')) {
+        if (raw.startsWith('enc_v1$')) migratedFromLegacy = true;
         persistEncrypted(storageKey, parsed);
       }
       return { found: true, value: parsed };
@@ -178,12 +189,13 @@ const initSecureCache = async (): Promise<void> => {
     }
   };
 
-  const [uRes, bRes, lRes, dRes, sRes] = await Promise.all([
+  const [uRes, bRes, lRes, dRes, sRes, aRes] = await Promise.all([
     hydrate<UserAccount[]>(STORAGE_KEYS.USERS, []),
     hydrate<UserAccountsBackup[]>(STORAGE_KEYS.USER_BACKUPS, []),
     hydrate<AuditLog[]>(STORAGE_KEYS.LOGS, initialAuditLogs),
     hydrate<DraftData | null>(STORAGE_KEYS.DRAFT, null),
     hydrate<DatabaseSnapshot[]>(STORAGE_KEYS.SNAPSHOTS, []),
+    hydrate<AnalyticsData | null>(STORAGE_KEYS.ANALYTICS, null),
   ]);
 
   if (uRes.found) {
@@ -203,6 +215,14 @@ const initSecureCache = async (): Promise<void> => {
   if (lRes.found) encryptedMemCache.logs = Array.isArray(lRes.value) ? lRes.value : [];
   if (dRes.found) encryptedMemCache.draft = dRes.value;
   if (sRes.found) encryptedMemCache.snapshots = Array.isArray(sRes.value) ? sRes.value : [];
+  if (aRes.found && aRes.value) encryptedMemCache.analytics = aRes.value;
+
+  // Wipe old raw AES key from localStorage once migration completes
+  if (migratedFromLegacy) {
+    window.setTimeout(() => clearLegacyKeySeed(), 1500);
+  } else {
+    clearLegacyKeySeed();
+  }
 
   notifyLiveUpdate();
 };
@@ -318,58 +338,6 @@ export const db = {
     return isVerifiedCloudSession();
   },
 
-  async signInWithGoogleAdmin(): Promise<
-    { ok: true; role: 'admin' | 'super_admin' | 'master_owner'; username: string } | { ok: false; error: string }
-  > {
-    try {
-      const user = await signInWithGooglePopup();
-      if (!user.emailVerified || !user.email) {
-        await signOutFirebase();
-        return { ok: false, error: 'يجب أن يكون البريد الإلكتروني في حساب Google موثقاً ومفعلاً' };
-      }
-
-      const emailLower = user.email.trim().toLowerCase();
-      if (emailLower === OWNER_ADMIN_EMAIL.toLowerCase()) {
-        await db.refreshAdminCollections();
-        await db.fetchLatestUsersFromCloud();
-        return {
-          ok: true,
-          role: 'master_owner',
-          username: user.displayName?.trim() || user.email,
-        };
-      }
-
-      // Check allowlisted verified admin document /admins/{uid}
-      try {
-        const adminSnap = await getDoc(doc(firestoreDb, 'admins', user.uid));
-        if (adminSnap.exists()) {
-          const data = adminSnap.data();
-          const role = data?.role;
-          if (role === 'admin' || role === 'super_admin' || role === 'master_owner') {
-            await db.refreshAdminCollections();
-            await db.fetchLatestUsersFromCloud();
-            return {
-              ok: true,
-              role,
-              username: (typeof data?.fullName === 'string' && data.fullName.trim()) || user.displayName || user.email,
-            };
-          }
-        }
-      } catch {
-        // denied -> not an authorized admin
-      }
-
-      await signOutFirebase();
-      return { ok: false, error: 'هذا الحساب غير مصرح له بالدخول إلى لوحة الإدارة' };
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : '';
-      if (msg.includes('popup-closed-by-user')) {
-        return { ok: false, error: 'تم إغلاق نافذة التحقق من Google قبل إتمام الدخول' };
-      }
-      return { ok: false, error: 'تعذر إتمام تسجيل الدخول عبر Google' };
-    }
-  },
-
   async signOutCloud(): Promise<void> {
     try {
       await signOutFirebase();
@@ -403,9 +371,101 @@ export const db = {
             if (!normCfg.footerNote) {
               normCfg.footerNote = initialConfig.footerNote;
             }
+            if (
+              !normCfg.heroSubtitle ||
+              normCfg.heroSubtitle.includes('حاسبات، وخطط دراسية، وأدلة، ومصادر منظمة')
+            ) {
+              normCfg.heroSubtitle = initialConfig.heroSubtitle;
+              normCfg.introText = initialConfig.heroSubtitle;
+            }
+            if (!Array.isArray(d.config.academicEvents)) {
+              normCfg.academicEvents = initialConfig.academicEvents;
+            }
+            if (Array.isArray(normCfg.departments)) {
+              normCfg.departments = normCfg.departments.map((dept) => ({
+                ...dept,
+                description:
+                  typeof dept.description === 'string' && dept.description.trim().startsWith('اكتب هنا')
+                    ? ''
+                    : dept.description,
+                studies: Array.isArray(dept.studies)
+                  ? dept.studies.filter((s) => typeof s === 'string' && !s.trim().startsWith('اكتب هنا'))
+                  : [],
+                careers: Array.isArray(dept.careers)
+                  ? dept.careers.filter((s) => typeof s === 'string' && !s.trim().startsWith('اكتب هنا'))
+                  : [],
+              }));
+              if (!d.config.defaultSubSpecsInitializedV1) {
+                const ensured = ensureDefaultSubSpecializations(normCfg.departments);
+                normCfg.departments = ensured.departments;
+              }
+            }
+            if (
+              !normCfg.deptCompassTitle ||
+              normCfg.deptCompassTitle === 'بوصلة التخصصات الهندسية'
+            ) {
+              normCfg.deptCompassTitle = initialConfig.deptCompassTitle;
+            }
+            if (normCfg.deptCompassAllLabel === 'عرض جميع التخصصات') {
+              normCfg.deptCompassAllLabel = initialConfig.deptCompassAllLabel;
+            }
+            if (normCfg.deptCompassDialTitle === 'اختر التخصص') {
+              normCfg.deptCompassDialTitle = initialConfig.deptCompassDialTitle;
+            }
+            if (
+              normCfg.deptHubTitle === 'تخصصات كلية الهندسة' ||
+              normCfg.deptHubTitle === 'التخصصات التابعة لكلية الهندسة'
+            ) {
+              normCfg.deptHubTitle = initialConfig.deptHubTitle;
+            }
+            if (normCfg.navDepartmentsLabel === 'التخصصات') {
+              normCfg.navDepartmentsLabel = initialConfig.navDepartmentsLabel;
+            }
+            if (normCfg.deptGroupLabel === 'جروب التخصص') {
+              normCfg.deptGroupLabel = initialConfig.deptGroupLabel;
+            }
+            if (normCfg.deptAttachmentsHeading === 'ملفات ومرفقات وروابط التخصص') {
+              normCfg.deptAttachmentsHeading = initialConfig.deptAttachmentsHeading;
+            }
+            if (
+              typeof normCfg.deptCompassSubtitle === 'string' &&
+              normCfg.deptCompassSubtitle.includes('اضغط على أي تخصص')
+            ) {
+              normCfg.deptCompassSubtitle = initialConfig.deptCompassSubtitle;
+            }
+            if (Array.isArray(normCfg.menuTopics)) {
+              normCfg.menuTopics = normCfg.menuTopics.map((t) =>
+                t.label === 'تخصصات كلية الهندسة' || t.label === 'التخصصات التابعة لكلية الهندسة'
+                  ? { ...t, label: 'أقسام كلية الهندسة' }
+                  : t
+              );
+            }
+            if (typeof d.config.showDeptDescription !== 'boolean') {
+              normCfg.showDeptDescription = false;
+            }
             localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(normCfg));
           }
-          if (Array.isArray(d.categories)) localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(d.categories));
+          if (Array.isArray(d.categories)) {
+            let incomingCats = (d.categories as Category[]).map((c) =>
+              c.id === 'specializations' && c.name === 'التخصصات الهندسية'
+                ? { ...c, name: 'الأقسام الهندسية' }
+                : c
+            );
+            const alreadyInitialized = Boolean(d.config?.calendarCategoryInitialized);
+            const hasCalendarCat = incomingCats.some(
+              (c) => c.id === 'university-calendar' || c.name === 'التقويم الجامعي' || c.showAcademicCalendar
+            );
+            if (!hasCalendarCat && !alreadyInitialized && !localStorage.getItem(STORAGE_KEYS.CALENDAR_CAT_SEEDED)) {
+              const calendarCat = initialCategories.find((c) => c.id === 'university-calendar');
+              if (calendarCat) {
+                incomingCats = [incomingCats[0], calendarCat, ...incomingCats.slice(1)]
+                  .filter(Boolean)
+                  .map((c, idx) => ({ ...c, order: idx + 1 }));
+                localStorage.setItem(STORAGE_KEYS.CALENDAR_CAT_SEEDED, 'true');
+              }
+            }
+            localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(incomingCats));
+          }
           if (Array.isArray(d.resources)) localStorage.setItem(STORAGE_KEYS.RESOURCES, JSON.stringify(d.resources));
           if (Array.isArray(d.socialLinks)) localStorage.setItem(STORAGE_KEYS.SOCIAL, JSON.stringify(d.socialLinks));
           notifyLiveUpdate();
@@ -435,7 +495,7 @@ export const db = {
           const liveRef = doc(firestoreDb, 'portal_state', 'live');
           const liveSnap = await getDoc(liveRef);
           if (!liveSnap.exists()) {
-            await pushLiveToCloud(user.email || 'admin');
+            await pushLiveToCloud('admin');
           }
         } catch {
           // ignore if viewer does not have admin role
@@ -508,7 +568,8 @@ export const db = {
               categoryVisits: Array.isArray(d.categoryVisits) ? d.categoryVisits : [],
               recentLogs: db.getAuditLogs(),
             };
-            localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(merged));
+            encryptedMemCache.analytics = merged;
+            persistEncrypted(STORAGE_KEYS.ANALYTICS, merged);
             localStorage.setItem(STORAGE_KEYS.ANALYTICS_V2_CLEANED, 'true');
             notifyLiveUpdate();
           },
@@ -615,20 +676,46 @@ export const db = {
     const users = await db.fetchLatestUsersFromCloud();
     const cleanUser = usernameInput.trim().toLowerCase();
     const rawPass = passwordInput;
-    if (!cleanUser || !rawPass) return null;
+    if (!cleanUser || !rawPass || cleanUser.length > 100 || rawPass.length > 256) {
+      return null;
+    }
 
+    let matchedUser: UserAccount | null = null;
     for (const u of users) {
       if (!allowMaster && u.role === 'master_owner') continue;
       const uName = (u.username || '').trim().toLowerCase();
-      if (!uName || uName !== cleanUser) continue;
+      if (!uName || !constantTimeStringEqual(uName, cleanUser)) continue;
       if (!u.passwordHash || !isHashedPassword(u.passwordHash)) continue;
       const matched = await verifyPassword(rawPass, u.passwordHash);
       if (matched) {
-        return u;
+        matchedUser = u;
+        break;
       }
     }
 
-    return null;
+    if (!matchedUser) {
+      // Mitigate username enumeration timing attacks
+      await runConstantTimingDummyCheck(rawPass);
+      return null;
+    }
+
+    // Transparently upgrade legacy pbkdf2_v1 hashes to OWASP pbkdf2_v2 (310,000 iterations)
+    if (needsHashUpgrade(matchedUser.passwordHash)) {
+      const upgradedHash = await hashPassword(rawPass);
+      const updatedList = users.map((u) =>
+        u.id === matchedUser?.id && u.username === matchedUser.username
+          ? {
+              ...u,
+              passwordHash: upgradedHash,
+              lastLogin: new Date().toISOString().replace('T', ' ').substring(0, 16),
+            }
+          : u
+      );
+      db.saveUsers(updatedList);
+      return { ...matchedUser, passwordHash: upgradedHash };
+    }
+
+    return matchedUser;
   },
 
   getConfig(): SiteConfig {
@@ -657,14 +744,48 @@ export const db = {
       parsed.footerText = initialConfig.footerText;
       changed = true;
     }
-    if (parsed.deptHubTitle === 'التخصصات التابعة لكلية الهندسة') {
-      parsed.deptHubTitle = 'تخصصات كلية الهندسة';
+    if (parsed.deptCompassTitle === 'بوصلة التخصصات الهندسية') {
+      parsed.deptCompassTitle = initialConfig.deptCompassTitle;
+      changed = true;
+    }
+    if (parsed.deptCompassAllLabel === 'عرض جميع التخصصات') {
+      parsed.deptCompassAllLabel = initialConfig.deptCompassAllLabel;
+      changed = true;
+    }
+    if (parsed.deptCompassDialTitle === 'اختر التخصص') {
+      parsed.deptCompassDialTitle = initialConfig.deptCompassDialTitle;
+      changed = true;
+    }
+    if (
+      parsed.deptHubTitle === 'التخصصات التابعة لكلية الهندسة' ||
+      parsed.deptHubTitle === 'تخصصات كلية الهندسة'
+    ) {
+      parsed.deptHubTitle = initialConfig.deptHubTitle;
+      changed = true;
+    }
+    if (parsed.navDepartmentsLabel === 'التخصصات') {
+      parsed.navDepartmentsLabel = initialConfig.navDepartmentsLabel;
+      changed = true;
+    }
+    if (parsed.deptGroupLabel === 'جروب التخصص') {
+      parsed.deptGroupLabel = initialConfig.deptGroupLabel;
+      changed = true;
+    }
+    if (parsed.deptAttachmentsHeading === 'ملفات ومرفقات وروابط التخصص') {
+      parsed.deptAttachmentsHeading = initialConfig.deptAttachmentsHeading;
+      changed = true;
+    }
+    if (
+      typeof parsed.deptCompassSubtitle === 'string' &&
+      parsed.deptCompassSubtitle.includes('اضغط على أي تخصص')
+    ) {
+      parsed.deptCompassSubtitle = initialConfig.deptCompassSubtitle;
       changed = true;
     }
     if (Array.isArray(parsed.menuTopics)) {
       const updatedTopics = parsed.menuTopics.map((t) =>
-        t.label === 'التخصصات التابعة لكلية الهندسة'
-          ? { ...t, label: 'تخصصات كلية الهندسة' }
+        t.label === 'التخصصات التابعة لكلية الهندسة' || t.label === 'تخصصات كلية الهندسة'
+          ? { ...t, label: 'أقسام كلية الهندسة' }
           : t
       );
       if (JSON.stringify(updatedTopics) !== JSON.stringify(parsed.menuTopics)) {
@@ -680,6 +801,43 @@ export const db = {
       parsed.footerNote = initialConfig.footerNote;
       changed = true;
     }
+    if (
+      !parsed.heroSubtitle ||
+      parsed.heroSubtitle.includes('حاسبات، وخطط دراسية، وأدلة، ومصادر منظمة')
+    ) {
+      parsed.heroSubtitle = initialConfig.heroSubtitle;
+      parsed.introText = initialConfig.heroSubtitle;
+      changed = true;
+    }
+    if (typeof parsed.showDeptDescription !== 'boolean') {
+      parsed.showDeptDescription = false;
+      changed = true;
+    }
+    if (Array.isArray(parsed.departments)) {
+      let cleanedDepts = parsed.departments.map((dept) => ({
+        ...dept,
+        description:
+          typeof dept.description === 'string' && dept.description.trim().startsWith('اكتب هنا')
+            ? ''
+            : dept.description,
+        studies: Array.isArray(dept.studies)
+          ? dept.studies.filter((s) => typeof s === 'string' && !s.trim().startsWith('اكتب هنا'))
+          : [],
+        careers: Array.isArray(dept.careers)
+          ? dept.careers.filter((s) => typeof s === 'string' && !s.trim().startsWith('اكتب هنا'))
+          : [],
+      }));
+      if (!parsed.defaultSubSpecsInitializedV1) {
+        const ensured = ensureDefaultSubSpecializations(cleanedDepts);
+        if (ensured.changed) {
+          cleanedDepts = ensured.departments;
+        }
+      }
+      if (JSON.stringify(cleanedDepts) !== JSON.stringify(parsed.departments)) {
+        parsed.departments = cleanedDepts;
+        changed = true;
+      }
+    }
     if (changed) {
       localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(parsed));
     }
@@ -694,6 +852,9 @@ export const db = {
         Array.isArray(parsed.heroStats) && parsed.heroStats.length > 0
           ? parsed.heroStats
           : initialConfig.heroStats,
+      academicEvents: Array.isArray(parsed.academicEvents)
+        ? parsed.academicEvents
+        : initialConfig.academicEvents,
       menuTopics: Array.isArray(parsed.menuTopics)
         ? parsed.menuTopics
         : initialConfig.menuTopics,
@@ -704,7 +865,11 @@ export const db = {
   },
 
   saveConfig(config: SiteConfig, username = 'master', isDraftOnly = false): void {
-    const cleanConfig = stripDangerousKeys(config);
+    const cleanConfig = stripDangerousKeys({
+      ...config,
+      calendarCategoryInitialized: true,
+      defaultSubSpecsInitializedV1: true,
+    });
     if (isDraftOnly) {
       const draft = db.getDraft();
       draft.config = cleanConfig;
@@ -734,9 +899,36 @@ export const db = {
     const data = localStorage.getItem(STORAGE_KEYS.CATEGORIES);
     if (!data) {
       localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(initialCategories));
+      localStorage.setItem(STORAGE_KEYS.CALENDAR_CAT_SEEDED, 'true');
       return initialCategories;
     }
-    return safeJsonParse<Category[]>(data, initialCategories);
+    let parsed = safeJsonParse<Category[]>(data, initialCategories);
+    let catsChanged = false;
+    parsed = parsed.map((c) => {
+      if (c.id === 'specializations' && c.name === 'التخصصات الهندسية') {
+        catsChanged = true;
+        return { ...c, name: 'الأقسام الهندسية' };
+      }
+      return c;
+    });
+    const hasCalendarCat = parsed.some(
+      (c) => c.id === 'university-calendar' || c.name === 'التقويم الجامعي' || c.showAcademicCalendar
+    );
+    if (!hasCalendarCat && !localStorage.getItem(STORAGE_KEYS.CALENDAR_CAT_SEEDED)) {
+      const calendarCat = initialCategories.find((c) => c.id === 'university-calendar');
+      if (calendarCat) {
+        const merged = [parsed[0], calendarCat, ...parsed.slice(1)]
+          .filter(Boolean)
+          .map((c, idx) => ({ ...c, order: idx + 1 }));
+        localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(merged));
+        localStorage.setItem(STORAGE_KEYS.CALENDAR_CAT_SEEDED, 'true');
+        return merged;
+      }
+    }
+    if (catsChanged) {
+      localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(parsed));
+    }
+    return parsed;
   },
 
   saveCategories(categories: Category[], username = 'master', isDraftOnly = false): void {
@@ -841,9 +1033,24 @@ export const db = {
   getDraft(): DraftData {
     const pending = db.isDraftPending();
     if (pending) {
-      if (encryptedMemCache.draft) return encryptedMemCache.draft;
-      const fallback = readSyncFallback<DraftData | null>(STORAGE_KEYS.DRAFT, null);
-      if (fallback) return fallback;
+      const draftObj =
+        encryptedMemCache.draft || readSyncFallback<DraftData | null>(STORAGE_KEYS.DRAFT, null);
+      if (draftObj) {
+        if (
+          draftObj.config &&
+          !draftObj.config.defaultSubSpecsInitializedV1 &&
+          Array.isArray(draftObj.config.departments)
+        ) {
+          const ensured = ensureDefaultSubSpecializations(draftObj.config.departments);
+          if (ensured.changed) {
+            return {
+              ...draftObj,
+              config: { ...draftObj.config, departments: ensured.departments },
+            };
+          }
+        }
+        return draftObj;
+      }
     }
     return {
       config: db.getConfig(),
@@ -1044,7 +1251,11 @@ export const db = {
     return Boolean(m && m.username.trim() !== '' && isHashedPassword(m.passwordHash));
   },
 
-  async setupMasterAccount(username: string, password: string): Promise<void> {
+  async setupMasterAccount(username: string, password: string): Promise<boolean> {
+    // Hard lock: prevent overwriting an already configured owner account
+    if (db.isMasterConfigured()) {
+      return false;
+    }
     const users = db.getUsers();
     const existingIndex = users.findIndex((u) => u.role === 'master_owner');
     const hashed = await hashPassword(password);
@@ -1069,6 +1280,7 @@ export const db = {
     db.logAction(username, 'اعتماد بيانات الدخول', 'تم إنشاء واعتماد بيانات الدخول بنجاح');
     notifyLiveUpdate();
     void pushAccountsToCloud(nextUsers, true);
+    return true;
   },
 
   getSnapshots(): DatabaseSnapshot[] {
@@ -1205,18 +1417,29 @@ export const db = {
 
   getAnalytics(): AnalyticsData {
     if (!localStorage.getItem('eng_comm_analytics_v4_cleaned')) {
-      localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(initialAnalytics));
+      encryptedMemCache.analytics = { ...initialAnalytics };
+      persistEncrypted(STORAGE_KEYS.ANALYTICS, initialAnalytics);
       localStorage.setItem('eng_comm_analytics_v4_cleaned', 'true');
     }
 
-    const data = localStorage.getItem(STORAGE_KEYS.ANALYTICS);
     const logs = db.getAuditLogs();
-    if (!data) {
+    if (encryptedMemCache.analytics) {
+      return {
+        ...initialAnalytics,
+        ...encryptedMemCache.analytics,
+        calculatorUsage: encryptedMemCache.analytics.calculatorUsage || { gpa: 0, loans: 0 },
+        socialClicks: encryptedMemCache.analytics.socialClicks || [],
+        recentLogs: logs,
+      };
+    }
+
+    const parsed = readSyncFallback<AnalyticsData | null>(STORAGE_KEYS.ANALYTICS, null);
+    if (!parsed) {
       const init: AnalyticsData = { ...initialAnalytics, recentLogs: logs };
-      localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(init));
+      encryptedMemCache.analytics = init;
       return init;
     }
-    const parsed = safeJsonParse<AnalyticsData>(data, initialAnalytics);
+    encryptedMemCache.analytics = parsed;
     return {
       ...initialAnalytics,
       ...parsed,
@@ -1228,7 +1451,8 @@ export const db = {
 
   resetAnalytics(): void {
     const clean: AnalyticsData = { ...initialAnalytics, recentLogs: db.getAuditLogs() };
-    localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(clean));
+    encryptedMemCache.analytics = clean;
+    persistEncrypted(STORAGE_KEYS.ANALYTICS, clean);
     void pushAnalyticsToCloud(clean);
   },
 
@@ -1246,12 +1470,15 @@ export const db = {
     } else {
       analytics.deviceStats.desktop += 1;
     }
-    localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(analytics));
-    void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
-      totalVisits: increment(1),
-      [`deviceStats.${devKey}`]: increment(1),
-      updatedAt: Date.now(),
-    }).catch(() => {});
+    encryptedMemCache.analytics = analytics;
+    persistEncrypted(STORAGE_KEYS.ANALYTICS, analytics);
+    if (isVerifiedCloudSession()) {
+      void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
+        totalVisits: increment(1),
+        [`deviceStats.${devKey}`]: increment(1),
+        updatedAt: Date.now(),
+      }).catch(() => {});
+    }
   },
 
   trackLoginAttempt(success: boolean): void {
@@ -1261,22 +1488,28 @@ export const db = {
     } else {
       analytics.loginAttempts.failed += 1;
     }
-    localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(analytics));
-    void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
-      [`loginAttempts.${success ? 'success' : 'failed'}`]: increment(1),
-      updatedAt: Date.now(),
-    }).catch(() => {});
+    encryptedMemCache.analytics = analytics;
+    persistEncrypted(STORAGE_KEYS.ANALYTICS, analytics);
+    if (isVerifiedCloudSession()) {
+      void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
+        [`loginAttempts.${success ? 'success' : 'failed'}`]: increment(1),
+        updatedAt: Date.now(),
+      }).catch(() => {});
+    }
   },
 
   trackCalculatorUsage(type: 'gpa' | 'loans'): void {
     const analytics = db.getAnalytics();
     if (!analytics.calculatorUsage) analytics.calculatorUsage = { gpa: 0, loans: 0 };
     analytics.calculatorUsage[type] += 1;
-    localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(analytics));
-    void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
-      [`calculatorUsage.${type}`]: increment(1),
-      updatedAt: Date.now(),
-    }).catch(() => {});
+    encryptedMemCache.analytics = analytics;
+    persistEncrypted(STORAGE_KEYS.ANALYTICS, analytics);
+    if (isVerifiedCloudSession()) {
+      void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
+        [`calculatorUsage.${type}`]: increment(1),
+        updatedAt: Date.now(),
+      }).catch(() => {});
+    }
   },
 
   trackSocialClick(id: string, title: string): void {
@@ -1289,11 +1522,14 @@ export const db = {
     } else {
       analytics.socialClicks.push({ id, title, count: 1 });
     }
-    localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(analytics));
-    void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
-      socialClicks: analytics.socialClicks.slice(0, 100),
-      updatedAt: Date.now(),
-    }).catch(() => {});
+    encryptedMemCache.analytics = analytics;
+    persistEncrypted(STORAGE_KEYS.ANALYTICS, analytics);
+    if (isVerifiedCloudSession()) {
+      void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
+        socialClicks: analytics.socialClicks.slice(0, 100),
+        updatedAt: Date.now(),
+      }).catch(() => {});
+    }
   },
 
   trackDownload(itemId: string, title: string): void {
@@ -1305,12 +1541,15 @@ export const db = {
     } else {
       analytics.popularItems.push({ itemId, title, count: 1 });
     }
-    localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(analytics));
-    void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
-      downloadsCount: increment(1),
-      popularItems: analytics.popularItems.slice(0, 300),
-      updatedAt: Date.now(),
-    }).catch(() => {});
+    encryptedMemCache.analytics = analytics;
+    persistEncrypted(STORAGE_KEYS.ANALYTICS, analytics);
+    if (isVerifiedCloudSession()) {
+      void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
+        downloadsCount: increment(1),
+        popularItems: analytics.popularItems.slice(0, 300),
+        updatedAt: Date.now(),
+      }).catch(() => {});
+    }
   },
 
   trackCategoryVisit(categoryId: string): void {
@@ -1321,11 +1560,14 @@ export const db = {
     } else {
       analytics.categoryVisits.push({ categoryId, count: 1 });
     }
-    localStorage.setItem(STORAGE_KEYS.ANALYTICS, JSON.stringify(analytics));
-    void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
-      categoryVisits: analytics.categoryVisits.slice(0, 100),
-      updatedAt: Date.now(),
-    }).catch(() => {});
+    encryptedMemCache.analytics = analytics;
+    persistEncrypted(STORAGE_KEYS.ANALYTICS, analytics);
+    if (isVerifiedCloudSession()) {
+      void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
+        categoryVisits: analytics.categoryVisits.slice(0, 100),
+        updatedAt: Date.now(),
+      }).catch(() => {});
+    }
   },
 
   getFavourites(): string[] {

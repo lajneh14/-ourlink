@@ -40,31 +40,79 @@ export async function hashVaultPasscode(passcode: string): Promise<string> {
   return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-// Memory-only progressive brute-force limiter per portal
+// Escalating brute-force limiter persisted in sessionStorage per portal
+const LOCKOUT_STORAGE_PREFIX = 'eng_sec_lock_v2_';
 const authFailures = new Map<string, { count: number; lockedUntilMs: number }>();
 
+function loadLockEntry(scope: string): { count: number; lockedUntilMs: number } {
+  const mem = authFailures.get(scope);
+  if (mem) return mem;
+  try {
+    const raw = sessionStorage.getItem(`${LOCKOUT_STORAGE_PREFIX}${scope}`);
+    if (!raw) return { count: 0, lockedUntilMs: 0 };
+    const parsed = JSON.parse(raw) as { count?: unknown; lockedUntilMs?: unknown };
+    const entry = {
+      count: typeof parsed.count === 'number' && Number.isFinite(parsed.count) ? Math.max(0, Math.floor(parsed.count)) : 0,
+      lockedUntilMs: typeof parsed.lockedUntilMs === 'number' && Number.isFinite(parsed.lockedUntilMs) ? parsed.lockedUntilMs : 0,
+    };
+    authFailures.set(scope, entry);
+    return entry;
+  } catch {
+    return { count: 0, lockedUntilMs: 0 };
+  }
+}
+
+function saveLockEntry(scope: string, entry: { count: number; lockedUntilMs: number }): void {
+  authFailures.set(scope, entry);
+  try {
+    sessionStorage.setItem(`${LOCKOUT_STORAGE_PREFIX}${scope}`, JSON.stringify(entry));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function getAuthLockoutRemainingSeconds(scope: string): number {
-  const entry = authFailures.get(scope);
-  if (!entry) return 0;
+  const entry = loadLockEntry(scope);
   const remaining = entry.lockedUntilMs - Date.now();
   return remaining > 0 ? Math.ceil(remaining / 1000) : 0;
 }
 
 export function recordFailedAuthAttempt(scope: string): number {
-  const prev = authFailures.get(scope) ?? { count: 0, lockedUntilMs: 0 };
+  const prev = loadLockEntry(scope);
   const nextCount = prev.count + 1;
   let lockMs = 0;
-  if (nextCount >= 8) lockMs = 120_000;
+  if (nextCount >= 15) lockMs = 600_000;
+  else if (nextCount >= 12) lockMs = 300_000;
+  else if (nextCount >= 8) lockMs = 120_000;
   else if (nextCount >= 5) lockMs = 30_000;
-  authFailures.set(scope, {
+  saveLockEntry(scope, {
     count: nextCount,
-    lockedUntilMs: lockMs > 0 ? Date.now() + lockMs : 0,
+    lockedUntilMs: lockMs > 0 ? Date.now() + lockMs : prev.lockedUntilMs,
   });
   return lockMs > 0 ? Math.ceil(lockMs / 1000) : 0;
 }
 
 export function resetAuthAttempts(scope: string): void {
   authFailures.delete(scope);
+  try {
+    sessionStorage.removeItem(`${LOCKOUT_STORAGE_PREFIX}${scope}`);
+  } catch {
+    // ignore
+  }
+}
+
+export function validateAdminPassword(username: string, password: string): string | null {
+  const cleanUser = username.trim().toLowerCase();
+  if (!password || password.trim().length < 8) {
+    return 'كلمة المرور يجب أن لا تقل عن 8 خانات للأمان';
+  }
+  if (password.length > 256) {
+    return 'كلمة المرور طويلة جداً';
+  }
+  if (cleanUser && password.trim().toLowerCase() === cleanUser) {
+    return 'لا يمكن أن تكون كلمة المرور مطابقة لاسم المستخدم';
+  }
+  return null;
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {

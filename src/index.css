@@ -1,15 +1,22 @@
 @import "tailwindcss";
 
 /* ----------------------------------------------------------------
-   الهوية البصرية الموحّدة: #8F0012، #6B0010، #E8A800، #FFF8EE فقط
+   نظام الألوان 60-30-10:
+   60% خلفية كريمية هادئة (#FCFBF7 / #FFF9EF)
+   30% بطاقات بيضاء ناصعة (#FFFFFF) بحدود خفيفة جداً وظل ناعم
+   10% العنابي (#960112) مع لمسات الذهبي (#FFA800) والمشمشي (#F6A361)
    ---------------------------------------------------------------- */
 @theme {
-  --font-sans: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-sans: '29LT Bukra', 'Readex Pro', 'IBM Plex Sans Arabic', 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
-  --color-cream: #FFF8EE;
-  --color-burgundy: #8F0012;
-  --color-burgundy-dark: #6B0010;
-  --color-gold: #E8A800;
+  --color-cream: #FCFBF7;
+  --color-cream-warm: #FFF9EF;
+  --color-burgundy: #960112;
+  --color-burgundy-dark: #74000D;
+  --color-gold: #FFA800;
+  --color-apricot: #F6A361;
+  --color-ink: #1F0A0C;
+  --color-ink-muted: #5C5253;
 }
 
 :root {
@@ -18,13 +25,13 @@
 
 html {
   scroll-behavior: smooth;
-  background-color: #FFF8EE;
+  background-color: #FCFBF7;
 }
 
 body {
   font-family: var(--font-sans);
-  background-color: #FFF8EE;
-  color: #6B0010;
+  background-color: #FCFBF7;
+  color: #1F0A0C;
   direction: rtl;
   text-align: right;
   overflow-x: hidden;
@@ -33,54 +40,68 @@ body {
 }
 
 /* ----------------------------------------------------------------
-   البطاقات: استدارة متوسطة (13px)، حد ناعم من الهوية نفسها، رفع لطيف
+   البطاقات: خلفية بيج دافئة واضحة (#F3E5CE) بإطار خمري واضح
    ---------------------------------------------------------------- */
 .portal-card {
-  background-color: #FFF8EE;
-  border: 1.5px solid #8F0012;
-  border-radius: 13px;
-  box-shadow: 0 1px 3px rgba(107, 0, 16, 0.06);
+  background-color: #F3E5CE;
+  border: 1px solid #960112;
+  border-radius: 18px;
+  box-shadow:
+    0 3px 12px -3px rgba(31, 10, 12, 0.05),
+    0 1px 3px rgba(150, 1, 18, 0.05);
   transition:
-    transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 200ms ease,
-    box-shadow 200ms ease;
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 200ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
 }
 
 .portal-card:hover {
-  transform: translateY(-2px);
-  border-color: #6B0010;
-  box-shadow: 0 6px 18px rgba(107, 0, 16, 0.12);
+  transform: translateY(-4px);
+  background-color: #EAD7B7;
+  border-color: #74000D;
+  box-shadow:
+    0 14px 30px -6px rgba(150, 1, 18, 0.14),
+    0 4px 12px rgba(31, 10, 12, 0.06);
 }
 
 .portal-card:active {
-  transform: translateY(0);
+  transform: translateY(-1px);
+}
+
+.section-heading-underline {
+  display: inline-block;
+  border-bottom: 3px solid #FFA800;
+  padding-bottom: 6px;
 }
 
 /* الأزرار الأساسية العنابية */
 .btn-burgundy {
-  background-color: #8F0012;
-  color: #FFF8EE;
-  border-radius: 10px;
+  background-color: #960112;
+  color: #FFFFFF;
+  border-radius: 12px;
   transition:
     background-color 180ms ease,
-    transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease;
 }
 
 .btn-burgundy:hover {
-  background-color: #6B0010;
+  background-color: #74000D;
+  box-shadow: 0 6px 16px -3px rgba(150, 1, 18, 0.28);
 }
 
 .btn-burgundy:active {
   transform: scale(0.98);
 }
 
-/* حركة الظهور التدريجي الهادئ عند التمرير (Fade + انزلاق قصير) */
+/* حركة الظهور التدريجي الهادئ عند التمرير */
 .reveal-item {
   opacity: 0;
   transform: translate3d(0, 14px, 0);
   transition:
-    opacity 480ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 460ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .reveal-item.is-visible {
@@ -104,11 +125,11 @@ body {
   animation: softFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* حركة واضحة عند دخول أي قسم ليشعر المستخدم بالانتقال */
+/* حركة دخول القسم والشاشة الخمرية المنسحبة */
 @keyframes sectionPageEnter {
   0% {
     opacity: 0;
-    transform: translate3d(-28px, 14px, 0) scale(0.985);
+    transform: translate3d(-24px, 12px, 0) scale(0.988);
   }
   100% {
     opacity: 1;
@@ -150,8 +171,8 @@ body {
   top: 0;
   left: 0;
   right: 0;
-  height: 3.5px;
-  background: linear-gradient(90deg, #E8A800 0%, #8F0012 50%, #E8A800 100%);
+  height: 3px;
+  background: linear-gradient(90deg, #68000B 0%, #960112 50%, #74000D 100%);
   transform-origin: right center;
   z-index: 60;
   pointer-events: none;
@@ -163,7 +184,6 @@ body {
   animation: underlineGrow 420ms 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* شاشة خمرية تنسحب عند دخول قسم/فرع وتنسحب بالاتجاه المعاكس عند الخروج */
 @keyframes burgundyCurtainEnter {
   0% {
     transform: translate3d(100%, 0, 0);
@@ -205,48 +225,152 @@ body {
 }
 
 /* ----------------------------------------------------------------
-   خلفية الـ Hero: شبكة مربعات خمرية داكنة (#6B0010) متحركة بهدوء LTR
+   خلفية الـ Hero الخمرية: شبكة مربعات صغيرة متحركة + موشن إضاءة وأشكال هندسية
    ---------------------------------------------------------------- */
-@keyframes heroGridDriftLtr {
-  from {
-    transform: translate3d(-56px, 0, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes heroGridDriftSlow {
-  from {
-    transform: translate3d(-112px, -28px, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
 .hero-grid-layer {
   position: absolute;
-  inset: 0;
+  inset: -54px;
   pointer-events: none;
+  will-change: transform;
 }
 
 .hero-grid-layer-main {
   background-image:
-    linear-gradient(to right, rgba(107, 0, 16, 0.5) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(107, 0, 16, 0.5) 1px, transparent 1px);
-  background-size: 12px 12px;
+    linear-gradient(to right, rgba(255, 249, 239, 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 249, 239, 0.1) 1px, transparent 1px);
+  background-size: 18px 18px;
+  animation: heroGridPan 12s linear infinite;
 }
 
 .hero-grid-layer-accent {
   background-image:
-    linear-gradient(to right, rgba(107, 0, 16, 0.2) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(107, 0, 16, 0.2) 1px, transparent 1px);
-  background-size: 6px 6px;
+    linear-gradient(to right, rgba(255, 168, 0, 0.085) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 168, 0, 0.085) 1px, transparent 1px);
+  background-size: 54px 54px;
+  animation: heroGridAccentPan 24s linear infinite;
+}
+
+.hero-shimmer-beam {
+  position: absolute;
+  inset: -30%;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 38%,
+    rgba(255, 249, 239, 0.08) 49%,
+    rgba(255, 168, 0, 0.1) 52%,
+    transparent 62%
+  );
+  animation: heroShimmerSweep 9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes heroGridPan {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-18px, 18px, 0);
+  }
+}
+
+@keyframes heroGridAccentPan {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(54px, -54px, 0);
+  }
+}
+
+@keyframes heroShimmerSweep {
+  0% {
+    transform: translate3d(-35%, 0, 0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.9;
+  }
+  55% {
+    opacity: 0.9;
+  }
+  80%, 100% {
+    transform: translate3d(35%, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes heroPulseDiamond {
+  0%, 100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1.16) rotate(45deg);
+    opacity: 1;
+  }
+}
+
+@keyframes heroDotFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.4;
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+    opacity: 0.95;
+  }
+}
+
+@keyframes geoDriftSlow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-10px, 8px, 0) rotate(12deg);
+  }
+}
+
+@keyframes geoDriftReverse {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(10px, -8px, 0) rotate(-12deg);
+  }
+}
+
+.geo-drift-slow {
+  animation: geoDriftSlow 14s ease-in-out infinite;
+  will-change: transform;
+}
+
+.geo-drift-reverse {
+  animation: geoDriftReverse 16s ease-in-out infinite;
+  will-change: transform;
+}
+
+.hero-diamond-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: heroPulseDiamond 7s ease-in-out infinite;
+}
+
+.hero-dot-float {
+  animation: heroDotFloat 5s ease-in-out infinite;
+}
+
+.hero-dot-float-delay {
+  animation: heroDotFloat 6.2s ease-in-out 1.4s infinite;
+}
+
+.calc-golden-dots {
+  background-image: radial-gradient(rgba(255, 168, 0, 0.24) 1.4px, transparent 1.4px);
+  background-size: 24px 24px;
 }
 
 /* ----------------------------------------------------------------
-   شريط التخصصات الأفقي الرفيع (≤ 88px) على الخلفية الخمرية + تلاشي الأطراف
+   أشرطة التمرير الأفقية النظيفة للجوال
    ---------------------------------------------------------------- */
 .dept-strip-scroller {
   scrollbar-width: none;
@@ -257,130 +381,32 @@ body {
   display: none;
 }
 
-.dept-chip {
-  background-color: #FFF8EE;
-  border: 1.5px solid #FFF8EE;
-  color: #6B0010;
-  box-shadow: 0 3px 10px rgba(107, 0, 16, 0.2);
-  transition:
-    background-color 200ms ease,
-    border-color 200ms ease,
-    color 200ms ease,
-    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 200ms ease;
-}
-
-.dept-chip:hover,
-.dept-chip:focus-visible,
-.dept-chip[aria-pressed='true'] {
-  background-color: #6B0010;
-  border-color: #E8A800;
-  color: #FFF8EE;
-  box-shadow: 0 6px 16px rgba(107, 0, 16, 0.32);
-}
-
-.dept-chip:hover {
-  transform: translateY(-2px);
-}
-
-.dept-chip .dept-chip-icon {
-  color: #6B0010;
-  transition: color 200ms ease;
-}
-
-.dept-chip:hover .dept-chip-icon,
-.dept-chip:focus-visible .dept-chip-icon,
-.dept-chip[aria-pressed='true'] .dept-chip-icon {
-  color: #E8A800;
-}
-
-/* لوحة شرح التخصص المغلقة افتراضياً (ارتفاع 0 وشفافية 0) */
-.dept-drawer {
-  max-height: 0;
-  opacity: 0;
-  overflow: hidden;
-  transition:
-    max-height 340ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 260ms ease;
-}
-
-.dept-drawer.is-open {
-  max-height: 460px;
-  opacity: 1;
-}
-
-/* حركة دخول محتوى التخصص عند التبديل */
-@keyframes deptPanelEnter {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 8px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.dept-panel-animate {
-  animation: deptPanelEnter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-/* الرسم الذاتي لخطوط الأيقونات عند الظهور */
+/* حركة أيقونات التخصصات الهندسية داخل صفحات التخصص والبوصله */
 @keyframes deptStrokeDraw {
-  from {
-    stroke-dashoffset: 1;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
 }
-
 .dept-draw {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   animation: deptStrokeDraw 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* 1) الكهربائية: وميض البرق + شرارات صغيرة */
 @keyframes deptBoltFlash {
-  0%, 100% {
-    opacity: 1;
-  }
-  18% {
-    opacity: 0.45;
-  }
-  26% {
-    opacity: 1;
-  }
-  42% {
-    opacity: 0.65;
-  }
-  52% {
-    opacity: 1;
-  }
+  0%, 100% { opacity: 1; }
+  18% { opacity: 0.45; }
+  26% { opacity: 1; }
+  42% { opacity: 0.65; }
+  52% { opacity: 1; }
 }
-
 @keyframes deptSparkPop {
-  0%, 60%, 100% {
-    opacity: 0;
-    transform: scale(0.6);
-  }
-  72% {
-    opacity: 1;
-    transform: scale(1.1);
-  }
-  88% {
-    opacity: 0;
-    transform: scale(1.25);
-  }
+  0%, 60%, 100% { opacity: 0; transform: scale(0.6); }
+  72% { opacity: 1; transform: scale(1.1); }
+  88% { opacity: 0; transform: scale(1.25); }
 }
-
 .dept-bolt {
-  animation:
-    deptStrokeDraw 0.85s ease forwards,
-    deptBoltFlash 2.6s ease-in-out 0.85s infinite;
+  animation: deptStrokeDraw 0.85s ease forwards, deptBoltFlash 2.6s ease-in-out 0.85s infinite;
 }
-
 .dept-spark {
   transform-box: fill-box;
   transform-origin: center;
@@ -391,123 +417,60 @@ body {
 .dept-spark-2 { animation-delay: 0.7s; }
 .dept-spark-3 { animation-delay: 1.3s; }
 
-/* 2) الميكانيكية: مكبس يصعد وينزل */
 @keyframes deptPistonMove {
-  0%, 100% {
-    transform: translateY(-4px);
-  }
-  50% {
-    transform: translateY(5px);
-  }
+  0%, 100% { transform: translateY(-4px); }
+  50% { transform: translateY(5px); }
 }
+.dept-piston { animation: deptPistonMove 2.2s ease-in-out infinite; }
 
-.dept-piston {
-  animation: deptPistonMove 2.2s ease-in-out infinite;
-}
-
-/* 3) الطيران: طائرة ركاب جانبية ترتفع بزاوية إقلاع نحو اليمين مع مسار متقطع يتلاشى */
 @keyframes deptPlaneGlide {
-  0%, 100% {
-    transform: translate(-1.5px, 1.5px) rotate(-12deg);
-  }
-  50% {
-    transform: translate(2.5px, -3.5px) rotate(-18deg);
-  }
+  0%, 100% { transform: translate(-1.5px, 1.5px) rotate(-12deg); }
+  50% { transform: translate(2.5px, -3.5px) rotate(-18deg); }
 }
-
 @keyframes deptTrailDash {
-  0% {
-    stroke-dashoffset: 1;
-    opacity: 0;
-  }
-  30% {
-    opacity: 0.95;
-  }
-  70% {
-    stroke-dashoffset: 0;
-    opacity: 0.85;
-  }
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 0;
-  }
+  0% { stroke-dashoffset: 1; opacity: 0; }
+  30% { opacity: 0.95; }
+  70% { stroke-dashoffset: 0; opacity: 0.85; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
 }
-
 .dept-plane {
   transform-box: fill-box;
   transform-origin: center;
   animation: deptPlaneGlide 3s ease-in-out infinite;
 }
-
 .dept-flight-trail {
   stroke-dasharray: 0.22 0.16;
   animation: deptTrailDash 2.6s ease-in-out infinite;
 }
 
-/* 4) المدنية: مبنى وجسر يرتفعان بهدوء من الأسفل */
 @keyframes deptRiseGentle {
-  0% {
-    transform: translateY(5px);
-    opacity: 0.25;
-  }
-  25%, 80% {
-    transform: translateY(0);
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(3px);
-    opacity: 0.65;
-  }
+  0% { transform: translateY(5px); opacity: 0.25; }
+  25%, 80% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(3px); opacity: 0.65; }
 }
-
 .dept-rise {
   transform-origin: 50% 54px;
   animation: deptRiseGentle 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
 }
-.dept-rise-2 {
-  animation-delay: 0.35s;
-}
+.dept-rise-2 { animation-delay: 0.35s; }
 
-/* 5) الطبية الحيوية: نبض قلب متدفق */
 @keyframes deptEcgFlow {
-  0% {
-    stroke-dashoffset: 1;
-    opacity: 0.25;
-  }
-  18% {
-    opacity: 1;
-  }
-  65% {
-    stroke-dashoffset: 0;
-    opacity: 1;
-  }
-  100% {
-    stroke-dashoffset: -1;
-    opacity: 0.2;
-  }
+  0% { stroke-dashoffset: 1; opacity: 0.25; }
+  18% { opacity: 1; }
+  65% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: -1; opacity: 0.2; }
 }
-
 .dept-ecg {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   animation: deptEcgFlow 2.5s ease-in-out infinite;
 }
 
-/* 6) الكيميائية: فقاعات صاعدة من الدورق */
 @keyframes deptBubbleRise {
-  0% {
-    transform: translateY(2px) scale(0.7);
-    opacity: 0;
-  }
-  25% {
-    opacity: 0.95;
-  }
-  100% {
-    transform: translateY(-20px) scale(1.1);
-    opacity: 0;
-  }
+  0% { transform: translateY(2px) scale(0.7); opacity: 0; }
+  25% { opacity: 0.95; }
+  100% { transform: translateY(-20px) scale(1.1); opacity: 0; }
 }
-
 .dept-bubble {
   transform-box: fill-box;
   transform-origin: center;
@@ -517,21 +480,11 @@ body {
 .dept-bubble-2 { animation-delay: 0.8s; }
 .dept-bubble-3 { animation-delay: 1.5s; }
 
-/* 7) الصناعية: سحب دخان خفيفة من المدخنة */
 @keyframes deptSmokeFloat {
-  0% {
-    transform: translate(0, 2px) scale(0.7);
-    opacity: 0;
-  }
-  30% {
-    opacity: 0.65;
-  }
-  100% {
-    transform: translate(5px, -10px) scale(1.25);
-    opacity: 0;
-  }
+  0% { transform: translate(0, 2px) scale(0.7); opacity: 0; }
+  30% { opacity: 0.65; }
+  100% { transform: translate(5px, -10px) scale(1.25); opacity: 0; }
 }
-
 .dept-smoke {
   transform-box: fill-box;
   transform-origin: center;
@@ -541,27 +494,22 @@ body {
 .dept-smoke-2 { animation-delay: 1s; }
 .dept-smoke-3 { animation-delay: 2s; }
 
-/* 8) النووية: مدارات تدور حول النواة */
 @keyframes deptOrbit1 {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
 }
-
 @keyframes deptOrbit2 {
   from { transform: rotate(60deg); }
   to { transform: rotate(420deg); }
 }
-
 @keyframes deptOrbit3 {
   from { transform: rotate(-60deg); }
   to { transform: rotate(-420deg); }
 }
-
 @keyframes deptNucleusPulse {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.18); }
 }
-
 .dept-orbit {
   transform-box: view-box;
   transform-origin: 32px 32px;
@@ -569,72 +517,34 @@ body {
 .dept-orbit-1 { animation: deptOrbit1 7s linear infinite; }
 .dept-orbit-2 { animation: deptOrbit2 9.5s linear infinite; }
 .dept-orbit-3 { animation: deptOrbit3 11.5s linear infinite; }
-
 .dept-nucleus {
   transform-box: fill-box;
   transform-origin: center;
   animation: deptNucleusPulse 2.4s ease-in-out infinite;
 }
 
-/* تسريع حركة أيقونة التخصص عند hover / اللمس */
-.dept-chip:hover .dept-bolt,
-.dept-chip[aria-pressed='true'] .dept-bolt,
-.dept-panel-icon:hover .dept-bolt { animation-duration: 0.85s, 1s; }
-.dept-chip:hover .dept-spark,
-.dept-chip[aria-pressed='true'] .dept-spark,
-.dept-panel-icon:hover .dept-spark { animation-duration: 0.9s; }
-.dept-chip:hover .dept-piston,
-.dept-chip[aria-pressed='true'] .dept-piston,
-.dept-panel-icon:hover .dept-piston { animation-duration: 0.85s; }
-.dept-chip:hover .dept-plane,
-.dept-chip[aria-pressed='true'] .dept-plane,
-.dept-panel-icon:hover .dept-plane { animation-duration: 1.05s; }
-.dept-chip:hover .dept-flight-trail,
-.dept-chip[aria-pressed='true'] .dept-flight-trail,
-.dept-panel-icon:hover .dept-flight-trail { animation-duration: 0.85s; }
-.dept-chip:hover .dept-rise,
-.dept-chip[aria-pressed='true'] .dept-rise,
-.dept-panel-icon:hover .dept-rise { animation-duration: 1.5s; }
-.dept-chip:hover .dept-ecg,
-.dept-chip[aria-pressed='true'] .dept-ecg,
-.dept-panel-icon:hover .dept-ecg { animation-duration: 1.1s; }
-.dept-chip:hover .dept-bubble,
-.dept-chip[aria-pressed='true'] .dept-bubble,
-.dept-panel-icon:hover .dept-bubble { animation-duration: 1.05s; }
-.dept-chip:hover .dept-smoke,
-.dept-chip[aria-pressed='true'] .dept-smoke,
-.dept-panel-icon:hover .dept-smoke { animation-duration: 1.25s; }
-.dept-chip:hover .dept-orbit-1,
-.dept-chip[aria-pressed='true'] .dept-orbit-1,
-.dept-panel-icon:hover .dept-orbit-1 { animation-duration: 2.6s; }
-.dept-chip:hover .dept-orbit-2,
-.dept-chip[aria-pressed='true'] .dept-orbit-2,
-.dept-panel-icon:hover .dept-orbit-2 { animation-duration: 3.4s; }
-.dept-chip:hover .dept-orbit-3,
-.dept-chip[aria-pressed='true'] .dept-orbit-3,
-.dept-panel-icon:hover .dept-orbit-3 { animation-duration: 4.1s; }
-.dept-chip:hover .dept-nucleus,
-.dept-chip[aria-pressed='true'] .dept-nucleus,
-.dept-panel-icon:hover .dept-nucleus { animation-duration: 1s; }
-
 /* ----------------------------------------------------------------
-   أشرطة الحاسبتين العريضة + الرسومات المتحركة
+   بطاقات الحاسبات البارزة (Spotlight Cards)
    ---------------------------------------------------------------- */
 .calc-banner {
-  border-radius: 16px;
-  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms ease;
+  border-radius: 20px;
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease,
+    box-shadow 220ms ease;
 }
 
 .calc-banner:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 14px 28px rgba(107, 0, 16, 0.24);
+  transform: translateY(-4px);
+  box-shadow:
+    0 18px 36px -10px rgba(150, 1, 18, 0.14),
+    0 6px 14px rgba(31, 10, 12, 0.05);
 }
 
 .calc-banner:active {
   transform: translateY(-1px);
 }
 
-/* أيقونات الحاسبات ثابتة تماماً بدون حركة */
 .calc-key,
 .calc-screen-val,
 .loans-ring-fill,
@@ -642,13 +552,139 @@ body {
   animation: none !important;
 }
 
-/* وضوح حلقة التركيز للوحة المفاتيح */
+/* ----------------------------------------------------------------
+   حركة بوصلة التخصصات الهندسية (Compass Motion)
+   ---------------------------------------------------------------- */
+@keyframes compassRingSpinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes compassRingSpinReverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes compassSweepArc {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes compassHubBreath {
+  0%, 100% {
+    opacity: 0.22;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes compassDialEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.92) rotate(-14deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes compassSectorIn {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes compassRimDraw {
+  from {
+    stroke-dashoffset: 220;
+    opacity: 0.25;
+  }
+  to {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+}
+
+@keyframes compassTextSwap {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.compass-ring-slow {
+  transform-box: view-box;
+  transform-origin: 290px 290px;
+  animation: compassRingSpinSlow 80s linear infinite;
+}
+
+.compass-ring-reverse {
+  transform-box: view-box;
+  transform-origin: 290px 290px;
+  animation: compassRingSpinReverse 42s linear infinite;
+}
+
+.compass-sweep-arc {
+  transform-box: view-box;
+  transform-origin: 290px 290px;
+  animation: compassSweepArc 14s linear infinite;
+}
+
+.compass-hub-halo {
+  transform-box: view-box;
+  transform-origin: 290px 290px;
+  animation: compassHubBreath 3.6s ease-in-out infinite;
+}
+
+.compass-dial-enter {
+  transform-origin: center center;
+  animation: compassDialEnter 850ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.compass-sector-in {
+  transform-box: view-box;
+  transform-origin: 290px 290px;
+  animation: compassSectorIn 540ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.compass-sector-group {
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.compass-rim-active {
+  stroke-dasharray: 220;
+  animation: compassRimDraw 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.compass-center-text {
+  animation: compassTextSwap 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.compass-needle-arm {
+  transform-box: view-box;
+  transform-origin: 290px 290px;
+  transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 :focus-visible {
-  outline: 2px solid #8F0012;
+  outline: 2px solid #960112;
   outline-offset: 2px;
 }
 
-/* احترام تفضيل تقليل الحركة: إيقاف جميع الحركات المستمرة */
+/* احترام تفضيل تقليل الحركة */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -663,10 +699,10 @@ body {
   .btn-burgundy,
   .animate-fadeIn,
   .hero-grid-layer,
-  .dept-chip,
-  .dept-chip-icon,
-  .dept-drawer,
-  .dept-panel-animate,
+  .hero-shimmer-beam,
+  .hero-diamond-pulse,
+  .hero-dot-float,
+  .hero-dot-float-delay,
   .dept-draw,
   .dept-bolt,
   .dept-spark,
@@ -679,20 +715,29 @@ body {
   .dept-smoke,
   .dept-orbit,
   .dept-nucleus,
-  .calc-key,
-  .calc-screen-val,
-  .loans-ring-fill,
-  .loans-core-pulse,
   .section-enter-view,
   .section-arrival-bar,
   .section-underline-grow,
   .burgundy-curtain-enter,
-  .burgundy-curtain-exit {
+  .burgundy-curtain-exit,
+  .geo-drift-slow,
+  .geo-drift-reverse,
+  .compass-ring-slow,
+  .compass-ring-reverse,
+  .compass-sweep-arc,
+  .compass-hub-halo,
+  .compass-dial-enter,
+  .compass-sector-in,
+  .compass-sector-group,
+  .compass-rim-active,
+  .compass-center-text,
+  .compass-needle-arm {
     transition: none !important;
     animation: none !important;
   }
   .dept-draw,
-  .dept-ecg {
+  .dept-ecg,
+  .compass-rim-active {
     stroke-dashoffset: 0 !important;
     opacity: 1 !important;
   }
@@ -702,11 +747,5 @@ body {
   }
   .dept-spark {
     opacity: 0 !important;
-  }
-  .calc-val-1 {
-    opacity: 1 !important;
-  }
-  .loans-ring-fill {
-    stroke-dasharray: 62 100 !important;
   }
 }

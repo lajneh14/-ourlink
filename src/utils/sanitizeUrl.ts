@@ -72,15 +72,20 @@ export function sanitizeImageUrl(raw?: string | null, fallback = ''): string {
   }
 }
 
+const BASE64_BODY_RE = /^[A-Za-z0-9+/=\s]+$/;
+
 export function sanitizeDownloadDataUrl(raw?: string | null): string | null {
   if (!raw || typeof raw !== 'string') return null;
   const cleaned = raw.replace(CONTROL_CHARS_RE, '').trim();
   if (!cleaned) return null;
 
   const lower = cleaned.toLowerCase();
-  const isSafeData = SAFE_DOWNLOAD_DATA_PREFIXES.some((prefix) => lower.startsWith(prefix));
-  if (isSafeData) {
-    return cleaned;
+  if (lower.startsWith('data:image/svg')) return null;
+
+  const matchedPrefix = SAFE_DOWNLOAD_DATA_PREFIXES.find((prefix) => lower.startsWith(prefix));
+  if (matchedPrefix) {
+    const body = cleaned.slice(matchedPrefix.length);
+    return body.length > 0 && BASE64_BODY_RE.test(body) ? cleaned : null;
   }
 
   return sanitizeExternalUrl(cleaned);

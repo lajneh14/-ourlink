@@ -25,6 +25,22 @@ export default defineConfig(() => {
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
+
+          // حقن ملفات JS و CSS المولّدة داخل dist/sw.js ليعمل التطبيق كاملاً دون إنترنت
+          const distSwPath = path.resolve(distDir, 'sw.js');
+          const builtAssetsDir = path.resolve(distDir, 'assets');
+          if (fs.existsSync(distSwPath) && fs.existsSync(builtAssetsDir)) {
+            const bundlePaths = fs
+              .readdirSync(builtAssetsDir)
+              .filter((file) => /\.(js|css|svg|png|woff2?)$/i.test(file))
+              .map((file) => `/assets/${file}`);
+            const swSource = fs.readFileSync(distSwPath, 'utf8');
+            const updatedSw = swSource.replace(
+              'const BUILD_ASSETS = [];',
+              `const BUILD_ASSETS = ${JSON.stringify(bundlePaths)};`
+            );
+            fs.writeFileSync(distSwPath, updatedSw, 'utf8');
+          }
         },
       },
     ],

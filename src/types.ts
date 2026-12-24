@@ -69,6 +69,17 @@ export interface Resource {
   viewsCount?: number;
 }
 
+export interface AcademicEvent {
+  id: string;
+  title: string;
+  targetDate: string;
+  description?: string;
+  isActive?: boolean;
+  actionLabel?: string;
+  actionUrl?: string;
+  categoryId?: string;
+}
+
 export interface Category {
   id: string;
   name: string;
@@ -80,6 +91,7 @@ export interface Category {
   displayMode?: ContentDisplayMode;
   contentFormat?: ContentFormatMode;
   allowViewerModeSwitch?: boolean;
+  showAcademicCalendar?: boolean;
   introText?: string;
   attachments?: ResourceAttachment[];
 }
@@ -89,6 +101,59 @@ export interface HeroStatConfig {
   label: string;
   value: number;
   suffix: string;
+}
+
+export type SubSpecDisplayMode =
+  | 'cards'
+  | 'two_column'
+  | 'inline_full'
+  | 'accordion'
+  | 'tabs'
+  | 'timeline'
+  | 'all';
+
+export type SubSpecFieldKind =
+  | 'text'
+  | 'list'
+  | 'link'
+  | 'file'
+  | 'text_and_link'
+  | 'text_and_file';
+
+export type SubSpecFieldStyle = 'card' | 'highlight' | 'plain' | 'collapsed';
+
+export interface SubSpecField {
+  id: string;
+  title: string;
+  kind: SubSpecFieldKind;
+  content?: string;
+  url?: string;
+  linkLabel?: string;
+  fileDataUrl?: string;
+  fileName?: string;
+  layout?: 'full' | 'half';
+  style?: SubSpecFieldStyle;
+  isActive?: boolean;
+}
+
+export interface SubSpecSectionVisibility {
+  description?: boolean;
+  treePlan?: boolean;
+  studies?: boolean;
+  careers?: boolean;
+  extraNotes?: boolean;
+  attachments?: boolean;
+  studyPlanLink?: boolean;
+  resourcesLink?: boolean;
+  groupLink?: boolean;
+}
+
+export interface SubSpecTreePlan {
+  title?: string;
+  url?: string;
+  fileDataUrl?: string;
+  fileName?: string;
+  note?: string;
 }
 
 export interface SubSpecializationConfig {
@@ -102,10 +167,13 @@ export interface SubSpecializationConfig {
     resources: string;
     group: string;
   };
-  displayMode?: 'cards' | 'inline_full' | 'accordion' | 'all';
+  displayMode?: SubSpecDisplayMode;
   contentFormat?: ContentFormatMode;
   extraNotes?: string;
   attachments?: ResourceAttachment[];
+  treePlan?: SubSpecTreePlan;
+  sectionVisibility?: SubSpecSectionVisibility;
+  customFields?: SubSpecField[];
   isActive?: boolean;
 }
 
@@ -164,11 +232,24 @@ export interface SiteConfig {
   departments?: DepartmentConfig[];
   deptHubTitle?: string;
   deptHubSubtitle?: string;
+  deptCompassTitle?: string;
+  deptCompassSubtitle?: string;
+  deptCompassAllLabel?: string;
+  deptCompassDialTitle?: string;
+  deptCompassDialHint?: string;
+  deptSubsHeading?: string;
+  deptNoSubsText?: string;
+  deptSubCtaLabel?: string;
+  showDeptDescription?: boolean;
   deptStudiesHeading?: string;
   deptCareersHeading?: string;
+  deptDescriptionHeading?: string;
+  deptTreePlanHeading?: string;
   deptStudyPlanLabel?: string;
   deptResourcesLabel?: string;
   deptGroupLabel?: string;
+  deptNotesHeading?: string;
+  deptAttachmentsHeading?: string;
   showMenuDrawer?: boolean;
   menuTitle?: string;
   menuSubtitle?: string;
@@ -204,8 +285,25 @@ export interface SiteConfig {
   loansCalculatorCta?: string;
   loansCalculatorUrl?: string;
   sectionsTitle?: string;
+  sectionsSubtitle?: string;
+  sectionBrowseLabel?: string;
+  sectionSoonLabel?: string;
   socialSectionTitle?: string;
+  socialSectionSubtitle?: string;
+  navDepartmentsLabel?: string;
+  navCalculatorsLabel?: string;
+  searchPlaceholder?: string;
   introText?: string;
+  showAcademicCalendar?: boolean;
+  academicEvents?: AcademicEvent[];
+  calendarEyebrow?: string;
+  calendarSectionTitle?: string;
+  calendarSectionSubtitle?: string;
+  calendarHideEnded?: boolean;
+  calendarEndedBadgeText?: string;
+  calendarEmptyText?: string;
+  calendarCategoryInitialized?: boolean;
+  defaultSubSpecsInitializedV1?: boolean;
 }
 
 export interface DatabaseSnapshot {

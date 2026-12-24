@@ -31,7 +31,7 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, itemCount,
   return (
     <div
       onClick={onClick}
-      className="group bg-white rounded-2xl p-6 shadow-sm hover:shadow-lg transition-all duration-300 border border-[#EEDDBF] hover:border-[#FFA800] cursor-pointer flex flex-col justify-between relative overflow-hidden"
+      className="group bg-white rounded-2xl p-6 shadow-sm hover:shadow-lg transition-all duration-300 border border-[#960112] hover:border-[#74000D] cursor-pointer flex flex-col justify-between relative overflow-hidden"
     >
       {/* Subtle top warm accent line */}
       <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-[#5E000B] to-[#960112] opacity-80 group-hover:opacity-100 transition" />
@@ -39,10 +39,10 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, itemCount,
       <div>
         {/* Top Icon & Count badge */}
         <div className="flex items-center justify-between mb-4">
-          <div className="w-12 h-12 bg-[#5E000B] rounded-xl flex items-center justify-center shadow-inner border border-[#FFA800]/30 transition group-hover:scale-105">
+          <div className="w-12 h-12 bg-[#5E000B] rounded-xl flex items-center justify-center shadow-inner border border-[#960112] transition group-hover:scale-105">
             {getCategoryIcon(category.iconName)}
           </div>
-          <span className="bg-[#FFF9EF] text-[#5E000B] text-xs font-bold px-3 py-1 rounded-full border border-[#FFA800]/40">
+          <span className="bg-[#FFF9EF] text-[#5E000B] text-xs font-bold px-3 py-1 rounded-full border border-[#960112]/60">
             {itemCount} موارد
           </span>
         </div>
@@ -57,7 +57,7 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, itemCount,
       </div>
 
       {/* Bottom Action Hint */}
-      <div className="mt-5 pt-3 border-t border-gray-100 flex items-center justify-between text-xs font-bold text-[#960112]">
+      <div className="mt-5 pt-3 border-t border-[#960112]/40 flex items-center justify-between text-xs font-bold text-[#960112]">
         <span>تصفح القسم</span>
         <ChevronLeft className="w-4 h-4 transform group-hover:-translate-x-1 transition text-[#FFA800]" />
       </div>

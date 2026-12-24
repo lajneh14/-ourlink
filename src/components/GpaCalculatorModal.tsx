@@ -53,7 +53,7 @@ export const GpaCalculatorModal: React.FC<GpaCalculatorModalProps> = ({ onClose 
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
-      <div className="bg-[#FFF9EF] rounded-3xl max-w-lg w-full p-6 md:p-8 shadow-2xl border-4 border-[#FFA800] relative max-h-[90vh] overflow-y-auto">
+      <div className="bg-[#FFF9EF] rounded-3xl max-w-lg w-full p-6 md:p-8 shadow-2xl border-2 border-[#960112] relative max-h-[90vh] overflow-y-auto">
         
         <button
           onClick={onClose}
@@ -73,7 +73,7 @@ export const GpaCalculatorModal: React.FC<GpaCalculatorModalProps> = ({ onClose 
         </div>
 
         {/* Previous Cumulative Inputs */}
-        <div className="grid grid-cols-2 gap-4 mb-6 bg-white p-4 rounded-2xl border border-[#EEDDBF]">
+        <div className="grid grid-cols-2 gap-4 mb-6 bg-white p-4 rounded-2xl border border-[#960112]/65">
           <div>
             <label className="block text-xs font-bold text-[#5E000B] mb-1">المعدل التراكمي السابق</label>
             <input
@@ -82,7 +82,7 @@ export const GpaCalculatorModal: React.FC<GpaCalculatorModalProps> = ({ onClose 
               max="4.0"
               value={prevGpa}
               onChange={(e) => setPrevGpa(parseFloat(e.target.value) || 0)}
-              className="w-full px-3 py-2 bg-[#FFF9EF] text-sm font-bold rounded-xl border border-gray-300"
+              className="w-full px-3 py-2 bg-[#FFF9EF] text-sm font-bold rounded-xl border border-[#960112]/65"
             />
           </div>
           <div>
@@ -91,7 +91,7 @@ export const GpaCalculatorModal: React.FC<GpaCalculatorModalProps> = ({ onClose 
               type="number"
               value={prevHours}
               onChange={(e) => setPrevHours(parseInt(e.target.value) || 0)}
-              className="w-full px-3 py-2 bg-[#FFF9EF] text-sm font-bold rounded-xl border border-gray-300"
+              className="w-full px-3 py-2 bg-[#FFF9EF] text-sm font-bold rounded-xl border border-[#960112]/65"
             />
           </div>
         </div>
@@ -110,7 +110,7 @@ export const GpaCalculatorModal: React.FC<GpaCalculatorModalProps> = ({ onClose 
           </div>
 
           {courses.map((course) => (
-            <div key={course.id} className="flex items-center gap-2 bg-white p-3 rounded-xl border border-[#EEDDBF]">
+            <div key={course.id} className="flex items-center gap-2 bg-white p-3 rounded-xl border border-[#960112]/65">
               <input
                 type="text"
                 value={course.name}
@@ -118,7 +118,7 @@ export const GpaCalculatorModal: React.FC<GpaCalculatorModalProps> = ({ onClose 
                   const val = e.target.value;
                   setCourses(courses.map(c => c.id === course.id ? { ...c, name: val } : c));
                 }}
-                className="flex-1 text-xs font-bold bg-[#FFF9EF] px-2.5 py-1.5 rounded-lg border border-gray-200"
+                className="flex-1 text-xs font-bold bg-[#FFF9EF] px-2.5 py-1.5 rounded-lg border border-[#960112]/55"
                 placeholder="اسم المادة"
               />
               <select
@@ -127,7 +127,7 @@ export const GpaCalculatorModal: React.FC<GpaCalculatorModalProps> = ({ onClose 
                   const val = parseInt(e.target.value) || 3;
                   setCourses(courses.map(c => c.id === course.id ? { ...c, hours: val } : c));
                 }}
-                className="w-16 text-xs font-bold bg-[#FFF9EF] px-2 py-1.5 rounded-lg border border-gray-200"
+                className="w-16 text-xs font-bold bg-[#FFF9EF] px-2 py-1.5 rounded-lg border border-[#960112]/55"
               >
                 {[1, 2, 3, 4, 5].map(h => <option key={h} value={h}>{h} س</option>)}
               </select>
@@ -137,7 +137,7 @@ export const GpaCalculatorModal: React.FC<GpaCalculatorModalProps> = ({ onClose 
                   const val = e.target.value;
                   setCourses(courses.map(c => c.id === course.id ? { ...c, grade: val } : c));
                 }}
-                className="w-20 text-xs font-bold bg-[#FFF9EF] px-2 py-1.5 rounded-lg border border-gray-200"
+                className="w-20 text-xs font-bold bg-[#FFF9EF] px-2 py-1.5 rounded-lg border border-[#960112]/55"
               >
                 {Object.keys(gradePoints).map(g => <option key={g} value={g}>{g}</option>)}
               </select>
@@ -153,7 +153,7 @@ export const GpaCalculatorModal: React.FC<GpaCalculatorModalProps> = ({ onClose 
 
         {/* Results Box */}
         <div className="bg-[#5E000B] text-white p-4 rounded-2xl flex items-center justify-between shadow-lg">
-          <div className="text-center flex-1 border-l border-[#FFA800]/30">
+          <div className="text-center flex-1 border-l border-[#960112]">
             <div className="text-xs text-[#FFA800] font-bold">المعدل الفصلي</div>
             <div className="text-2xl font-black">{semesterGpa}</div>
           </div>

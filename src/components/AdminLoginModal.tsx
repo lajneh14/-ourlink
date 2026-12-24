@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Shield, Eye, EyeOff, Lock, User, Chrome } from 'lucide-react';
+import { X, Shield, Eye, EyeOff, Lock, User } from 'lucide-react';
 import { db } from '../services/db';
 import {
   getAuthLockoutRemainingSeconds,
@@ -19,7 +19,6 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [lockSeconds, setLockSeconds] = useState(() => getAuthLockoutRemainingSeconds(LOGIN_SCOPE));
   const [error, setError] = useState('');
 
@@ -62,40 +61,22 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
           setError('اسم المستخدم أو كلمة المرور غير صحيحة');
         }
         db.trackLoginAttempt(false);
-        db.logAction(username.trim() || 'unknown', 'محاولة دخول فاشلة', 'كلمة مرور أو اسم مستخدم خطأ');
+        db.logAction('auth', 'محاولة دخول فاشلة', 'بيانات دخول غير صحيحة');
       }
     } finally {
       setIsSubmitting(false);
     }
   };
 
-  const handleGoogleLogin = async () => {
-    if (isGoogleLoading || isSubmitting) return;
-    setError('');
-    setIsGoogleLoading(true);
-    try {
-      const res = await db.signInWithGoogleAdmin();
-      if (res.ok) {
-        resetAuthAttempts(LOGIN_SCOPE);
-        db.trackLoginAttempt(true);
-        db.logAction(res.username, 'تسجيل دخول سحابي موثق (Google)', `تم تسجيل الدخول بصلاحية: ${res.role}`);
-        onLoginSuccess(res.role, res.username);
-      } else {
-        setError('error' in res ? res.error : 'تعذر تسجيل الدخول عبر Google');
-      }
-    } finally {
-      setIsGoogleLoading(false);
-    }
-  };
-
   return (
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
       <div className="bg-[#FFF9EF] rounded-3xl max-w-md w-full p-8 shadow-2xl border-4 border-[#FFA800] relative">
-        
+
         <button
           type="button"
           onClick={onClose}
           className="absolute top-5 left-5 p-2 bg-[#FBF2E3] hover:bg-[#FFA800] text-[#5E000B] rounded-full transition shadow"
+          aria-label="إغلاق"
         >
           <X className="w-5 h-5" />
         </button>
@@ -124,6 +105,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
                 type="text"
                 dir="ltr"
                 required
+                maxLength={100}
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="أدخل اسم المستخدم"
@@ -143,6 +125,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
                 type={showPassword ? 'text' : 'password'}
                 dir="ltr"
                 required
+                maxLength={256}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="أدخل كلمة المرور"
@@ -184,18 +167,6 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
             </button>
           </div>
         </form>
-
-        <div className="mt-5 pt-4 border-t border-[#5E000B]/15">
-          <button
-            type="button"
-            disabled={isGoogleLoading}
-            onClick={handleGoogleLogin}
-            className="w-full py-2.5 px-4 bg-white hover:bg-[#FBF2E3] disabled:opacity-60 text-[#5E000B] border border-[#5E000B]/25 font-bold rounded-xl text-xs transition flex items-center justify-center gap-2 shadow-xs"
-          >
-            <Chrome className="w-4 h-4 text-[#960112]" />
-            <span>{isGoogleLoading ? 'جاري التحقق السحابي...' : 'تسجيل الدخول الموثق عبر Google'}</span>
-          </button>
-        </div>
 
       </div>
     </div>

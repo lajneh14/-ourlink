@@ -1,16 +1,28 @@
 /**
  * أدوات التشفير الفعلي باستخدام Web Crypto API:
- * - تجزئة كلمات المرور بخوارزمية PBKDF2-SHA256 مع ملح عشوائي 16 بايت (120,000 دورة)
+ * - تجزئة كلمات المرور بخوارزمية PBKDF2-SHA256 مع ملح عشوائي 16 بايت (310,000 دورة وفق معيار OWASP)
+ *   مع دعم التحقق العكسي الآمن للهاشات السابقة (pbkdf2_v1$) لمنع فقدان أي حساب قائم
  * - مقارنة ثابتة الزمن (Constant-time) لمنع هجمات التوقيت
- * - تشفير البيانات الحساسة في المتصفح بخوارزمية AES-256-GCM
- * - توليد كلمات مرور عشوائية آمنة باستخدام crypto.getRandomValues
- * - حماية JSON من هجمات Prototype Pollution
+ * - تشفير البيانات المحلية بخوارزمية AES-256-GCM مع AAD (Additional Authenticated Data) مرتبط بكل مفتاح
+ * - حفظ مفتاح التشفير غير قابل للاستخراج (extractable: false) داخل IndexedDB بدلاً من localStorage
+ * - توليد كلمات مرور عشوائية آمنة باستخدام crypto.getRandomValues بدون انحياز
+ * - حماية JSON من هجمات Prototype Pollution والتداخل العميق
  */
 
-const KEY_SEED_STORAGE = 'eng_comm_vk_v1';
-const PBKDF2_ITERATIONS = 120000;
+const LEGACY_KEY_SEED_STORAGE = 'eng_comm_vk_v1';
+const KEY_DB_NAME = 'eng_comm_vault_ks_v2';
+const KEY_STORE_NAME = 'keys';
+const AES_KEY_RECORD_ID = 'aes_gcm_256_master';
+
+const PBKDF2_V2_ITERATIONS = 310000;
+const MAX_PASSWORD_LENGTH = 256;
+const MAX_OBJECT_DEPTH = 64;
+
 const textEncoder = new TextEncoder();
 const textDecoder = new TextDecoder();
+
+let cachedAesKeyPromise: Promise<CryptoKey | null> | null = null;
+let cachedLegacyKeyPromise: Promise<CryptoKey | null> | null = null;
 
 function bytesToBase64(bytes: Uint8Array): string {
   let binary = '';
@@ -34,6 +46,17 @@ function constantTimeEqual(a: Uint8Array, b: Uint8Array): boolean {
   let diff = 0;
   for (let i = 0; i < a.length; i++) {
     diff |= a[i] ^ b[i];
+  }
+  return diff === 0;
+}
+
+export function constantTimeStringEqual(a: string, b: string): boolean {
+  const bytesA = textEncoder.encode(a);
+  const bytesB = textEncoder.encode(b);
+  const len = Math.max(bytesA.length, bytesB.length, 1);
+  let diff = bytesA.length ^ bytesB.length;
+  for (let i = 0; i < len; i++) {
+    diff |= (bytesA[i] ?? 0) ^ (bytesB[i] ?? 0);
   }
   return diff === 0;
 }
@@ -64,21 +87,27 @@ async function derivePbkdf2Bits(
 }
 
 export function isHashedPassword(value?: string): boolean {
-  return typeof value === 'string' && value.startsWith('pbkdf2_v1$');
+  return (
+    typeof value === 'string' &&
+    (value.startsWith('pbkdf2_v2$') || value.startsWith('pbkdf2_v1$'))
+  );
 }
 
 export async function hashPassword(password: string): Promise<string> {
+  const bounded = password.slice(0, MAX_PASSWORD_LENGTH);
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const derived = await derivePbkdf2Bits(password, salt, PBKDF2_ITERATIONS);
-  return `pbkdf2_v1$${PBKDF2_ITERATIONS}$${bytesToBase64(salt)}$${bytesToBase64(derived)}`;
+  const derived = await derivePbkdf2Bits(bounded, salt, PBKDF2_V2_ITERATIONS);
+  return `pbkdf2_v2$${PBKDF2_V2_ITERATIONS}$${bytesToBase64(salt)}$${bytesToBase64(derived)}`;
 }
 
 export async function verifyPassword(password: string, storedHash: string): Promise<boolean> {
-  if (!password || !storedHash || !isHashedPassword(storedHash)) {
+  if (!password || !storedHash || password.length > MAX_PASSWORD_LENGTH || !isHashedPassword(storedHash)) {
     return false;
   }
   const parts = storedHash.split('$');
-  if (parts.length !== 4 || parts[0] !== 'pbkdf2_v1') return false;
+  if (parts.length !== 4 || (parts[0] !== 'pbkdf2_v2' && parts[0] !== 'pbkdf2_v1')) {
+    return false;
+  }
   const iterations = Number(parts[1]);
   if (!Number.isFinite(iterations) || iterations < 10000 || iterations > 1000000) {
     return false;
@@ -86,6 +115,7 @@ export async function verifyPassword(password: string, storedHash: string): Prom
   try {
     const salt = base64ToBytes(parts[2]);
     const expected = base64ToBytes(parts[3]);
+    if (salt.length < 16 || expected.length !== 32) return false;
     const actual = await derivePbkdf2Bits(password, salt, iterations);
     return constantTimeEqual(actual, expected);
   } catch {
@@ -93,12 +123,31 @@ export async function verifyPassword(password: string, storedHash: string): Prom
   }
 }
 
-export function generateCryptoPassword(length = 14): string {
-  const charset = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#$%&*!';
+export function needsHashUpgrade(storedHash?: string): boolean {
+  return typeof storedHash === 'string' && storedHash.startsWith('pbkdf2_v1$');
+}
+
+// Dummy verification target to reduce username-enumeration timing differences
+let dummyHashPromise: Promise<string> | null = null;
+export async function runConstantTimingDummyCheck(password: string): Promise<void> {
+  try {
+    if (!dummyHashPromise) {
+      dummyHashPromise = hashPassword('dummy-timing-shield-never-matches-00');
+    }
+    const dh = await dummyHashPromise;
+    await verifyPassword(password.slice(0, MAX_PASSWORD_LENGTH), dh);
+  } catch {
+    // ignore
+  }
+}
+
+export function generateCryptoPassword(length = 16): string {
+  const safeLen = Math.max(12, Math.min(64, Math.floor(length)));
+  const charset = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789@#$%&*!-_=+';
   const maxValid = Math.floor(0xffffffff / charset.length) * charset.length;
   let result = '';
   const buf = new Uint32Array(1);
-  while (result.length < length) {
+  while (result.length < safeLen) {
     crypto.getRandomValues(buf);
     if (buf[0] < maxValid) {
       result += charset[buf[0] % charset.length];
@@ -107,91 +156,209 @@ export function generateCryptoPassword(length = 14): string {
   return result;
 }
 
-async function getOrCreateBrowserAesKey(): Promise<CryptoKey> {
-  let rawB64 = '';
-  try {
-    rawB64 = localStorage.getItem(KEY_SEED_STORAGE) || '';
-  } catch {
-    rawB64 = '';
-  }
-  let rawBytes: Uint8Array;
-  if (rawB64) {
-    try {
-      const decoded = base64ToBytes(rawB64);
-      rawBytes = decoded.length === 32 ? decoded : crypto.getRandomValues(new Uint8Array(32));
-    } catch {
-      rawBytes = crypto.getRandomValues(new Uint8Array(32));
+function openKeyDatabase(): Promise<IDBDatabase | null> {
+  return new Promise((resolve) => {
+    if (typeof indexedDB === 'undefined') {
+      resolve(null);
+      return;
     }
-  } else {
-    rawBytes = crypto.getRandomValues(new Uint8Array(32));
     try {
-      localStorage.setItem(KEY_SEED_STORAGE, bytesToBase64(rawBytes));
+      const req = indexedDB.open(KEY_DB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const idb = req.result;
+        if (!idb.objectStoreNames.contains(KEY_STORE_NAME)) {
+          idb.createObjectStore(KEY_STORE_NAME);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
     } catch {
-      // ignore storage quota errors
+      resolve(null);
     }
-  }
-
-  return crypto.subtle.importKey(
-    'raw',
-    rawBytes as BufferSource,
-    { name: 'AES-GCM' },
-    false,
-    ['encrypt', 'decrypt']
-  );
+  });
 }
 
-export async function encryptLocalPayload(plaintext: string): Promise<string> {
+function idbGetKey(idb: IDBDatabase): Promise<CryptoKey | null> {
+  return new Promise((resolve) => {
+    try {
+      const tx = idb.transaction(KEY_STORE_NAME, 'readonly');
+      const req = tx.objectStore(KEY_STORE_NAME).get(AES_KEY_RECORD_ID);
+      req.onsuccess = () => resolve(req.result instanceof CryptoKey ? req.result : null);
+      req.onerror = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+function idbPutKey(idb: IDBDatabase, key: CryptoKey): Promise<boolean> {
+  return new Promise((resolve) => {
+    try {
+      const tx = idb.transaction(KEY_STORE_NAME, 'readwrite');
+      const req = tx.objectStore(KEY_STORE_NAME).put(key, AES_KEY_RECORD_ID);
+      req.onsuccess = () => resolve(true);
+      req.onerror = () => resolve(false);
+    } catch {
+      resolve(false);
+    }
+  });
+}
+
+async function getNonExtractableAesKey(): Promise<CryptoKey | null> {
+  if (typeof crypto === 'undefined' || !crypto.subtle) return null;
+  if (cachedAesKeyPromise) return cachedAesKeyPromise;
+
+  cachedAesKeyPromise = (async () => {
+    const idb = await openKeyDatabase();
+    if (idb) {
+      const existing = await idbGetKey(idb);
+      if (existing) return existing;
+
+      const generated = await crypto.subtle.generateKey(
+        { name: 'AES-GCM', length: 256 },
+        false, // non-extractable: JS cannot read raw key bytes
+        ['encrypt', 'decrypt']
+      );
+      const saved = await idbPutKey(idb, generated);
+      if (saved) return generated;
+    }
+
+    // Fallback when IndexedDB is unavailable: session-only non-extractable memory key
+    return crypto.subtle.generateKey(
+      { name: 'AES-GCM', length: 256 },
+      false,
+      ['encrypt', 'decrypt']
+    );
+  })();
+
+  return cachedAesKeyPromise;
+}
+
+async function getLegacyBrowserAesKey(): Promise<CryptoKey | null> {
+  if (cachedLegacyKeyPromise) return cachedLegacyKeyPromise;
+  cachedLegacyKeyPromise = (async () => {
+    if (typeof crypto === 'undefined' || !crypto.subtle) return null;
+    try {
+      const rawB64 = localStorage.getItem(LEGACY_KEY_SEED_STORAGE) || '';
+      if (!rawB64) return null;
+      const decoded = base64ToBytes(rawB64);
+      if (decoded.length !== 32) return null;
+      return crypto.subtle.importKey(
+        'raw',
+        decoded as BufferSource,
+        { name: 'AES-GCM' },
+        false,
+        ['decrypt']
+      );
+    } catch {
+      return null;
+    }
+  })();
+  return cachedLegacyKeyPromise;
+}
+
+export function clearLegacyKeySeed(): void {
   try {
-    if (typeof crypto === 'undefined' || !crypto.subtle) return plaintext;
-    const key = await getOrCreateBrowserAesKey();
+    localStorage.removeItem(LEGACY_KEY_SEED_STORAGE);
+    cachedLegacyKeyPromise = null;
+  } catch {
+    // ignore
+  }
+}
+
+export async function encryptLocalPayload(
+  plaintext: string,
+  aadContext = 'default'
+): Promise<string | null> {
+  try {
+    const key = await getNonExtractableAesKey();
+    if (!key) return null;
     const iv = crypto.getRandomValues(new Uint8Array(12));
+    const additionalData = textEncoder.encode(`eng_portal_aad_v2:${aadContext}`);
     const encrypted = await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv: iv as BufferSource },
+      {
+        name: 'AES-GCM',
+        iv: iv as BufferSource,
+        additionalData: additionalData as BufferSource,
+      },
       key,
       textEncoder.encode(plaintext)
     );
-    return `enc_v1$${bytesToBase64(iv)}$${bytesToBase64(new Uint8Array(encrypted))}`;
+    return `enc_v2$${bytesToBase64(iv)}$${bytesToBase64(new Uint8Array(encrypted))}`;
   } catch {
-    return plaintext;
-  }
-}
-
-export async function decryptLocalPayload(payload: string): Promise<string | null> {
-  if (!payload) return null;
-  if (!payload.startsWith('enc_v1$')) {
-    return payload;
-  }
-  try {
-    if (typeof crypto === 'undefined' || !crypto.subtle) return null;
-    const parts = payload.split('$');
-    if (parts.length !== 3) return null;
-    const iv = base64ToBytes(parts[1]);
-    const cipherBytes = base64ToBytes(parts[2]);
-    const key = await getOrCreateBrowserAesKey();
-    const decrypted = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv: iv as BufferSource },
-      key,
-      cipherBytes as BufferSource
-    );
-    return textDecoder.decode(decrypted);
-  } catch {
+    // Fail closed: never return plaintext for sensitive storage
     return null;
   }
 }
 
-export function stripDangerousKeys<T>(input: T): T {
-  if (input === null || typeof input !== 'object') {
+export async function decryptLocalPayload(
+  payload: string,
+  aadContext = 'default'
+): Promise<string | null> {
+  if (!payload) return null;
+  if (typeof crypto === 'undefined' || !crypto.subtle) return null;
+
+  if (payload.startsWith('enc_v2$')) {
+    try {
+      const parts = payload.split('$');
+      if (parts.length !== 3) return null;
+      const iv = base64ToBytes(parts[1]);
+      const cipherBytes = base64ToBytes(parts[2]);
+      if (iv.length !== 12 || cipherBytes.length === 0) return null;
+      const key = await getNonExtractableAesKey();
+      if (!key) return null;
+      const additionalData = textEncoder.encode(`eng_portal_aad_v2:${aadContext}`);
+      const decrypted = await crypto.subtle.decrypt(
+        {
+          name: 'AES-GCM',
+          iv: iv as BufferSource,
+          additionalData: additionalData as BufferSource,
+        },
+        key,
+        cipherBytes as BufferSource
+      );
+      return textDecoder.decode(decrypted);
+    } catch {
+      return null;
+    }
+  }
+
+  if (payload.startsWith('enc_v1$')) {
+    try {
+      const parts = payload.split('$');
+      if (parts.length !== 3) return null;
+      const iv = base64ToBytes(parts[1]);
+      const cipherBytes = base64ToBytes(parts[2]);
+      const legacyKey = await getLegacyBrowserAesKey();
+      if (!legacyKey) return null;
+      const decrypted = await crypto.subtle.decrypt(
+        { name: 'AES-GCM', iv: iv as BufferSource },
+        legacyKey,
+        cipherBytes as BufferSource
+      );
+      return textDecoder.decode(decrypted);
+    } catch {
+      return null;
+    }
+  }
+
+  // Legacy plaintext (caller should re-encrypt immediately with enc_v2)
+  return payload;
+}
+
+export function stripDangerousKeys<T>(input: T, depth = 0): T {
+  if (depth > MAX_OBJECT_DEPTH || input === null || typeof input !== 'object') {
     return input;
   }
   if (Array.isArray(input)) {
-    return input.map((item) => stripDangerousKeys(item)) as unknown as T;
+    return input.map((item) => stripDangerousKeys(item, depth + 1)) as unknown as T;
   }
   const clean: Record<string, unknown> = {};
   for (const [key, val] of Object.entries(input as Record<string, unknown>)) {
     if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
       continue;
     }
-    clean[key] = stripDangerousKeys(val);
+    clean[key] = stripDangerousKeys(val, depth + 1);
   }
   return clean as T;
 }

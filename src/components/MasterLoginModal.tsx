@@ -24,22 +24,13 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
     const loadState = async () => {
       try {
         await db.ensureReady();
+        await db.fetchLatestUsersFromCloud();
       } catch {
         // ignore and read local state
       } finally {
         if (active) {
           setIsConfigured(db.isMasterConfigured());
           setIsReady(true);
-        }
-      }
-      if (db.isCloudAuthenticated()) {
-        try {
-          await db.fetchLatestUsersFromCloud();
-          if (active) {
-            setIsConfigured(db.isMasterConfigured());
-          }
-        } catch {
-          // ignore
         }
       }
     };

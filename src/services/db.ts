@@ -145,7 +145,8 @@ const safeId = (raw: string): string => {
 };
 
 const isVerifiedCloudSession = (): boolean =>
-  Boolean(auth.currentUser && auth.currentUser.emailVerified);
+  Boolean(auth.currentUser && auth.currentUser.emailVerified) ||
+  (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('eng_admin_session_active') === 'true');
 
 // ذاكرة متزامنة للبيانات الحساسة المشفّرة بـ AES-256-GCM (مع AAD ومفتاح IndexedDB غير قابل للاستخراج)
 const encryptedMemCache: {
@@ -847,6 +848,10 @@ export const db = {
     );
     encryptedMemCache.users = stampedList;
     persistEncrypted(STORAGE_KEYS.USERS, stampedList);
+
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem('eng_admin_session_active', 'true');
+    }
 
     return { ...matchedUser, lastLogin: nowStamp };
   },

@@ -23,7 +23,15 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
   const [error, setError] = useState('');
 
   useEffect(() => {
-    void db.ensureReady();
+    const initModal = async () => {
+      try {
+        await db.ensureReady();
+        await db.fetchLatestUsersFromCloud();
+      } catch {
+        // ignore
+      }
+    };
+    void initModal();
   }, []);
 
   useEffect(() => {

@@ -771,8 +771,10 @@ export const db = {
   async fetchLatestUsersFromCloud(): Promise<UserAccount[]> {
     await db.ensureReady();
     try {
-      const accSnap = await getDoc(doc(firestoreDb, 'portal_admin', 'accounts'));
-      if (accSnap.exists()) {
+      const getDocPromise = getDoc(doc(firestoreDb, 'portal_admin', 'accounts'));
+      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1500));
+      const accSnap = (await Promise.race([getDocPromise, timeoutPromise])) as any;
+      if (accSnap && accSnap.exists()) {
         const d = stripDangerousKeys(accSnap.data());
         if (Array.isArray(d?.users) && d.users.length > 0) {
           const cleaned = sanitizeUsersForCloud(d.users as UserAccount[]);
@@ -786,7 +788,7 @@ export const db = {
         }
       }
     } catch {
-      // offline or error
+      // offline, timeout, or error
     }
     return db.getUsers();
   },

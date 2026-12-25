@@ -16,8 +16,8 @@ interface MasterLoginModalProps {
 const MASTER_SCOPE = 'master_portal';
 
 export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onLoginSuccess }) => {
-  const [isReady, setIsReady] = useState<boolean>(false);
-  const [isConfigured, setIsConfigured] = useState<boolean>(false);
+  const [isReady, setIsReady] = useState<boolean>(true);
+  const [isConfigured, setIsConfigured] = useState<boolean>(() => db.isMasterConfigured());
 
   useEffect(() => {
     let active = true;
@@ -30,7 +30,6 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
       } finally {
         if (active) {
           setIsConfigured(db.isMasterConfigured());
-          setIsReady(true);
         }
       }
     };

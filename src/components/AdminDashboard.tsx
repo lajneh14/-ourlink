@@ -35,6 +35,7 @@ import {
   ACADEMIC_EVENTS,
   getCountdownParts,
   isCalendarCategory,
+  resolveTopCalendarEvents,
 } from '../data/academicEvents';
 import { ConfirmModal } from './ConfirmModal';
 import { SOCIAL_ICON_OPTIONS, renderSocialIcon, getSocialIconLabel } from '../utils/socialIcons';
@@ -5128,6 +5129,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
           setConfig({ ...config, academicEvents: next });
         };
 
+        const pinnedTopIds = new Set(resolveTopCalendarEvents(eventsList).map((ev) => ev.id));
+
+        const togglePinToTop = (id: string) => {
+          const isCurrentlyPinned = pinnedTopIds.has(id);
+          if (!isCurrentlyPinned && pinnedTopIds.size >= 3) {
+            showToast('يمكن اختيار 3 أحداث كحد أقصى للعرض قبل البوصلة — ألغِ حدثاً أولاً');
+            return;
+          }
+          const nextEvents = eventsList.map((ev) => ({
+            ...ev,
+            pinToTop: ev.id === id ? !isCurrentlyPinned : pinnedTopIds.has(ev.id),
+          }));
+          setConfig({ ...config, academicEvents: nextEvents });
+        };
+
         const toDatetimeLocalValue = (iso: string): string => {
           if (!iso) return '';
           return iso.slice(0, 16);
@@ -5204,6 +5220,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     />
                     <span>إخفاء المواعيد المنتهية تلقائياً</span>
                   </label>
+
+                  <label className="flex items-center gap-2 text-xs font-bold text-[#5E000B] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={config.showTopCalendarReminders !== false}
+                      onChange={(e) => setConfig({ ...config, showTopCalendarReminders: e.target.checked })}
+                      className="w-4 h-4 text-[#5E000B] rounded"
+                    />
+                    <span>إظهار شريط تذكير أهم الأحداث قبل البوصلة</span>
+                  </label>
                 </div>
               </div>
 
@@ -5257,6 +5283,61 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               </div>
             </div>
 
+            {/* اختيار 1 إلى 3 أحداث للعرض أسفل الهيرو وقبل البوصلة */}
+            <div className="bg-[#FFFCF6] p-4 sm:p-5 rounded-2xl border-2 border-[#ECDBC0] space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs sm:text-sm font-black text-[#5E000B]">
+                    أحداث التذكير أسفل الهيدر وقبل البوصلة (من 1 إلى 3 أحداث)
+                  </h3>
+                  <p className="text-[11px] text-gray-600 mt-0.5">
+                    اختر حدثاً أو حدثين أو ثلاثة من أحداث التقويم ليظهر كل منها مع مربع سهم يوجّه الطالب مباشرة للتقويم الجامعي.
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded-lg bg-[#960112] text-white text-[11px] font-black shrink-0">
+                  مختار {pinnedTopIds.size} / 3
+                </span>
+              </div>
+
+              {eventsList.filter((e) => e.isActive !== false).length === 0 ? (
+                <p className="text-xs text-gray-500 font-bold">أضف أو فعّل مواعيد تقويم لاختيارها هنا.</p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                  {eventsList
+                    .filter((ev) => ev.isActive !== false)
+                    .map((ev) => {
+                      const isPinned = pinnedTopIds.has(ev.id);
+                      return (
+                        <button
+                          key={`pin-picker-${ev.id}`}
+                          type="button"
+                          onClick={() => togglePinToTop(ev.id)}
+                          className={`p-3 rounded-xl border text-right flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                            isPinned
+                              ? 'bg-[#960112] border-[#74000D] text-white shadow-sm'
+                              : 'bg-white border-[#ECDBC0] text-[#1F0A0C] hover:border-[#960112]'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <div className="text-xs font-black truncate">{ev.title}</div>
+                            <div className={`text-[10.5px] font-bold mt-0.5 ${isPinned ? 'text-white/80' : 'text-gray-500'}`}>
+                              {ev.targetDate.slice(0, 10)}
+                            </div>
+                          </div>
+                          <span
+                            className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
+                              isPinned ? 'bg-[#FFA800] text-[#1F0A0C]' : 'bg-[#F9F1E2] text-[#960112]'
+                            }`}
+                          >
+                            {isPinned ? <Check className="w-3.5 h-3.5" strokeWidth={2.5} /> : <Plus className="w-3.5 h-3.5" />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
+
             {/* قائمة المواعيد */}
             <div className="space-y-3">
               {eventsList.length === 0 ? (
@@ -5266,6 +5347,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               ) : (
                 eventsList.map((ev, idx) => {
                   const parts = getCountdownParts(ev.targetDate);
+                  const isPinnedTop = pinnedTopIds.has(ev.id);
                   return (
                     <div
                       key={ev.id}
@@ -5310,6 +5392,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             title="تحريك لأسفل"
                           >
                             <ArrowDown className="w-3.5 h-3.5" />
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => togglePinToTop(ev.id)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer ${
+                              isPinnedTop
+                                ? 'bg-[#FFA800] text-[#1F0A0C]'
+                                : 'bg-white border border-gray-300 text-gray-700 hover:border-[#960112]'
+                            }`}
+                            title="تثبيت الحدث أسفل الهيرو وقبل البوصلة (حتى 3 أحداث)"
+                          >
+                            <Star className={`w-3.5 h-3.5 ${isPinnedTop ? 'fill-current' : ''}`} />
+                            <span>{isPinnedTop ? 'مثبت قبل البوصلة' : 'تثبيت قبل البوصلة'}</span>
                           </button>
 
                           <button

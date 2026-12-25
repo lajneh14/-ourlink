@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 
 interface HeroMarqueeBgProps {
   enableBlueprint?: boolean;
@@ -9,71 +9,30 @@ interface HeroMarqueeBgProps {
  * نقاط متناثرة متحركة بنعومة + شبكة مخطط هندسي حي تتفاعل بلطف مع التمرير وحركة المؤشر (60fps GPU).
  */
 export const HeroMarqueeBg: React.FC<HeroMarqueeBgProps> = ({ enableBlueprint = true }) => {
-  const layerRef = useRef<HTMLDivElement>(null);
-  const gridRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!enableBlueprint || typeof window === 'undefined') return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-
-    let rafId = 0;
-    let scrollY = window.scrollY || 0;
-
-    const applyTransform = () => {
-      rafId = 0;
-      const clampedScroll = Math.min(scrollY, 450);
-      if (layerRef.current) {
-        layerRef.current.style.transform = `translate3d(0, ${(clampedScroll * 0.045).toFixed(1)}px, 0)`;
-      }
-      if (gridRef.current) {
-        gridRef.current.style.transform = `translate3d(0, ${(clampedScroll * 0.025).toFixed(1)}px, 0)`;
-      }
-    };
-
-    const schedule = () => {
-      if (!rafId) rafId = requestAnimationFrame(applyTransform);
-    };
-
-    const onScroll = () => {
-      scrollY = window.scrollY || 0;
-      schedule();
-    };
-
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      if (rafId) cancelAnimationFrame(rafId);
-    };
-  }, [enableBlueprint]);
-
   return (
     <div
       aria-hidden="true"
       className="hero-grid-bg absolute inset-0 overflow-hidden pointer-events-none select-none"
     >
-      {/* شبكة المخطط الهندسي الدقيق (تستجيب للتمرير والمؤشر بلطف) */}
+      {/* شبكة المخطط الهندسي الدقيق الهادئة */}
       {enableBlueprint && (
         <>
-          <div
-            ref={gridRef}
-            className="absolute -inset-12 blueprint-grid-subtle opacity-95 will-change-transform"
-          />
+          <div className="absolute -inset-12 blueprint-grid-subtle opacity-65" />
           {/* علامات قياس هندسية خفيفة في الزوايا */}
-          <span className="hidden sm:block absolute top-4 right-5 w-6 h-6 border-t border-r border-[#FFA800]/45" />
-          <span className="hidden sm:block absolute top-4 left-5 w-6 h-6 border-t border-l border-[#FFA800]/45" />
-          <span className="hidden sm:block absolute bottom-4 right-5 w-6 h-6 border-b border-r border-[#FFA800]/45" />
-          <span className="hidden sm:block absolute bottom-4 left-5 w-6 h-6 border-b border-l border-[#FFA800]/45" />
+          <span className="hidden sm:block absolute top-4 right-5 w-6 h-6 border-t border-r border-[#FFA800]/35" />
+          <span className="hidden sm:block absolute top-4 left-5 w-6 h-6 border-t border-l border-[#FFA800]/35" />
+          <span className="hidden sm:block absolute bottom-4 right-5 w-6 h-6 border-b border-r border-[#FFA800]/35" />
+          <span className="hidden sm:block absolute bottom-4 left-5 w-6 h-6 border-b border-l border-[#FFA800]/35" />
           {/* خط ضوئي ذهبي ناعم يحدد أسفل الواجهة */}
-          <div className="absolute bottom-0 inset-x-0 h-px bg-[linear-gradient(90deg,transparent_0%,rgba(255,168,0,0.55)_50%,transparent_100%)]" />
+          <div className="absolute bottom-0 inset-x-0 h-px bg-[linear-gradient(90deg,transparent_0%,rgba(255,168,0,0.45)_50%,transparent_100%)]" />
         </>
       )}
 
       <div className="hero-dots-layer hero-dots-layer-main" />
       <div className="hero-dots-layer hero-dots-layer-accent" />
-      <div className="hero-shimmer-beam" />
 
-      {/* نقاط ضوئية عائمة ومتحركة لإضفاء عمق حي وهادئ */}
-      <div ref={layerRef} className="absolute -inset-6 will-change-transform">
+      {/* نقاط ضوئية ثابتة هادئة */}
+      <div className="absolute -inset-6">
         <svg
           viewBox="0 0 1200 420"
           preserveAspectRatio="xMidYMid slice"

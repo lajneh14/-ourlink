@@ -87,14 +87,14 @@ body {
 
 .logo-white-outline-sm {
   filter:
-    drop-shadow(1.15px 0 0 #FFFFFF)
-    drop-shadow(-1.15px 0 0 #FFFFFF)
-    drop-shadow(0 1.15px 0 #FFFFFF)
-    drop-shadow(0 -1.15px 0 #FFFFFF)
-    drop-shadow(0.85px 0.85px 0 #FFFFFF)
-    drop-shadow(-0.85px 0.85px 0 #FFFFFF)
-    drop-shadow(0.85px -0.85px 0 #FFFFFF)
-    drop-shadow(-0.85px -0.85px 0 #FFFFFF);
+    drop-shadow(0.55px 0 0 #FFFFFF)
+    drop-shadow(-0.55px 0 0 #FFFFFF)
+    drop-shadow(0 0.55px 0 #FFFFFF)
+    drop-shadow(0 -0.55px 0 #FFFFFF)
+    drop-shadow(0.4px 0.4px 0 #FFFFFF)
+    drop-shadow(-0.4px 0.4px 0 #FFFFFF)
+    drop-shadow(0.4px -0.4px 0 #FFFFFF)
+    drop-shadow(-0.4px -0.4px 0 #FFFFFF);
 }
 
 .logo-white-outline {
@@ -110,22 +110,71 @@ body {
     drop-shadow(0 4px 10px rgba(31, 10, 12, 0.24));
 }
 
-@keyframes headerLogoFloat {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
-  }
-  30% {
-    transform: translate3d(0, -2.5px, 0) rotate(-3deg) scale(1.045);
-  }
-  65% {
-    transform: translate3d(0, 1px, 0) rotate(2.5deg) scale(1.02);
+/* حركة اندماج وانفصال شعاري اللجنة وتشارك عند الوصول للذيل */
+.footer-logos-merge-wrap {
+  --footer-merge-x: 48px;
+}
+
+@media (min-width: 640px) {
+  .footer-logos-merge-wrap {
+    --footer-merge-x: 56px;
   }
 }
 
-.header-logo-motion {
-  animation: headerLogoFloat 4.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
-  transform-origin: center center;
+@keyframes footerLogoMergeCommittee {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: brightness(1);
+  }
+  36% {
+    transform: translate3d(calc(-1 * var(--footer-merge-x)), 0, 0) scale(1.05);
+    filter: brightness(1.06);
+  }
+  56% {
+    transform: translate3d(calc(-1 * var(--footer-merge-x)), -2px, 0) scale(1.07);
+    filter: brightness(1.1);
+  }
+}
+
+@keyframes footerLogoMergeTasharuk {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: brightness(1);
+  }
+  36% {
+    transform: translate3d(var(--footer-merge-x), 0, 0) scale(1.05);
+    filter: brightness(1.06);
+  }
+  56% {
+    transform: translate3d(var(--footer-merge-x), -2px, 0) scale(1.07);
+    filter: brightness(1.1);
+  }
+}
+
+@keyframes footerLogoMergeDivider {
+  0%, 100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  26%, 66% {
+    opacity: 0;
+    transform: scaleY(0.15);
+  }
+}
+
+.footer-logo-merge-right {
+  animation: footerLogoMergeCommittee 1.85s cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform;
+}
+
+.footer-logo-merge-left {
+  animation: footerLogoMergeTasharuk 1.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+.footer-logo-merge-divider {
+  animation: footerLogoMergeDivider 1.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: center;
 }
 
 /* الأزرار الأساسية العنابية */
@@ -198,11 +247,11 @@ body {
   animation: softFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* حركة كتابة عنوان الهيرو والوصف (هادئة ومخففة) */
+/* حركة كتابة عنوان الهيرو والوصف (خفيفة وهادئة جداً) */
 @keyframes heroWordReveal {
   0% {
     opacity: 0;
-    transform: translate3d(0, 7px, 0);
+    transform: translate3d(0, 3px, 0);
   }
   100% {
     opacity: 1;
@@ -213,11 +262,11 @@ body {
 @keyframes heroHighlightReveal {
   0% {
     opacity: 0;
-    transform: translate3d(0, 8px, 0) scale(0.98);
+    transform: translate3d(0, 3px, 0);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -233,7 +282,7 @@ body {
 @keyframes heroDescWordReveal {
   0% {
     opacity: 0;
-    transform: translate3d(0, 5px, 0);
+    transform: translate3d(0, 2px, 0);
   }
   100% {
     opacity: 1;
@@ -242,19 +291,16 @@ body {
 }
 
 .hero-word-reveal {
-  animation: heroWordReveal 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
+  animation: heroWordReveal 260ms ease-out both;
 }
 
 .hero-highlight-reveal {
   color: #FFA800;
-  animation: heroHighlightReveal 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
+  animation: heroHighlightReveal 280ms ease-out both;
 }
 
 .hero-desc-word-reveal {
-  animation: heroDescWordReveal 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform, opacity;
+  animation: heroDescWordReveal 220ms ease-out both;
 }
 
 /* حركة دخول القسم والشاشة الخمرية المنسحبة */
@@ -367,16 +413,15 @@ body {
 }
 
 .hero-dots-layer-main {
-  background-image: radial-gradient(rgba(255, 249, 239, 0.11) 1.2px, transparent 1.45px);
-  background-size: 48px 48px;
-  animation: heroDotsDrift 54s linear infinite;
+  background-image: radial-gradient(rgba(255, 249, 239, 0.085) 1.15px, transparent 1.4px);
+  background-size: 52px 52px;
 }
 
 .hero-dots-layer-accent {
-  background-image: radial-gradient(rgba(255, 168, 0, 0.12) 1.4px, transparent 1.65px);
-  background-size: 84px 84px;
+  background-image: radial-gradient(rgba(255, 168, 0, 0.095) 1.3px, transparent 1.55px);
+  background-size: 88px 88px;
   background-position: 20px 24px;
-  opacity: 0.7;
+  opacity: 0.65;
 }
 
 .blueprint-grid-subtle {
@@ -509,18 +554,7 @@ body {
 }
 
 .hero-shimmer-beam {
-  position: absolute;
-  inset: -30%;
-  pointer-events: none;
-  background: linear-gradient(
-    115deg,
-    transparent 42%,
-    rgba(255, 249, 239, 0.03) 49%,
-    rgba(255, 168, 0, 0.045) 51%,
-    transparent 58%
-  );
-  animation: heroShimmerSweep 18s ease-in-out infinite;
-  will-change: transform, opacity;
+  display: none;
 }
 
 @keyframes heroDotsDrift {
@@ -634,19 +668,10 @@ body {
   }
 }
 
-.hero-dot-float {
-  animation: heroDotFloat 9s ease-in-out infinite;
-  will-change: transform, opacity;
-}
-
-.hero-dot-float-delay {
-  animation: heroDotFloat 11s ease-in-out 1.4s infinite;
-  will-change: transform, opacity;
-}
-
+.hero-dot-float,
+.hero-dot-float-delay,
 .hero-dot-float-slow {
-  animation: heroDotFloatAlt 12.5s ease-in-out 0.8s infinite;
-  will-change: transform, opacity;
+  opacity: 0.42;
 }
 
 .calc-golden-dots {
@@ -1029,7 +1054,9 @@ body {
   .hero-word-reveal,
   .hero-highlight-reveal,
   .hero-desc-word-reveal,
-  .header-logo-motion {
+  .footer-logo-merge-right,
+  .footer-logo-merge-left,
+  .footer-logo-merge-divider {
     transition: none !important;
     animation: none !important;
     opacity: 1 !important;

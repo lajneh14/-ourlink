@@ -28,6 +28,7 @@ export const ACADEMIC_EVENTS: AcademicEvent[] = [
     targetDate: '2027-01-23T08:00:00',
     description: 'انطلاق فترة الامتحانات النهائية للفصل الدراسي الأول — استعد مبكراً عبر الملخصات وبنوك الأسئلة.',
     isActive: true,
+    pinToTop: true,
   },
   {
     id: 'finals-end-2026-s1',
@@ -35,6 +36,7 @@ export const ACADEMIC_EVENTS: AcademicEvent[] = [
     targetDate: '2027-02-06T16:00:00',
     description: 'ختام الامتحانات النهائية للفصل الأول وبداية التحضير لإجازة ما بين الفصلين.',
     isActive: true,
+    pinToTop: true,
   },
 ];
 
@@ -90,4 +92,28 @@ export function formatAcademicEventDate(targetDateIso: string): string {
   } catch {
     return targetDateIso.replace('T', ' ').slice(0, 16);
   }
+}
+
+export function resolveTopCalendarEvents(
+  events: AcademicEvent[],
+  nowMs: number = Date.now()
+): AcademicEvent[] {
+  const active = events
+    .filter((ev) => ev && ev.isActive !== false && ev.title.trim() !== '')
+    .sort((a, b) => {
+      const ta = Date.parse(a.targetDate);
+      const tb = Date.parse(b.targetDate);
+      const va = Number.isFinite(ta) ? ta : Number.MAX_SAFE_INTEGER;
+      const vb = Number.isFinite(tb) ? tb : Number.MAX_SAFE_INTEGER;
+      return va - vb;
+    });
+
+  const hasExplicitSelection = events.some((ev) => typeof ev.pinToTop === 'boolean');
+  if (hasExplicitSelection) {
+    return active.filter((ev) => ev.pinToTop === true).slice(0, 3);
+  }
+
+  return active
+    .filter((ev) => !getCountdownParts(ev.targetDate, nowMs).isEnded)
+    .slice(0, 2);
 }

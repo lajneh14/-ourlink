@@ -75,6 +75,7 @@ export interface AcademicEvent {
   targetDate: string;
   description?: string;
   isActive?: boolean;
+  pinToTop?: boolean;
   actionLabel?: string;
   actionUrl?: string;
   categoryId?: string;
@@ -328,6 +329,7 @@ export interface SiteConfig {
   searchPlaceholder?: string;
   introText?: string;
   showAcademicCalendar?: boolean;
+  showTopCalendarReminders?: boolean;
   academicEvents?: AcademicEvent[];
   calendarEyebrow?: string;
   calendarSectionTitle?: string;

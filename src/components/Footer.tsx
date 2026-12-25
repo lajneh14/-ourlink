@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Category, FooterLinkItem, SiteConfig } from '../types';
 import { PORTAL_CONFIG } from '../data/portalConfig';
 import { sanitizeExternalUrl, sanitizeImageUrl } from '../utils/sanitizeUrl';
@@ -168,6 +168,10 @@ export const Footer: React.FC<FooterProps> = ({
 }) => {
   const [noticeDismissed, setNoticeDismissed] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [isLogoMerging, setIsLogoMerging] = useState(false);
+  const logosRowRef = useRef<HTMLDivElement | null>(null);
+  const wasFooterIntersectingRef = useRef<boolean>(false);
+  const mergeTimerRef = useRef<number | null>(null);
   const longPressTimerRef = useRef<number | null>(null);
   const longPressTriggeredRef = useRef<boolean>(false);
 
@@ -197,13 +201,14 @@ export const Footer: React.FC<FooterProps> = ({
     onNoticeClick?.();
   };
 
-  const rawBgColor = safeHexColor(config.footerBgColor, '#62000C');
+  const rawBgColor = safeHexColor(config.footerBgColor, '#5C000B');
   const isDefaultBurgundyBg =
     !config.footerBgColor ||
     rawBgColor.toUpperCase() === '#3A0309' ||
-    rawBgColor.toUpperCase() === '#62000C';
+    rawBgColor.toUpperCase() === '#62000C' ||
+    rawBgColor.toUpperCase() === '#5C000B';
   const bgStyle = isDefaultBurgundyBg
-    ? 'linear-gradient(135deg, #62000C 0%, #880111 52%, #52000A 100%)'
+    ? 'linear-gradient(90deg, #5C000B 0%, #840111 50%, #5C000B 100%)'
     : `linear-gradient(135deg, ${rawBgColor} 0%, ${rawBgColor} 100%)`;
 
   const rawNoticeBg = safeHexColor(config.footerNoticeBgColor, '#440008');
@@ -216,6 +221,48 @@ export const Footer: React.FC<FooterProps> = ({
   const { mode, showBadge, committeeSrc, tasharukSrc } = resolveFooterLogos(config);
   const showCommitteeLogo = config.footerShowCommitteeLogo !== false;
   const showTasharukLogo = config.footerShowTasharukLogo !== false;
+
+  useEffect(() => {
+    if (!showCommitteeLogo || !showTasharukLogo) return;
+    if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
+    const target = logosRowRef.current;
+    if (!target) return;
+
+    const triggerMerge = () => {
+      if (mergeTimerRef.current) window.clearTimeout(mergeTimerRef.current);
+      setIsLogoMerging(false);
+      requestAnimationFrame(() => {
+        setIsLogoMerging(true);
+        mergeTimerRef.current = window.setTimeout(() => {
+          setIsLogoMerging(false);
+          mergeTimerRef.current = null;
+        }, 1900);
+      });
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        const nowIntersecting = entry.isIntersecting;
+        if (nowIntersecting && !wasFooterIntersectingRef.current) {
+          wasFooterIntersectingRef.current = true;
+          triggerMerge();
+        } else if (!nowIntersecting) {
+          wasFooterIntersectingRef.current = false;
+        }
+      },
+      { threshold: 0.35 }
+    );
+
+    observer.observe(target);
+    return () => {
+      observer.disconnect();
+      if (mergeTimerRef.current) window.clearTimeout(mergeTimerRef.current);
+    };
+  }, [showCommitteeLogo, showTasharukLogo]);
 
   const browseHeading = (config.footerBrowseTitle || '').trim() || 'تصفّح';
   const socialHeading = (config.footerSocialTitle || '').trim() || 'تابعنا';
@@ -419,18 +466,21 @@ export const Footer: React.FC<FooterProps> = ({
             } ${hasBrowse && hasSocials ? 'md:col-span-4' : ''}`}
           >
             {hasAnyLogo && (
-              <div className="flex items-center gap-3.5 shrink-0">
+              <div
+                ref={logosRowRef}
+                className="footer-logos-merge-wrap flex items-center gap-3.5 shrink-0"
+              >
                 {showCommitteeLogo && (
                   <button
                     type="button"
                     onClick={onLogoSecretClick}
                     title="شعار لجنة كلية الهندسة"
                     aria-label="شعار لجنة كلية الهندسة"
-                    className={`transition-transform duration-200 hover:scale-[1.04] active:scale-95 cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent] flex items-center justify-center ${
+                    className={`relative transition-transform duration-200 hover:scale-[1.04] active:scale-95 cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent] flex items-center justify-center ${
                       showBadge
                         ? 'w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#FCFBF7] p-2 shadow-md'
                         : 'h-20 sm:h-24 w-auto p-1 overflow-visible'
-                    }`}
+                    } ${isLogoMerging ? 'footer-logo-merge-right z-10' : ''}`}
                   >
                     <img
                       src={committeeSrc}
@@ -447,7 +497,12 @@ export const Footer: React.FC<FooterProps> = ({
                 )}
 
                 {showCommitteeLogo && showTasharukLogo && (
-                  <span className="h-14 w-px bg-white/15 shrink-0" aria-hidden="true" />
+                  <span
+                    className={`h-14 w-px bg-white/15 shrink-0 ${
+                      isLogoMerging ? 'footer-logo-merge-divider' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
                 )}
 
                 {showTasharukLogo && (
@@ -456,11 +511,11 @@ export const Footer: React.FC<FooterProps> = ({
                     onClick={onTasharukSecretClick}
                     title="شعار تشارك"
                     aria-label="شعار تشارك"
-                    className={`transition-transform duration-200 hover:scale-[1.04] active:scale-95 cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent] flex items-center justify-center ${
+                    className={`relative transition-transform duration-200 hover:scale-[1.04] active:scale-95 cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent] flex items-center justify-center ${
                       showBadge
                         ? 'w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#FCFBF7] p-2 shadow-md'
                         : 'h-20 sm:h-24 w-auto p-1 overflow-visible'
-                    }`}
+                    } ${isLogoMerging ? 'footer-logo-merge-left' : ''}`}
                   >
                     <img
                       src={tasharukSrc}

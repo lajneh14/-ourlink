@@ -22,8 +22,9 @@ import { MobileDock } from './components/MobileDock';
 import { SpotlightSearch } from './components/SpotlightSearch';
 import { TiltCard } from './components/TiltCard';
 import { ScrollBackground } from './components/ScrollBackground';
-import { ScrollMotionChrome } from './components/ScrollMotionChrome';
 import { ScrollSpineLine } from './components/ScrollSpineLine';
+import { TopCalendarReminders } from './components/TopCalendarReminders';
+import { isCalendarCategory } from './data/academicEvents';
 import { renderSocialIcon } from './utils/socialIcons';
 import { sanitizeExternalUrl, sanitizeImageUrl } from './utils/sanitizeUrl';
 import {
@@ -104,10 +105,6 @@ export default function App() {
   } | null>(null);
   const curtainSwapTimerRef = useRef<number | null>(null);
   const curtainEndTimerRef = useRef<number | null>(null);
-  const heroContentRef = useRef<HTMLDivElement | null>(null);
-  const heroTitleBeforeRef = useRef<HTMLSpanElement | null>(null);
-  const heroTitleHighlightRef = useRef<HTMLSpanElement | null>(null);
-  const heroSubtitleRef = useRef<HTMLParagraphElement | null>(null);
   const heroMotionDelayMs = 0;
 
   // حالات الدخول الإداري (محفوظة بالكامل)
@@ -169,75 +166,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [adminAuth, config.fxEnableSpotlight]);
 
-  const isHomeHeroVisible =
-    !adminAuth &&
-    !searchQuery.trim() &&
-    !showFavouritesView &&
-    !selectedDepartment &&
-    !showSpecializationsHub &&
-    !selectedCategory;
-
-  // حركة تمرير حية ذهاباً وإياباً (مستوحاة من Lusion) لعنوان الهيدر والوصف
-  useEffect(() => {
-    if (!isHomeHeroVisible || typeof window === 'undefined') return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-
-    let rafId = 0;
-    let currentY = Math.min(window.scrollY || 0, 320);
-    let targetY = currentY;
-
-    const applyHeroScroll = (yVal: number) => {
-      const p = Math.max(0, Math.min(1, yVal / 280));
-
-      const contentEl = heroContentRef.current;
-      if (contentEl) {
-        contentEl.style.transform = `translate3d(0, ${(yVal * 0.04).toFixed(1)}px, 0)`;
-      }
-
-      const beforeEl = heroTitleBeforeRef.current;
-      if (beforeEl) {
-        beforeEl.style.transform = `translate3d(0, ${(-p * 4).toFixed(1)}px, 0)`;
-      }
-
-      const highlightEl = heroTitleHighlightRef.current;
-      if (highlightEl) {
-        highlightEl.style.transform = `translate3d(0, ${(-p * 5).toFixed(1)}px, 0)`;
-      }
-
-      const subEl = heroSubtitleRef.current;
-      if (subEl) {
-        subEl.style.transform = `translate3d(0, ${(-p * 3).toFixed(1)}px, 0)`;
-      }
-    };
-
-    const tick = () => {
-      rafId = 0;
-      const diff = targetY - currentY;
-      currentY += diff * 0.14;
-      applyHeroScroll(currentY);
-
-      if (Math.abs(diff) > 0.2) {
-        rafId = requestAnimationFrame(tick);
-      } else {
-        currentY = targetY;
-        applyHeroScroll(currentY);
-      }
-    };
-
-    const onScroll = () => {
-      targetY = Math.min(window.scrollY || 0, 320);
-      if (!rafId) {
-        rafId = requestAnimationFrame(tick);
-      }
-    };
-
-    applyHeroScroll(currentY);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      if (rafId) cancelAnimationFrame(rafId);
-    };
-  }, [isHomeHeroVisible]);
 
   // تسجيل الخروج التلقائي من لوحة الإدارة بعد 30 دقيقة من عدم النشاط
   useEffect(() => {
@@ -461,6 +389,22 @@ export default function App() {
     }, 60);
   };
 
+  const calendarCategory = useMemo(
+    () =>
+      categories.find((c) => isCalendarCategory(c)) ||
+      categories.find((c) => c.id === 'university-calendar') ||
+      null,
+    [categories]
+  );
+
+  const handleOpenCalendar = () => {
+    if (calendarCategory) {
+      handleOpenCategory(calendarCategory);
+      return;
+    }
+    handleJumpToSection('sections');
+  };
+
   // الأقسام الظاهرة فقط (تخضع لتحكم الأدمن المخفي والسوبر أدمن)
   const activeCategories = useMemo(
     () => categories.filter((c) => c.isActive !== false),
@@ -658,9 +602,6 @@ export default function App() {
       {/* خلفية هندسية حية متفاعلة مع التمرير عبر كامل الموقع */}
       <ScrollBackground enabled={config.fxEnableBlueprintHero !== false} />
 
-      {/* خط التمرير الذهبي/العنابي ومؤشر المسار الجانبي */}
-      <ScrollMotionChrome />
-
       {/* شاشة البداية الهندسية السريعة (مرة واحدة لكل جلسة) */}
       <CinematicIntro
         logoUrl={config.footerCommitteeLogoUrl || PORTAL_CONFIG.committeeIconUrl}
@@ -687,10 +628,6 @@ export default function App() {
         onOpenSpotlight={spotlightEnabled ? () => setShowSpotlight(true) : undefined}
         onJumpToSection={handleJumpToSection}
       />
-
-      {(showFavouritesView || selectedDepartment || showSpecializationsHub || selectedCategory) && (
-        <div key={`arrival-${sectionEntryKey}`} className="section-arrival-bar" aria-hidden="true" />
-      )}
 
       <main className="relative z-10 flex-1 w-full overflow-x-clip">
         {searchQuery.trim() ? (
@@ -1021,35 +958,28 @@ export default function App() {
         ) : (
           /* ======================== الصفحة الرئيسية 60-30-10 ======================== */
           <>
-            {/* 1) قسم البداية (Hero) بالتدرج الخمري المتناغم والنقاط المتحركة */}
-            <section className="relative z-10 w-full overflow-hidden bg-[linear-gradient(135deg,#62000C_0%,#880111_52%,#52000A_100%)] text-[#FFFCF6] border-b border-[#480007]">
+            {/* 1) قسم البداية (Hero) المندمج لونياً مع الهيدر */}
+            <section className="relative z-10 w-full overflow-hidden bg-[linear-gradient(90deg,#5C000B_0%,#840111_50%,#5C000B_100%)] text-[#FFFCF6] border-b border-[#480007]">
               <HeroMarqueeBg enableBlueprint={config.fxEnableBlueprintHero !== false} />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[min(900px,95vw)] h-[320px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(255,168,0,0.14)_0%,rgba(255,249,239,0.05)_44%,transparent_72%)]"
-              />
 
-              <div
-                ref={heroContentRef}
-                className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-13 will-change-transform"
-              >
+              <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-13">
                 {(() => {
                   const heroBeforeText = (config.heroTitleBefore ?? PORTAL_CONFIG.hero.titleBefore).trim();
                   const heroHighlightText = (config.heroTitleHighlight ?? PORTAL_CONFIG.hero.titleHighlight).trim();
                   const heroSubtitleText = (config.heroSubtitle ?? config.introText ?? PORTAL_CONFIG.hero.subtitle).trim();
                   const heroBeforeWords = heroBeforeText ? heroBeforeText.split(/\s+/) : [];
                   const heroSubtitleWords = heroSubtitleText ? heroSubtitleText.split(/\s+/) : [];
-                  const highlightDelayMs = heroMotionDelayMs + heroBeforeWords.length * 36 + 50;
+                  const highlightDelayMs = heroMotionDelayMs + heroBeforeWords.length * 18 + 25;
 
                   return (
                     <div className="max-w-3xl mx-auto text-center space-y-3.5">
                       <h1 className="text-[clamp(1.22rem,4.9vw,2.7rem)] font-black text-white leading-[1.3] whitespace-nowrap">
-                        <span ref={heroTitleBeforeRef} className="inline-block will-change-transform">
+                        <span className="inline-block">
                           {heroBeforeWords.map((word, idx) => (
                             <React.Fragment key={`${word}-${idx}`}>
                               <span
                                 className="inline-block hero-word-reveal"
-                                style={{ animationDelay: `${heroMotionDelayMs + idx * 36}ms` }}
+                                style={{ animationDelay: `${heroMotionDelayMs + idx * 18}ms` }}
                               >
                                 {word}
                               </span>{' '}
@@ -1057,7 +987,7 @@ export default function App() {
                           ))}
                         </span>
                         {heroHighlightText && (
-                          <span ref={heroTitleHighlightRef} className="inline-block will-change-transform">
+                          <span className="inline-block">
                             <span
                               className="inline-block hero-highlight-reveal"
                               style={{ animationDelay: `${highlightDelayMs}ms` }}
@@ -1069,15 +999,12 @@ export default function App() {
                       </h1>
 
                       {heroSubtitleWords.length > 0 && (
-                        <p
-                          ref={heroSubtitleRef}
-                          className="text-xs sm:text-[15px] font-medium text-[#FFFCF6]/90 leading-[1.85] max-w-3xl mx-auto will-change-transform"
-                        >
+                        <p className="text-xs sm:text-[15px] font-medium text-[#FFFCF6]/90 leading-[1.85] max-w-3xl mx-auto">
                           {heroSubtitleWords.map((word, idx) => (
                             <React.Fragment key={`sub-${idx}`}>
                               <span
                                 className="inline-block hero-desc-word-reveal"
-                                style={{ animationDelay: `${highlightDelayMs + 70 + Math.min(idx, 36) * 10}ms` }}
+                                style={{ animationDelay: `${highlightDelayMs + 30 + Math.min(idx, 24) * 6}ms` }}
                               >
                                 {word}
                               </span>
@@ -1112,6 +1039,9 @@ export default function App() {
             </section>
 
             <ScrollSpineLine>
+            {/* تذكير بأهم أحداث التقويم الجامعي (1 إلى 3 أحداث) قبل البوصلة */}
+            <TopCalendarReminders config={config} onOpenCalendar={handleOpenCalendar} />
+
             {/* 2) الدائرة الهندسية / البوصلة التفاعلية للتخصصات الثمانية */}
             {showDepartments && (
               <DepartmentsIndex

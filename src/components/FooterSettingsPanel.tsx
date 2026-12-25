@@ -193,7 +193,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
         <div>
           <h2 className="text-xl font-black text-[#5E000B]">التحكم الكامل بتذييل الموقع (الفوتر)</h2>
           <p className="text-xs text-gray-600 mt-1">
-            تحكم كامل للسوبر أدمن والأدمن المخفي في الشعارات، الألوان، عناوين وروابط «تصفّح»، أيقونات «تابعنا»، حقوق النشر، النطاق، وشريط التنويه.
+            تحكم كامل للسوبر أدمن والأدمن المخفي في الشعارات، الألوان، عناوين وروابط البوابة، أيقونات «تابعنا»، حقوق النشر، النطاق، وشريط التنويه.
           </p>
         </div>
         <button
@@ -256,7 +256,10 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
             {config.footerShowBrowse !== false && (
               <div className="md:col-span-5">
                 <div className="text-xs font-black text-[#FFFCF6] mb-2.5 text-center md:text-right">
-                  {(config.footerBrowseTitle || '').trim() || 'تصفّح'}
+                  {(() => {
+                    const t = (config.footerBrowseTitle || '').trim();
+                    return !t || t === 'تصفّح' || t === 'تصفح' ? 'روابط البوابة' : t;
+                  })()}
                 </div>
                 <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[11px] text-[#FCFBF7]/75 justify-items-center md:justify-items-start">
                   {previewLinks.map((item) => (
@@ -503,7 +506,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h3 className="text-sm font-black text-[#5E000B] flex items-center gap-2">
             <Link2 className="w-4 h-4 text-[#FFA800]" />
-            <span>قسم «تصفّح» والروابط</span>
+            <span>قسم «روابط البوابة»</span>
           </h3>
           <button
             type="button"
@@ -529,14 +532,20 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
               onChange={(e) => setConfig((prev) => ({ ...prev, footerShowBrowse: e.target.checked }))}
               className="w-4 h-4 accent-[#960112]"
             />
-            <span>إظهار عمود التصفّح</span>
+            <span>إظهار عمود روابط البوابة</span>
           </label>
 
           <input
             type="text"
-            value={config.footerBrowseTitle ?? 'تصفّح'}
+            value={
+              !config.footerBrowseTitle ||
+              config.footerBrowseTitle === 'تصفّح' ||
+              config.footerBrowseTitle === 'تصفح'
+                ? 'روابط البوابة'
+                : config.footerBrowseTitle
+            }
             onChange={(e) => setConfig((prev) => ({ ...prev, footerBrowseTitle: e.target.value }))}
-            placeholder="عنوان العمود (مثال: تصفّح)"
+            placeholder="عنوان العمود (مثال: روابط البوابة)"
             className="bg-white px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-[#5E000B]"
           />
 

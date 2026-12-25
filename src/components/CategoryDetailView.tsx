@@ -396,8 +396,8 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
         </div>
       )}
 
-      {/* شريط البحث والتصفية (يُخفى تلقائياً في التقويم الجامعي ما لم تُضف ملفات أو موارد إضافية) */}
-      {(!showCalendarPanel || availableCategoryResources.length > 0) && (
+      {/* شريط البحث والتصفية (يُخفى دائماً في قسم التقويم الجامعي) */}
+      {!showCalendarPanel && (
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <div className="relative flex-1">
             <Search
@@ -621,10 +621,11 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
                       href={safeFileDataUrl}
                       download={res.fileName || 'file'}
                       onClick={() => db.trackDownload(res.id, res.title)}
+                      aria-label={`تنزيل ${res.title}`}
                       className="min-h-[40px] px-3.5 rounded-[9px] bg-[#960112] hover:bg-[#6B0010] text-[#FFFBF5] text-xs font-bold inline-flex items-center gap-1.5"
                     >
                       <Download strokeWidth={1.6} className="w-3.5 h-3.5" />
-                      <span>تنزيل</span>
+                      {!showCalendarPanel && <span>تنزيل</span>}
                     </a>
                   )}
                   {safeUrl && (
@@ -633,22 +634,33 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => db.trackDownload(res.id, res.title)}
-                      className="min-h-[40px] px-3.5 rounded-[9px] border border-[#8F0012]/35 bg-[#FFFCF6] hover:bg-[#960112]/10 text-[#1F0A0C] text-xs font-bold inline-flex items-center gap-1.5"
+                      aria-label={showCalendarPanel ? `تنزيل ${res.title}` : `فتح ${res.title}`}
+                      className={`min-h-[40px] px-3.5 rounded-[9px] text-xs font-bold inline-flex items-center gap-1.5 ${
+                        showCalendarPanel && !safeFileDataUrl
+                          ? 'bg-[#960112] hover:bg-[#6B0010] text-[#FFFBF5]'
+                          : 'border border-[#8F0012]/35 bg-[#FFFCF6] hover:bg-[#960112]/10 text-[#1F0A0C]'
+                      }`}
                     >
-                      <ExternalLink strokeWidth={1.6} className="w-3.5 h-3.5 text-[#960112]" />
-                      <span>فتح الرابط</span>
+                      {showCalendarPanel || res.type === 'pdf' ? (
+                        <Download strokeWidth={1.6} className={`w-3.5 h-3.5 ${!safeFileDataUrl ? '' : 'text-[#960112]'}`} />
+                      ) : (
+                        <ExternalLink strokeWidth={1.6} className="w-3.5 h-3.5 text-[#960112]" />
+                      )}
+                      {!showCalendarPanel && <span>فتح الرابط</span>}
                     </a>
                   )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      db.trackDownload(res.id, res.title);
-                      onSelectResource(res);
-                    }}
-                    className="min-h-[40px] px-3.5 rounded-[9px] bg-[#FFFCF6] border border-[#960112]/12 hover:bg-[#FAF3E8] text-xs font-bold text-[#1F0A0C] cursor-pointer"
-                  >
-                    عرض التفاصيل
-                  </button>
+                  {!showCalendarPanel && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        db.trackDownload(res.id, res.title);
+                        onSelectResource(res);
+                      }}
+                      className="min-h-[40px] px-3.5 rounded-[9px] bg-[#FFFCF6] border border-[#960112]/12 hover:bg-[#FAF3E8] text-xs font-bold text-[#1F0A0C] cursor-pointer"
+                    >
+                      عرض التفاصيل
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => onToggleFavourite(res.id)}
@@ -682,6 +694,81 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
             const safeInlineImg = isImgItem
               ? sanitizeImageUrl(res.fileDataUrl || res.url)
               : '';
+
+            if (showCalendarPanel) {
+              return (
+                <div
+                  key={res.id}
+                  className="portal-card p-4 sm:p-5 flex items-start justify-between gap-3"
+                >
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#5C5253]">
+                      <span className="font-bold text-[#960112]">
+                        {getResourceTypeLabel(res.type)}
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span>{res.updatedAt}</span>
+                      {res.fileSize && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-medium text-[#1F0A0C]">{res.fileSize}</span>
+                        </>
+                      )}
+                    </div>
+
+                    <h3 className="text-base font-extrabold text-[#1F0A0C] leading-snug">
+                      {res.title}
+                    </h3>
+
+                    {res.description && (
+                      <p className="text-xs sm:text-[13px] text-[#5C5253] leading-relaxed line-clamp-2">
+                        {res.description}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5 shrink-0 -mt-0.5">
+                    {safeFileDataUrl ? (
+                      <a
+                        href={safeFileDataUrl}
+                        download={res.fileName || 'file'}
+                        onClick={() => db.trackDownload(res.id, res.title)}
+                        aria-label={`تنزيل ${res.title}`}
+                        title="تنزيل الملف"
+                        className="w-10 h-10 rounded-xl bg-[#960112] hover:bg-[#74000D] text-[#FFFCF6] inline-flex items-center justify-center transition-colors shadow-sm"
+                      >
+                        <Download strokeWidth={1.9} className="w-4 h-4" />
+                      </a>
+                    ) : safeUrl ? (
+                      <a
+                        href={safeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => db.trackDownload(res.id, res.title)}
+                        aria-label={`تنزيل ${res.title}`}
+                        title="تنزيل الملف"
+                        className="w-10 h-10 rounded-xl bg-[#960112] hover:bg-[#74000D] text-[#FFFCF6] inline-flex items-center justify-center transition-colors shadow-sm"
+                      >
+                        <Download strokeWidth={1.9} className="w-4 h-4" />
+                      </a>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          db.trackDownload(res.id, res.title);
+                          onSelectResource(res);
+                        }}
+                        aria-label={`تنزيل ${res.title}`}
+                        title="تنزيل الملف"
+                        className="w-10 h-10 rounded-xl bg-[#960112] hover:bg-[#74000D] text-[#FFFCF6] inline-flex items-center justify-center transition-colors shadow-sm cursor-pointer"
+                      >
+                        <Download strokeWidth={1.9} className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            }
 
             return (
               <div

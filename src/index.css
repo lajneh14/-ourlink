@@ -247,11 +247,11 @@ body {
   animation: softFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* حركة كتابة عنوان الهيرو والوصف (خفيفة وهادئة جداً) */
+/* حركة كتابة عنوان الهيرو والوصف (ظهور تدريجي واضح وأنيق) */
 @keyframes heroWordReveal {
   0% {
     opacity: 0;
-    transform: translate3d(0, 3px, 0);
+    transform: translate3d(0, 12px, 0);
   }
   100% {
     opacity: 1;
@@ -262,11 +262,11 @@ body {
 @keyframes heroHighlightReveal {
   0% {
     opacity: 0;
-    transform: translate3d(0, 3px, 0);
+    transform: translate3d(0, 14px, 0) scale(0.96);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
@@ -282,7 +282,7 @@ body {
 @keyframes heroDescWordReveal {
   0% {
     opacity: 0;
-    transform: translate3d(0, 2px, 0);
+    transform: translate3d(0, 8px, 0);
   }
   100% {
     opacity: 1;
@@ -291,16 +291,19 @@ body {
 }
 
 .hero-word-reveal {
-  animation: heroWordReveal 260ms ease-out both;
+  animation: heroWordReveal 440ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
 }
 
 .hero-highlight-reveal {
   color: #FFA800;
-  animation: heroHighlightReveal 280ms ease-out both;
+  animation: heroHighlightReveal 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
 }
 
 .hero-desc-word-reveal {
-  animation: heroDescWordReveal 220ms ease-out both;
+  animation: heroDescWordReveal 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
 }
 
 /* حركة دخول القسم والشاشة الخمرية المنسحبة */
@@ -413,15 +416,16 @@ body {
 }
 
 .hero-dots-layer-main {
-  background-image: radial-gradient(rgba(255, 249, 239, 0.085) 1.15px, transparent 1.4px);
-  background-size: 52px 52px;
+  background-image: radial-gradient(rgba(255, 249, 239, 0.14) 1.25px, transparent 1.5px);
+  background-size: 44px 44px;
+  background-position: center center;
 }
 
 .hero-dots-layer-accent {
-  background-image: radial-gradient(rgba(255, 168, 0, 0.095) 1.3px, transparent 1.55px);
+  background-image: radial-gradient(rgba(255, 168, 0, 0.22) 1.55px, transparent 1.85px);
   background-size: 88px 88px;
-  background-position: 20px 24px;
-  opacity: 0.65;
+  background-position: center center;
+  opacity: 0.78;
 }
 
 .blueprint-grid-subtle {
@@ -641,33 +645,9 @@ body {
   }
 }
 
-.geo-drift-slow {
-  animation: geoDriftSlow 14s ease-in-out infinite;
-  will-change: transform;
-}
-
-.geo-drift-reverse {
-  animation: geoDriftReverse 16s ease-in-out infinite;
-  will-change: transform;
-}
-
-.hero-diamond-pulse {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: heroPulseDiamond 7s ease-in-out infinite;
-}
-
-@keyframes heroDotFloatAlt {
-  0%, 100% {
-    transform: translate3d(0, 0, 0);
-    opacity: 0.32;
-  }
-  50% {
-    transform: translate3d(3px, -5px, 0);
-    opacity: 0.58;
-  }
-}
-
+.geo-drift-slow,
+.geo-drift-reverse,
+.hero-diamond-pulse,
 .hero-dot-float,
 .hero-dot-float-delay,
 .hero-dot-float-slow {

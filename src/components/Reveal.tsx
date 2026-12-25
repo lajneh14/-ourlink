@@ -7,10 +7,14 @@ interface RevealProps {
   className?: string;
   delayMs?: number;
   variant?: RevealVariant;
+  /** عند التفعيل يظهر بموشن هادئ عند أول فتح للموقع حتى إن كان داخل الشاشة */
+  animateOnMount?: boolean;
+  /** تعطيل الموشن (يُستخدم بعد العودة من صفحات الأقسام كي يعمل مرة واحدة فقط عند أول فتح) */
+  disabled?: boolean;
 }
 
 /**
- * ظهور سينمائي سلس للعناصر عند التمرير (rise / scale / slide / blur)
+ * ظهور سينمائي هادئ للبطاقات لأول مرة فقط عند فتح الموقع،
  * مع ضمان عدم إخفاء العناوين أبداً واحترام كامل لـ prefers-reduced-motion.
  */
 export const Reveal: React.FC<RevealProps> = ({
@@ -18,11 +22,18 @@ export const Reveal: React.FC<RevealProps> = ({
   className = '',
   delayMs = 0,
   variant = 'rise',
+  animateOnMount = false,
+  disabled = false,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
+  const [visible, setVisible] = useState<boolean>(disabled);
 
   useEffect(() => {
+    if (disabled) {
+      setVisible(true);
+      return;
+    }
+
     const el = ref.current;
     if (!el) return;
 
@@ -32,7 +43,12 @@ export const Reveal: React.FC<RevealProps> = ({
     }
 
     const rect = el.getBoundingClientRect();
-    if (rect.top < window.innerHeight + 60 && rect.bottom > -60) {
+    const isInitiallyInView = rect.top < window.innerHeight + 60 && rect.bottom > -60;
+    if (isInitiallyInView) {
+      if (animateOnMount) {
+        const raf = window.requestAnimationFrame(() => setVisible(true));
+        return () => window.cancelAnimationFrame(raf);
+      }
       setVisible(true);
       return;
     }
@@ -49,7 +65,7 @@ export const Reveal: React.FC<RevealProps> = ({
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [animateOnMount, disabled]);
 
   const variantClass =
     variant === 'scale'
@@ -61,6 +77,10 @@ export const Reveal: React.FC<RevealProps> = ({
       : variant === 'blur'
       ? 'reveal-blur'
       : '';
+
+  if (disabled) {
+    return <div className={className}>{children}</div>;
+  }
 
   return (
     <div

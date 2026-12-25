@@ -4,7 +4,7 @@ import {
   Trash2, Save, Download, Eye, EyeOff, Check, RefreshCw,
   Layers, Share2, RotateCcw, Palette, ArrowUp, ArrowDown, Database,
   RotateCcw as ResetIcon, UploadCloud, XCircle, Star, FileText, ChevronDown, Paperclip, Upload,
-  ArrowUpCircle, ArrowDownCircle, KeyRound, Calendar, Clock, GitBranch
+  ArrowUpCircle, ArrowDownCircle, KeyRound, Calendar, Clock, GitBranch, Wrench
 } from 'lucide-react';
 import { db, DatabaseSnapshot, UserAccountsBackup } from '../services/db';
 import {
@@ -334,6 +334,112 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               <XCircle className="w-4 h-4" />
               <span>إلغاء</span>
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* وضع تعطيل الموقع والصيانة (حصرياً للسوبر أدمن والأدمن المخفي) */}
+      {isSuper && (
+        <div
+          className={`mb-6 rounded-2xl p-4 sm:p-5 border-2 transition-colors shadow-sm ${
+            config.maintenanceMode
+              ? 'bg-red-50 border-[#960112]'
+              : 'bg-[#FFFCF6] border-[#ECDBC0]'
+          }`}
+        >
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <Wrench className="w-4 h-4 text-[#960112] shrink-0" />
+                <span className="text-sm font-black text-[#5E000B]">
+                  حالة الموقع ووضع الصيانة (للسوبر أدمن والمخفي)
+                </span>
+                <span
+                  className={`text-[11px] font-black px-2.5 py-0.5 rounded-full ${
+                    config.maintenanceMode
+                      ? 'bg-[#960112] text-white'
+                      : 'bg-emerald-100 text-emerald-800'
+                  }`}
+                >
+                  {config.maintenanceMode ? 'معطّل — وضع الصيانة مفعّل' : 'يعمل بشكل طبيعي'}
+                </span>
+              </div>
+              <p className="text-xs text-gray-600">
+                عند التفعيل يتعطّل الموقع مؤقتاً للزوار وتظهر عبارة «الموقع تحت الصيانة» مع عرض روابط اللجنة فقط.
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 lg:max-w-xl">
+              <input
+                type="text"
+                value={config.maintenanceMessage ?? 'الموقع تحت الصيانة حالياً، نعود قريباً لخدمتكم — يمكنكم متابعة روابط اللجنة أدناه.'}
+                onChange={(e) => setConfig({ ...config, maintenanceMessage: e.target.value })}
+                placeholder="جملة وضع الصيانة (مثال: الموقع تحت الصيانة حالياً...)"
+                className="flex-1 px-3.5 py-2.5 bg-white border border-gray-300 rounded-xl text-xs font-medium text-[#1F0A0C]"
+              />
+
+              <button
+                type="button"
+                onClick={() => {
+                  const nextEnabled = !config.maintenanceMode;
+                  setConfirmAction({
+                    title: nextEnabled ? 'تأكيد تعطيل الموقع (وضع الصيانة)' : 'إلغاء وضع الصيانة وتفعيل الموقع',
+                    message: nextEnabled
+                      ? 'سيظهر للزوار عبارة «الموقع تحت الصيانة» مع روابط اللجنة فقط حتى تقوم بإلغائه. هل تريد المتابعة؟'
+                      : 'سيعود الموقع للعمل بكامل أقسامه وخدماته للجميع. هل تريد المتابعة؟',
+                    onConfirm: () => {
+                      const nextConfig: SiteConfig = {
+                        ...config,
+                        maintenanceMode: nextEnabled,
+                        maintenanceMessage:
+                          (config.maintenanceMessage || '').trim() ||
+                          'الموقع تحت الصيانة حالياً، نعود قريباً لخدمتكم — يمكنكم متابعة روابط اللجنة أدناه.',
+                      };
+                      setConfig(nextConfig);
+                      const ok = db.saveConfig(nextConfig, username, false);
+                      if (!ok) {
+                        showToast('تعذر حفظ حالة الموقع في مساحة التخزين المحلية');
+                        return;
+                      }
+                      syncAfterSave(false);
+                      showToast(
+                        nextEnabled
+                          ? 'تم تعطيل الموقع وتفعيل وضع الصيانة (تظهر روابط اللجنة فقط)'
+                          : 'تم إعادة تفعيل الموقع للزوار بنجاح'
+                      );
+                    },
+                  });
+                }}
+                className={`px-4 py-2.5 rounded-xl text-xs font-black transition shadow cursor-pointer shrink-0 ${
+                  config.maintenanceMode
+                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                    : 'bg-[#960112] hover:bg-[#74000E] text-white'
+                }`}
+              >
+                {config.maintenanceMode ? 'إلغاء الصيانة وتشغيل الموقع' : 'تعطيل الموقع (تحت الصيانة)'}
+              </button>
+
+              {config.maintenanceMode && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextConfig: SiteConfig = {
+                      ...config,
+                      maintenanceMessage:
+                        (config.maintenanceMessage || '').trim() ||
+                        'الموقع تحت الصيانة حالياً، نعود قريباً لخدمتكم — يمكنكم متابعة روابط اللجنة أدناه.',
+                    };
+                    setConfig(nextConfig);
+                    db.saveConfig(nextConfig, username, false);
+                    syncAfterSave(false);
+                    showToast('تم حفظ نص رسالة الصيانة');
+                  }}
+                  className="px-3.5 py-2.5 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] rounded-xl text-xs font-black cursor-pointer shrink-0"
+                >
+                  حفظ النص
+                </button>
+              )}
+            </div>
           </div>
         </div>
       )}

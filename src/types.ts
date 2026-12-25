@@ -224,6 +224,8 @@ export interface SiteConfig {
   siteSubtitle: string;
   announcementText: string;
   showAnnouncement: boolean;
+  maintenanceMode?: boolean;
+  maintenanceMessage?: string;
   logoUrl: string;
   transitionLogoUrl?: string;
   tasharukLogoUrl?: string;

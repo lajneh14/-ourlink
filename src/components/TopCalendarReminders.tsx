@@ -8,9 +8,12 @@ import {
   resolveTopCalendarEvents,
 } from '../data/academicEvents';
 
+import { Reveal } from './Reveal';
+
 interface TopCalendarRemindersProps {
   config: SiteConfig;
   onOpenCalendar: () => void;
+  skipMotion?: boolean;
 }
 
 /**
@@ -21,6 +24,7 @@ interface TopCalendarRemindersProps {
 export const TopCalendarReminders: React.FC<TopCalendarRemindersProps> = ({
   config,
   onOpenCalendar,
+  skipMotion = false,
 }) => {
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
@@ -62,7 +66,7 @@ export const TopCalendarReminders: React.FC<TopCalendarRemindersProps> = ({
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className={`grid ${gridColsClass} gap-3 sm:gap-4`}>
-          {pinnedEvents.map((ev) => {
+          {pinnedEvents.map((ev, idx) => {
             const parts = getCountdownParts(ev.targetDate, nowMs);
             const dateLabel = formatAcademicEventDate(ev.targetDate).split(' • ')[0];
 
@@ -75,40 +79,48 @@ export const TopCalendarReminders: React.FC<TopCalendarRemindersProps> = ({
               : `متبقي ${parts.minutes} دقيقة`;
 
             return (
-              <button
+              <Reveal
                 key={ev.id}
-                type="button"
-                onClick={onOpenCalendar}
-                className="portal-card group w-full p-3.5 sm:p-4 text-right flex items-center justify-between gap-3 cursor-pointer"
-                aria-label={`${ev.title} — الانتقال إلى التقويم الجامعي`}
+                variant="scale"
+                delayMs={idx * 70}
+                animateOnMount
+                disabled={skipMotion}
+                className="h-full"
               >
-                <div className="min-w-0 flex-1 space-y-1">
-                  <h3 className="text-[13.5px] sm:text-[15px] font-black text-[#1F0A0C] group-hover:text-[#960112] transition-colors leading-snug line-clamp-1">
-                    {ev.title}
-                  </h3>
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs font-bold text-[#5C5253]">
-                    <span className="inline-flex items-center gap-1">
-                      <Calendar strokeWidth={1.85} className="w-3.5 h-3.5 text-[#960112] shrink-0" />
-                      <span>{dateLabel}</span>
-                    </span>
-                    <span className="text-[#960112]/50" aria-hidden="true">•</span>
-                    <span className={parts.isEnded ? 'text-[#5C5253]' : 'text-[#960112] font-extrabold'}>
-                      {countdownText}
-                    </span>
-                  </div>
-                </div>
-
-                {/* مربع سهم يودي للتقويم */}
-                <span
-                  aria-hidden="true"
-                  className="w-10 h-10 rounded-xl bg-[#960112] group-hover:bg-[#74000D] text-[#FFFCF6] flex items-center justify-center shrink-0 transition-colors shadow-sm"
+                <button
+                  type="button"
+                  onClick={onOpenCalendar}
+                  className="portal-card group w-full h-full p-3.5 sm:p-4 text-right flex items-center justify-between gap-3 cursor-pointer"
+                  aria-label={`${ev.title} — الانتقال إلى التقويم الجامعي`}
                 >
-                  <ArrowLeft
-                    strokeWidth={2}
-                    className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-0.5"
-                  />
-                </span>
-              </button>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <h3 className="text-[13.5px] sm:text-[15px] font-black text-[#1F0A0C] group-hover:text-[#960112] transition-colors leading-snug line-clamp-1">
+                      {ev.title}
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs font-bold text-[#5C5253]">
+                      <span className="inline-flex items-center gap-1">
+                        <Calendar strokeWidth={1.85} className="w-3.5 h-3.5 text-[#960112] shrink-0" />
+                        <span>{dateLabel}</span>
+                      </span>
+                      <span className="text-[#960112]/50" aria-hidden="true">•</span>
+                      <span className={parts.isEnded ? 'text-[#5C5253]' : 'text-[#960112] font-extrabold'}>
+                        {countdownText}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* مربع سهم يودي للتقويم */}
+                  <span
+                    aria-hidden="true"
+                    className="w-10 h-10 rounded-xl bg-[#960112] group-hover:bg-[#74000D] text-[#FFFCF6] flex items-center justify-center shrink-0 transition-colors shadow-sm"
+                  >
+                    <ArrowLeft
+                      strokeWidth={2}
+                      className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-0.5"
+                    />
+                  </span>
+                </button>
+              </Reveal>
             );
           })}
         </div>

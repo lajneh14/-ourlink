@@ -37,6 +37,7 @@ import {
   Layers,
   MessageCircle,
   Users,
+  Wrench,
   X,
 } from 'lucide-react';
 
@@ -98,6 +99,7 @@ export default function App() {
   const [showSpotlight, setShowSpotlight] = useState<boolean>(false);
   const [favourites, setFavourites] = useState<string[]>(db.getFavourites());
   const [sectionEntryKey, setSectionEntryKey] = useState<number>(0);
+  const [hasExitedHomeOnce, setHasExitedHomeOnce] = useState<boolean>(false);
   const [curtain, setCurtain] = useState<{
     key: number;
     direction: 'enter' | 'exit';
@@ -106,6 +108,26 @@ export default function App() {
   const curtainSwapTimerRef = useRef<number | null>(null);
   const curtainEndTimerRef = useRef<number | null>(null);
   const heroMotionDelayMs = 0;
+
+  useEffect(() => {
+    if (
+      selectedCategory ||
+      showSpecializationsHub ||
+      selectedDepartment ||
+      selectedSubSpec ||
+      showFavouritesView ||
+      Boolean(searchQuery.trim())
+    ) {
+      setHasExitedHomeOnce(true);
+    }
+  }, [
+    selectedCategory,
+    showSpecializationsHub,
+    selectedDepartment,
+    selectedSubSpec,
+    showFavouritesView,
+    searchQuery,
+  ]);
 
   // حالات الدخول الإداري (محفوظة بالكامل)
   const [adminAuth, setAdminAuth] = useState<{
@@ -583,9 +605,127 @@ export default function App() {
     );
   }
 
+  // وضع تعطيل الموقع: يعرض جملة الموقع تحت الصيانة وروابط اللجنة فقط مع الإبقاء على بوابات الإدارة السرية
+  if (config.maintenanceMode) {
+    const maintenanceText =
+      (config.maintenanceMessage || '').trim() ||
+      'الموقع تحت الصيانة حالياً، نعود قريباً لخدمتكم — يمكنكم متابعة روابط اللجنة أدناه.';
+
+    return (
+      <div className="relative min-h-screen flex flex-col bg-[#FCFBF7] text-[#1F0A0C]">
+        <ScrollBackground enabled={config.fxEnableBlueprintHero !== false} />
+
+        <Header
+          config={config}
+          searchQuery=""
+          onSearchChange={() => {}}
+          onLogoSecretClick={handleLogoSecretClick}
+          onBrandReset={() => {}}
+          hidePublicNav
+        />
+
+        <main className="relative z-10 flex-1 w-full">
+          {/* لافتة الموقع تحت الصيانة */}
+          <section className="relative w-full overflow-hidden bg-[linear-gradient(90deg,#5C000B_0%,#840111_50%,#5C000B_100%)] text-[#FFFCF6] border-b border-black">
+            <HeroMarqueeBg enableBlueprint={config.fxEnableBlueprintHero !== false} />
+            <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 text-center space-y-4">
+              <div className="w-16 h-16 mx-auto rounded-2xl bg-[#68000B] border border-[#FFA800]/60 flex items-center justify-center shadow-lg">
+                <Wrench strokeWidth={1.9} className="w-8 h-8 text-[#FFA800]" />
+              </div>
+              <h1 className="text-2xl sm:text-4xl font-black text-white leading-tight">
+                الموقع تحت الصيانة
+              </h1>
+              <p className="text-sm sm:text-base font-medium text-[#FFFCF6]/90 max-w-2xl mx-auto leading-relaxed">
+                {maintenanceText}
+              </p>
+            </div>
+          </section>
+
+          {/* عرض روابط اللجنة فقط */}
+          {displayedSocialLinks.length > 0 && (
+            <section id="official-links" className="relative z-10 w-full py-10 sm:py-14">
+              <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+                <div className="text-center space-y-1.5">
+                  <h2 className="section-heading-underline text-xl sm:text-2xl font-black text-[#1F0A0C]">
+                    {config.socialSectionTitle || 'روابط اللجنة'}
+                  </h2>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
+                  {displayedSocialLinks.map((soc) => (
+                    <a
+                      key={soc.id}
+                      href={soc.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => db.trackSocialClick(soc.id, soc.title)}
+                      className="portal-card min-h-[78px] p-4 sm:px-5 flex items-center justify-between gap-3 group"
+                    >
+                      <div className="flex items-center gap-3.5 min-w-0">
+                        <span className="w-11 h-11 rounded-xl bg-[#960112] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                          {renderPlatformBrandIcon(soc.icon, soc.title)}
+                        </span>
+                        <span className="text-sm sm:text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#960112] transition-colors truncate">
+                          {soc.title}
+                        </span>
+                      </div>
+                      <ArrowLeft
+                        strokeWidth={1.75}
+                        className="w-4 h-4 sm:w-5 sm:h-5 text-[#960112] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
+                      />
+                    </a>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+        </main>
+
+        <Footer
+          config={config}
+          socialLinks={displayedSocialLinks}
+          onLogoSecretClick={handleLogoSecretClick}
+          onTasharukSecretClick={handleTasharukSecretClick}
+          onNoticeClick={handleNoticeFiveClick}
+          onNoticeLongPress={handleNoticeLongPress}
+        />
+
+        {showAdminLoginModal && (
+          <AdminLoginModal
+            onClose={() => {
+              setShowAdminLoginModal(false);
+              if (window.location.hash === PORTAL_CONFIG.routes.adminHash) {
+                window.location.hash = '';
+              }
+            }}
+            onLoginSuccess={(role, username) => {
+              setShowAdminLoginModal(false);
+              setAdminAuth({ role, username });
+            }}
+          />
+        )}
+
+        {showMasterLoginModal && (
+          <MasterLoginModal
+            onClose={() => {
+              setShowMasterLoginModal(false);
+              if (window.location.hash === PORTAL_CONFIG.routes.masterHash) {
+                window.location.hash = '';
+              }
+            }}
+            onLoginSuccess={(role, username) => {
+              setShowMasterLoginModal(false);
+              setAdminAuth({ role, username });
+            }}
+          />
+        )}
+      </div>
+    );
+  }
+
   const mobileDockEnabled = config.fxEnableMobileDock !== false;
   const spotlightEnabled = config.fxEnableSpotlight !== false;
-  const tiltEnabled = config.fxEnableTiltCards !== false;
+  const tiltEnabled = false;
   const mobileDockActiveView: 'home' | 'specializations' | 'search' | 'calculators' | 'favourites' | 'other' =
     showSpotlight || Boolean(searchQuery.trim())
       ? 'search'
@@ -969,32 +1109,37 @@ export default function App() {
                   const heroSubtitleText = (config.heroSubtitle ?? config.introText ?? PORTAL_CONFIG.hero.subtitle).trim();
                   const heroBeforeWords = heroBeforeText ? heroBeforeText.split(/\s+/) : [];
                   const heroSubtitleWords = heroSubtitleText ? heroSubtitleText.split(/\s+/) : [];
-                  const highlightDelayMs = heroMotionDelayMs + heroBeforeWords.length * 18 + 25;
+                  const highlightDelayMs = heroMotionDelayMs + heroBeforeWords.length * 65 + 70;
+                  const playHeroWords = !hasExitedHomeOnce;
 
                   return (
                     <div className="max-w-3xl mx-auto text-center space-y-3.5">
-                      <h1 className="text-[clamp(1.22rem,4.9vw,2.7rem)] font-black text-white leading-[1.3] whitespace-nowrap">
+                      <h1 className="text-[clamp(1.18rem,4.7vw,2.7rem)] font-black text-white leading-[1.3] whitespace-nowrap">
                         <span className="inline-block">
                           {heroBeforeWords.map((word, idx) => (
                             <React.Fragment key={`${word}-${idx}`}>
                               <span
-                                className="inline-block hero-word-reveal"
-                                style={{ animationDelay: `${heroMotionDelayMs + idx * 18}ms` }}
+                                className={`inline-block ${playHeroWords ? 'hero-word-reveal' : ''}`}
+                                style={playHeroWords ? { animationDelay: `${heroMotionDelayMs + idx * 65}ms` } : undefined}
                               >
                                 {word}
-                              </span>{' '}
+                              </span>
+                              {idx < heroBeforeWords.length - 1 ? ' ' : ''}
                             </React.Fragment>
                           ))}
                         </span>
                         {heroHighlightText && (
-                          <span className="inline-block">
-                            <span
-                              className="inline-block hero-highlight-reveal"
-                              style={{ animationDelay: `${highlightDelayMs}ms` }}
-                            >
-                              {heroHighlightText}
+                          <>
+                            {' '}
+                            <span className="inline-block ms-1.5 sm:ms-2.5">
+                              <span
+                                className={`inline-block ${playHeroWords ? 'hero-highlight-reveal' : 'text-[#FFA800]'}`}
+                                style={playHeroWords ? { animationDelay: `${highlightDelayMs}ms` } : undefined}
+                              >
+                                {heroHighlightText}
+                              </span>
                             </span>
-                          </span>
+                          </>
                         )}
                       </h1>
 
@@ -1003,8 +1148,12 @@ export default function App() {
                           {heroSubtitleWords.map((word, idx) => (
                             <React.Fragment key={`sub-${idx}`}>
                               <span
-                                className="inline-block hero-desc-word-reveal"
-                                style={{ animationDelay: `${highlightDelayMs + 30 + Math.min(idx, 24) * 6}ms` }}
+                                className={`inline-block ${playHeroWords ? 'hero-desc-word-reveal' : ''}`}
+                                style={
+                                  playHeroWords
+                                    ? { animationDelay: `${highlightDelayMs + 90 + Math.min(idx, 32) * 18}ms` }
+                                    : undefined
+                                }
                               >
                                 {word}
                               </span>
@@ -1040,7 +1189,11 @@ export default function App() {
 
             <ScrollSpineLine>
             {/* تذكير بأهم أحداث التقويم الجامعي (1 إلى 3 أحداث) قبل البوصلة */}
-            <TopCalendarReminders config={config} onOpenCalendar={handleOpenCalendar} />
+            <TopCalendarReminders
+              config={config}
+              onOpenCalendar={handleOpenCalendar}
+              skipMotion={hasExitedHomeOnce}
+            />
 
             {/* 2) الدائرة الهندسية / البوصلة التفاعلية للتخصصات الثمانية */}
             {showDepartments && (
@@ -1078,7 +1231,7 @@ export default function App() {
                   >
                     {/* Spotlight 1: حاسبة المعدل الجامعي */}
                     {config.showGpaCalculator !== false && (
-                      <Reveal variant="slide-right" delayMs={40} className="h-full">
+                      <Reveal variant="slide-right" delayMs={40} disabled={hasExitedHomeOnce} className="h-full">
                         <TiltCard enabled={tiltEnabled} className="h-full">
                           <a
                             href={gpaUrl}
@@ -1141,7 +1294,7 @@ export default function App() {
 
                     {/* Spotlight 2: حاسبة نقاط القروض والمنح */}
                     {config.showLoansCalculator !== false && (
-                      <Reveal variant="slide-left" delayMs={120} className="h-full">
+                      <Reveal variant="slide-left" delayMs={110} disabled={hasExitedHomeOnce} className="h-full">
                         <TiltCard enabled={tiltEnabled} className="h-full">
                           <a
                             href={loansUrl}
@@ -1228,7 +1381,7 @@ export default function App() {
                   {activeCategories.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 items-stretch">
                       {activeCategories.map((cat, idx) => (
-                        <Reveal key={cat.id} variant="scale" delayMs={(idx % 4) * 65} className="h-full">
+                        <Reveal key={cat.id} variant="scale" delayMs={(idx % 4) * 65} disabled={hasExitedHomeOnce} className="h-full">
                           <TiltCard enabled={tiltEnabled} maxTilt={3.2} glowColor="rgba(150, 1, 18, 0.12)" className="h-full rounded-[18px]">
                             <button
                               type="button"
@@ -1289,7 +1442,7 @@ export default function App() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 items-stretch">
                     {displayedSocialLinks.map((soc, idx) => (
-                      <Reveal key={soc.id} variant={idx % 2 === 0 ? 'slide-right' : 'slide-left'} delayMs={idx * 70} className="h-full">
+                      <Reveal key={soc.id} variant={idx % 2 === 0 ? 'slide-right' : 'slide-left'} delayMs={idx * 65} disabled={hasExitedHomeOnce} className="h-full">
                         <TiltCard enabled={tiltEnabled} maxTilt={2.6} glowColor="rgba(150, 1, 18, 0.10)" className="h-full rounded-[18px]">
                           <a
                             href={soc.url}

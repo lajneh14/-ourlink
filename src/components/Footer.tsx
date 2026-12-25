@@ -7,6 +7,7 @@ import { db } from '../services/db';
 
 export const DEFAULT_FOOTER_BROWSE_LINKS: FooterLinkItem[] = [
   { id: 'f-compass', label: 'البوصلة', target: '#departments', isActive: true },
+  { id: 'f-our-links', label: 'روابطنا', target: '#official-links', isActive: true },
 ];
 
 export const safeHexColor = (value: string | undefined, fallback: string): string => {
@@ -264,11 +265,15 @@ export const Footer: React.FC<FooterProps> = ({
     };
   }, [showCommitteeLogo, showTasharukLogo]);
 
-  const browseHeading = (config.footerBrowseTitle || '').trim() || 'تصفّح';
+  const rawBrowseTitle = (config.footerBrowseTitle || '').trim();
+  const browseHeading =
+    !rawBrowseTitle || rawBrowseTitle === 'تصفّح' || rawBrowseTitle === 'تصفح'
+      ? 'روابط البوابة'
+      : rawBrowseTitle;
   const socialHeading = (config.footerSocialTitle || '').trim() || 'تابعنا';
   const socialStyle = config.footerSocialStyle || 'circle';
 
-  const showBrowseSection = config.footerShowBrowse !== false;
+  const showBrowseSection = config.footerShowBrowse !== false && !config.maintenanceMode;
   const showSocialsSection = config.footerShowSocials !== false;
   const showCopyright = config.footerShowCopyright !== false;
   const showDomain = config.footerShowDomain !== false;
@@ -364,6 +369,17 @@ export const Footer: React.FC<FooterProps> = ({
           items.push({ id: link.id, label, href: safeHref });
         }
       }
+    }
+
+    const hasExplicitOurLinks = sourceLinks.some(
+      (l) => l.target?.trim() === '#official-links' || (l.label || '').trim() === 'روابطنا'
+    );
+    if (!hasExplicitOurLinks && config.showOfficialLinks !== false && onJumpToSection) {
+      items.push({
+        id: 'f-our-links-auto',
+        label: 'روابطنا',
+        onClick: () => onJumpToSection('official-links'),
+      });
     }
 
     const showCats = config.footerShowCategories !== false;

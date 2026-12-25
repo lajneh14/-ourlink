@@ -7,7 +7,6 @@ import { Footer } from './components/Footer';
 import { Reveal } from './components/Reveal';
 import { CountUp } from './components/CountUp';
 import { HeroMarqueeBg } from './components/HeroMarqueeBg';
-import { ACADEMIC_EVENTS, isCalendarCategory } from './data/academicEvents';
 import { PWAInstallBanner } from './components/PWAInstallBanner';
 import { OfflineGpaModal } from './components/OfflineGpaModal';
 import { DepartmentsIndex } from './components/DepartmentsIndex';
@@ -24,6 +23,7 @@ import { SpotlightSearch } from './components/SpotlightSearch';
 import { TiltCard } from './components/TiltCard';
 import { ScrollBackground } from './components/ScrollBackground';
 import { ScrollMotionChrome } from './components/ScrollMotionChrome';
+import { ScrollSpineLine } from './components/ScrollSpineLine';
 import { renderSocialIcon } from './utils/socialIcons';
 import { sanitizeExternalUrl, sanitizeImageUrl } from './utils/sanitizeUrl';
 import {
@@ -107,18 +107,8 @@ export default function App() {
   const heroContentRef = useRef<HTMLDivElement | null>(null);
   const heroTitleBeforeRef = useRef<HTMLSpanElement | null>(null);
   const heroTitleHighlightRef = useRef<HTMLSpanElement | null>(null);
-  const heroDividerRef = useRef<HTMLDivElement | null>(null);
   const heroSubtitleRef = useRef<HTMLParagraphElement | null>(null);
-  const [heroMotionDelayMs] = useState<number>(() => {
-    if (typeof window === 'undefined') return 0;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return 0;
-    if (config.fxEnableIntro === false) return 0;
-    try {
-      return sessionStorage.getItem('eng_portal_intro_seen_v2') === '1' ? 0 : 920;
-    } catch {
-      return 0;
-    }
-  });
+  const heroMotionDelayMs = 0;
 
   // حالات الدخول الإداري (محفوظة بالكامل)
   const [adminAuth, setAdminAuth] = useState<{
@@ -196,40 +186,27 @@ export default function App() {
     let currentY = Math.min(window.scrollY || 0, 320);
     let targetY = currentY;
 
-    const applyHeroScroll = (yVal: number, vel: number) => {
-      const p = Math.max(0, Math.min(1, yVal / 260));
-      const skew = Math.max(-3.6, Math.min(3.6, vel * 0.045));
+    const applyHeroScroll = (yVal: number) => {
+      const p = Math.max(0, Math.min(1, yVal / 280));
 
       const contentEl = heroContentRef.current;
       if (contentEl) {
-        contentEl.style.transform = `translate3d(0, ${(yVal * 0.14).toFixed(1)}px, 0)`;
+        contentEl.style.transform = `translate3d(0, ${(yVal * 0.04).toFixed(1)}px, 0)`;
       }
 
       const beforeEl = heroTitleBeforeRef.current;
       if (beforeEl) {
-        beforeEl.style.transform = `translate3d(${(p * 30).toFixed(1)}px, ${(-p * 28).toFixed(1)}px, 0) skewY(${(skew * 0.55).toFixed(2)}deg)`;
-        beforeEl.style.opacity = String(Math.max(0.08, 1 - p * 0.92).toFixed(3));
+        beforeEl.style.transform = `translate3d(0, ${(-p * 4).toFixed(1)}px, 0)`;
       }
 
       const highlightEl = heroTitleHighlightRef.current;
       if (highlightEl) {
-        highlightEl.style.transform = `translate3d(${(-p * 30).toFixed(1)}px, ${(-p * 40).toFixed(1)}px, 0) scale(${(1 + p * 0.07).toFixed(3)}) skewY(${(-skew * 0.65).toFixed(2)}deg)`;
-        highlightEl.style.opacity = String(Math.max(0.1, 1 - p * 0.85).toFixed(3));
-      }
-
-      const dividerEl = heroDividerRef.current;
-      if (dividerEl) {
-        dividerEl.style.transform = `translate3d(0, ${(-p * 22).toFixed(1)}px, 0) scaleX(${(1 + p * 1.65).toFixed(3)})`;
-        dividerEl.style.opacity = String(Math.max(0, 1 - p * 1.05).toFixed(3));
+        highlightEl.style.transform = `translate3d(0, ${(-p * 5).toFixed(1)}px, 0)`;
       }
 
       const subEl = heroSubtitleRef.current;
       if (subEl) {
-        const clipBottom = (p * 52).toFixed(1);
-        subEl.style.transform = `translate3d(0, ${(-p * 22).toFixed(1)}px, 0) scale(${(1 - p * 0.03).toFixed(3)}) skewY(${(skew * 0.35).toFixed(2)}deg)`;
-        subEl.style.opacity = String(Math.max(0.06, 1 - p * 0.94).toFixed(3));
-        subEl.style.clipPath = `inset(0 -8px ${clipBottom}% -8px)`;
-        subEl.style.filter = p > 0.02 ? `blur(${(p * 2.2).toFixed(2)}px)` : 'none';
+        subEl.style.transform = `translate3d(0, ${(-p * 3).toFixed(1)}px, 0)`;
       }
     };
 
@@ -237,13 +214,13 @@ export default function App() {
       rafId = 0;
       const diff = targetY - currentY;
       currentY += diff * 0.14;
-      applyHeroScroll(currentY, diff);
+      applyHeroScroll(currentY);
 
       if (Math.abs(diff) > 0.2) {
         rafId = requestAnimationFrame(tick);
       } else {
         currentY = targetY;
-        applyHeroScroll(currentY, 0);
+        applyHeroScroll(currentY);
       }
     };
 
@@ -254,7 +231,7 @@ export default function App() {
       }
     };
 
-    applyHeroScroll(currentY, 0);
+    applyHeroScroll(currentY);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       window.removeEventListener('scroll', onScroll);
@@ -1044,8 +1021,8 @@ export default function App() {
         ) : (
           /* ======================== الصفحة الرئيسية 60-30-10 ======================== */
           <>
-            {/* 1) قسم البداية (Hero) بالتدرج الخمري الداكن والنقاط المتحركة */}
-            <section className="relative z-10 w-full overflow-hidden bg-[linear-gradient(135deg,#4D0008_0%,#6E000C_55%,#3E0006_100%)] text-[#FFFCF6] border-b border-[#3A0006]">
+            {/* 1) قسم البداية (Hero) بالتدرج الخمري المتناغم والنقاط المتحركة */}
+            <section className="relative z-10 w-full overflow-hidden bg-[linear-gradient(135deg,#62000C_0%,#880111_52%,#52000A_100%)] text-[#FFFCF6] border-b border-[#480007]">
               <HeroMarqueeBg enableBlueprint={config.fxEnableBlueprintHero !== false} />
               <div
                 aria-hidden="true"
@@ -1062,7 +1039,7 @@ export default function App() {
                   const heroSubtitleText = (config.heroSubtitle ?? config.introText ?? PORTAL_CONFIG.hero.subtitle).trim();
                   const heroBeforeWords = heroBeforeText ? heroBeforeText.split(/\s+/) : [];
                   const heroSubtitleWords = heroSubtitleText ? heroSubtitleText.split(/\s+/) : [];
-                  const highlightDelayMs = heroMotionDelayMs + heroBeforeWords.length * 75 + 90;
+                  const highlightDelayMs = heroMotionDelayMs + heroBeforeWords.length * 36 + 50;
 
                   return (
                     <div className="max-w-3xl mx-auto text-center space-y-3.5">
@@ -1072,7 +1049,7 @@ export default function App() {
                             <React.Fragment key={`${word}-${idx}`}>
                               <span
                                 className="inline-block hero-word-reveal"
-                                style={{ animationDelay: `${heroMotionDelayMs + idx * 75}ms` }}
+                                style={{ animationDelay: `${heroMotionDelayMs + idx * 36}ms` }}
                               >
                                 {word}
                               </span>{' '}
@@ -1083,24 +1060,13 @@ export default function App() {
                           <span ref={heroTitleHighlightRef} className="inline-block will-change-transform">
                             <span
                               className="inline-block hero-highlight-reveal"
-                              style={{ animationDelay: `${highlightDelayMs}ms, ${highlightDelayMs + 700}ms` }}
+                              style={{ animationDelay: `${highlightDelayMs}ms` }}
                             >
                               {heroHighlightText}
                             </span>
                           </span>
                         )}
                       </h1>
-
-                      <div
-                        ref={heroDividerRef}
-                        aria-hidden="true"
-                        className="will-change-transform"
-                      >
-                        <div
-                          className="mx-auto w-24 sm:w-32 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#FFA800] to-transparent hero-divider-expand"
-                          style={{ animationDelay: `${highlightDelayMs + 140}ms` }}
-                        />
-                      </div>
 
                       {heroSubtitleWords.length > 0 && (
                         <p
@@ -1111,7 +1077,7 @@ export default function App() {
                             <React.Fragment key={`sub-${idx}`}>
                               <span
                                 className="inline-block hero-desc-word-reveal"
-                                style={{ animationDelay: `${highlightDelayMs + 180 + Math.min(idx, 36) * 20}ms` }}
+                                style={{ animationDelay: `${highlightDelayMs + 70 + Math.min(idx, 36) * 10}ms` }}
                               >
                                 {word}
                               </span>
@@ -1145,6 +1111,7 @@ export default function App() {
               </div>
             </section>
 
+            <ScrollSpineLine>
             {/* 2) الدائرة الهندسية / البوصلة التفاعلية للتخصصات الثمانية */}
             {showDepartments && (
               <DepartmentsIndex
@@ -1330,86 +1297,39 @@ export default function App() {
 
                   {activeCategories.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 items-stretch">
-                      {activeCategories.map((cat, idx) => {
-                        const isSpecsCat =
-                          cat.id === 'specializations' || cat.name.includes('التخصصات') || cat.name.includes('الأقسام الهندسية');
-                        const isCalCat =
-                          isCalendarCategory(cat) && config.showAcademicCalendar !== false;
-                        const activeEventsCount = (
-                          Array.isArray(config.academicEvents)
-                            ? config.academicEvents
-                            : ACADEMIC_EVENTS
-                        ).filter((ev) => ev && ev.isActive !== false).length;
+                      {activeCategories.map((cat, idx) => (
+                        <Reveal key={cat.id} variant="scale" delayMs={(idx % 4) * 65} className="h-full">
+                          <TiltCard enabled={tiltEnabled} maxTilt={3.2} glowColor="rgba(150, 1, 18, 0.12)" className="h-full rounded-[18px]">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenCategory(cat)}
+                              className="portal-card w-full h-full min-h-[96px] sm:min-h-[112px] p-4 sm:p-5 text-right flex items-center justify-between gap-3.5 cursor-pointer group"
+                            >
+                              <div className="min-w-0 flex-1 space-y-1.5">
+                                <h3 className="text-[15px] sm:text-base font-black text-[#1F0A0C] group-hover:text-[#960112] transition-colors leading-snug line-clamp-2">
+                                  {cat.name}
+                                </h3>
 
-                        const soonLabel = (config.sectionSoonLabel || 'قريباً').trim() || 'قريباً';
-                        const browseLabel = (config.sectionBrowseLabel || 'تصفح القسم').trim() || 'تصفح القسم';
+                                {cat.description && (
+                                  <p className="text-xs sm:text-[13px] text-[#5C5253] line-clamp-2 leading-relaxed">
+                                    {cat.description}
+                                  </p>
+                                )}
+                              </div>
 
-                        const count = isSpecsCat
-                          ? configuredDepartments.filter((d) => d.isActive !== false).length
-                          : isCalCat
-                          ? activeEventsCount
-                          : resources.filter(
-                              (r) => r.categoryId === cat.id && r.isAvailable !== false
-                            ).length;
-
-                        const countLabel = isSpecsCat
-                          ? `${count} أقسام هندسية`
-                          : isCalCat
-                          ? count === 0
-                            ? soonLabel
-                            : `${count} ${count === 1 ? 'موعد' : 'مواعيد'}`
-                          : count === 0
-                          ? soonLabel
-                          : `${count} ${count === 1 ? 'ملف' : 'ملفات'}`;
-
-                        return (
-                          <Reveal key={cat.id} variant="scale" delayMs={(idx % 4) * 65} className="h-full">
-                            <TiltCard enabled={tiltEnabled} maxTilt={3.2} glowColor="rgba(150, 1, 18, 0.12)" className="h-full rounded-[18px]">
-                              <button
-                                type="button"
-                                onClick={() => handleOpenCategory(cat)}
-                                className="portal-card w-full h-full min-h-[158px] p-5 text-right flex flex-col justify-between gap-4 cursor-pointer group"
+                              <span
+                                aria-hidden="true"
+                                className="w-10 h-10 rounded-full bg-[#FFFCF6] border border-[#960112]/45 group-hover:bg-[#960112] group-hover:border-[#960112] text-[#960112] group-hover:text-white flex items-center justify-center shrink-0 transition-all duration-200"
                               >
-                                <div className="space-y-2.5">
-                                  <div className="flex items-center gap-3">
-                                    <div className="w-11 h-11 rounded-xl bg-[#960112] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
-                                      {renderCategoryIcon(cat.id, cat.iconName, 'w-5 h-5')}
-                                    </div>
-                                    <h3 className="text-[15px] sm:text-base font-black text-[#1F0A0C] group-hover:text-[#960112] transition-colors leading-snug line-clamp-2">
-                                      {cat.name}
-                                    </h3>
-                                  </div>
-
-                                  {cat.description && (
-                                    <p className="text-xs sm:text-[13px] text-[#5C5253] line-clamp-2 leading-relaxed">
-                                      {cat.description}
-                                    </p>
-                                  )}
-                                </div>
-
-                                <div className="flex items-center justify-between text-xs pt-3 border-t border-[#960112]/45">
-                                  <span
-                                    className={
-                                      count === 0 && !isSpecsCat
-                                        ? 'font-bold text-[#960112]/80'
-                                        : 'font-bold text-[#5C5253]'
-                                    }
-                                  >
-                                    {countLabel}
-                                  </span>
-                                  <span className="inline-flex items-center gap-1 font-bold text-[#960112]">
-                                    <span>{browseLabel}</span>
-                                    <ArrowLeft
-                                      strokeWidth={1.75}
-                                      className="w-4 h-4 transition-transform duration-150 group-hover:-translate-x-1"
-                                    />
-                                  </span>
-                                </div>
-                              </button>
-                            </TiltCard>
-                          </Reveal>
-                        );
-                      })}
+                                <ArrowLeft
+                                  strokeWidth={2}
+                                  className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-0.5"
+                                />
+                              </span>
+                            </button>
+                          </TiltCard>
+                        </Reveal>
+                      ))}
                     </div>
                   ) : (
                     <div className="portal-card p-6 text-center text-sm font-bold text-[#5C5253]">
@@ -1469,6 +1389,7 @@ export default function App() {
                 </div>
               </section>
             )}
+            </ScrollSpineLine>
           </>
         )}
       </main>

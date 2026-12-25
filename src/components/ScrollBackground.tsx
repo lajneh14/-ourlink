@@ -45,32 +45,32 @@ export const ScrollBackground: React.FC<ScrollBackgroundProps> = ({ enabled = tr
         document.documentElement.scrollHeight - window.innerHeight
       );
       const progress = Math.max(0, Math.min(1, currentY / docHeight));
-      const ySlow = currentY * 0.1;
-      const yMid = currentY * 0.18;
+      const ySlow = currentY * 0.04;
+      const yMid = currentY * 0.07;
 
       if (gridRef.current) {
-        gridRef.current.style.transform = `translate3d(${(pointerX * -12).toFixed(1)}px, ${(-(ySlow % 64)).toFixed(1)}px, 0)`;
+        gridRef.current.style.transform = `translate3d(${(pointerX * -4).toFixed(1)}px, ${(-(ySlow % 64)).toFixed(1)}px, 0)`;
       }
       if (orbGoldRef.current) {
-        orbGoldRef.current.style.transform = `translate3d(${(pointerX * 30 - progress * 110).toFixed(1)}px, ${(progress * 280 + pointerY * 22).toFixed(1)}px, 0) scale(${(1 + progress * 0.16).toFixed(3)})`;
+        orbGoldRef.current.style.transform = `translate3d(${(pointerX * 10 - progress * 42).toFixed(1)}px, ${(progress * 105 + pointerY * 8).toFixed(1)}px, 0) scale(${(1 + progress * 0.06).toFixed(3)})`;
       }
       if (orbBurgundyRef.current) {
-        orbBurgundyRef.current.style.transform = `translate3d(${(pointerX * -24 + progress * 120).toFixed(1)}px, ${(-progress * 230 + pointerY * -18).toFixed(1)}px, 0) scale(${(1.08 - progress * 0.14).toFixed(3)})`;
+        orbBurgundyRef.current.style.transform = `translate3d(${(pointerX * -8 + progress * 45).toFixed(1)}px, ${(-progress * 90 + pointerY * -7).toFixed(1)}px, 0) scale(${(1.03 - progress * 0.05).toFixed(3)})`;
       }
       if (orbWarmRef.current) {
-        orbWarmRef.current.style.transform = `translate3d(${(Math.sin(progress * Math.PI * 2) * 70).toFixed(1)}px, ${(Math.cos(progress * Math.PI) * -105).toFixed(1)}px, 0)`;
+        orbWarmRef.current.style.transform = `translate3d(${(Math.sin(progress * Math.PI * 2) * 26).toFixed(1)}px, ${(Math.cos(progress * Math.PI) * -40).toFixed(1)}px, 0)`;
       }
       if (contourFarRef.current) {
-        contourFarRef.current.style.transform = `translate3d(${(pointerX * 6).toFixed(1)}px, ${(-progress * 42).toFixed(1)}px, 0) rotate(${(progress * -2.6).toFixed(2)}deg) scale(1.04)`;
+        contourFarRef.current.style.transform = `translate3d(${(pointerX * 2).toFixed(1)}px, ${(-progress * 16).toFixed(1)}px, 0) rotate(${(progress * -0.9).toFixed(2)}deg) scale(1.02)`;
       }
       if (contourNearRef.current) {
-        contourNearRef.current.style.transform = `translate3d(${(pointerX * -10).toFixed(1)}px, ${(-progress * 90).toFixed(1)}px, 0) rotate(${(progress * 3.2).toFixed(2)}deg) scale(1.06)`;
+        contourNearRef.current.style.transform = `translate3d(${(pointerX * -4).toFixed(1)}px, ${(-progress * 32).toFixed(1)}px, 0) rotate(${(progress * 1.1).toFixed(2)}deg) scale(1.03)`;
       }
       if (ringTopRef.current) {
-        ringTopRef.current.style.transform = `translate3d(0, ${(-yMid * 0.3).toFixed(1)}px, 0) rotate(${(progress * 110).toFixed(2)}deg)`;
+        ringTopRef.current.style.transform = `translate3d(0, ${(-yMid * 0.18).toFixed(1)}px, 0) rotate(${(progress * 38).toFixed(2)}deg)`;
       }
       if (ringBottomRef.current) {
-        ringBottomRef.current.style.transform = `translate3d(0, ${(ySlow * 0.4).toFixed(1)}px, 0) rotate(${(-progress * 135).toFixed(2)}deg)`;
+        ringBottomRef.current.style.transform = `translate3d(0, ${(ySlow * 0.22).toFixed(1)}px, 0) rotate(${(-progress * 45).toFixed(2)}deg)`;
       }
 
       if (Math.abs(targetY - currentY) >= 0.2) {
@@ -140,14 +140,12 @@ export const ScrollBackground: React.FC<ScrollBackgroundProps> = ({ enabled = tr
         </div>
       </div>
 
-      {/* 1) شبكة مخطط هندسي متدرجة (تتلاشى نحو الحواف + لمعان ذهبي عابر) */}
-      <div className="absolute inset-0 bg-blueprint-mask">
+      {/* 1) شبكة مخطط هندسي متدرجة تتلاشى نحو الحواف */}
+      <div className="absolute inset-0 bg-blueprint-mask opacity-80">
         <div
           ref={gridRef}
           className="absolute -inset-x-12 -top-24 -bottom-24 site-drafting-grid will-change-transform"
         />
-        {/* لمعان ذهبي هادئ يمر فوق خطوط الشبكة بشكل دوري */}
-        <div className="absolute inset-0 bg-blueprint-beam will-change-transform" />
       </div>
 
       {/* 2) خطوط كنتور طبوغرافية معمارية رفيعة — طبقة بعيدة */}
@@ -155,7 +153,7 @@ export const ScrollBackground: React.FC<ScrollBackgroundProps> = ({ enabled = tr
         ref={contourFarRef}
         viewBox="0 0 1440 900"
         preserveAspectRatio="xMidYMid slice"
-        className="absolute inset-0 w-full h-full opacity-60 will-change-transform"
+        className="absolute inset-0 w-full h-full opacity-40 will-change-transform"
       >
         <path
           d="M-120 140 C 200 40, 480 280, 820 150 S 1260 20, 1560 130"
@@ -195,7 +193,7 @@ export const ScrollBackground: React.FC<ScrollBackgroundProps> = ({ enabled = tr
         ref={contourNearRef}
         viewBox="0 0 1440 900"
         preserveAspectRatio="xMidYMid slice"
-        className="absolute inset-0 w-full h-full opacity-50 will-change-transform"
+        className="absolute inset-0 w-full h-full opacity-35 will-change-transform"
       >
         <path
           d="M-90 420 C 260 310, 540 520, 910 390 S 1290 290, 1540 430"
@@ -222,7 +220,7 @@ export const ScrollBackground: React.FC<ScrollBackgroundProps> = ({ enabled = tr
       <svg
         ref={ringTopRef}
         viewBox="0 0 440 440"
-        className="absolute -top-32 -left-24 w-[280px] h-[280px] sm:w-[460px] sm:h-[460px] opacity-55 will-change-transform"
+        className="absolute -top-32 -left-24 w-[280px] h-[280px] sm:w-[460px] sm:h-[460px] opacity-35 will-change-transform"
       >
         <circle
           cx="220"
@@ -250,7 +248,7 @@ export const ScrollBackground: React.FC<ScrollBackgroundProps> = ({ enabled = tr
       <svg
         ref={ringBottomRef}
         viewBox="0 0 420 420"
-        className="absolute -bottom-28 -right-24 w-[260px] h-[260px] sm:w-[440px] sm:h-[440px] opacity-55 will-change-transform"
+        className="absolute -bottom-28 -right-24 w-[260px] h-[260px] sm:w-[440px] sm:h-[440px] opacity-35 will-change-transform"
       >
         <circle
           cx="210"

@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'eng-portal-v17';
+const CACHE_VERSION = 'eng-portal-v22';
 const SHELL_CACHE = `shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 const FONTS_CACHE = `fonts-${CACHE_VERSION}`;
@@ -13,6 +13,7 @@ const CORE_PRECACHE_URLS = [
   '/pwa-maskable-512x512.png',
   '/apple-touch-icon.png',
   '/assets/committee_logo.jpeg',
+  '/assets/committee-full.png',
   '/assets/committee-icon.png',
   '/assets/committee-white-logo.png',
   '/assets/engineering-logo.png',

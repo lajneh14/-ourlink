@@ -7,23 +7,20 @@ interface RevealProps {
   className?: string;
   delayMs?: number;
   variant?: RevealVariant;
-  bidirectional?: boolean;
 }
 
 /**
  * ظهور سينمائي سلس للعناصر عند التمرير (rise / scale / slide / blur)
- * يدعم الحركة ثنائية الاتجاه (ظهور ورجوع عند التمرير للأعلى والأسفل) مع احترام prefers-reduced-motion.
+ * مع ضمان عدم إخفاء العناوين أبداً واحترام كامل لـ prefers-reduced-motion.
  */
 export const Reveal: React.FC<RevealProps> = ({
   children,
   className = '',
   delayMs = 0,
   variant = 'rise',
-  bidirectional,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-  const isBidirectional = bidirectional ?? variant === 'blur';
 
   useEffect(() => {
     const el = ref.current;
@@ -34,28 +31,25 @@ export const Reveal: React.FC<RevealProps> = ({
       return;
     }
 
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight + 60 && rect.bottom > -60) {
+      setVisible(true);
+      return;
+    }
+
     const observer = new IntersectionObserver(
       (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setVisible(true);
-            if (!isBidirectional) {
-              observer.disconnect();
-            }
-          } else if (isBidirectional) {
-            setVisible(false);
-          }
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          observer.disconnect();
         }
       },
-      {
-        threshold: isBidirectional ? 0.02 : 0.06,
-        rootMargin: isBidirectional ? '24px 0px -18px 0px' : '0px 0px -36px 0px',
-      }
+      { threshold: 0.01, rootMargin: '60px 0px -10px 0px' }
     );
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, [isBidirectional]);
+  }, []);
 
   const variantClass =
     variant === 'scale'

@@ -56,7 +56,7 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({ logoUrl, enabled
     <div
       role="presentation"
       onClick={() => setPhase('done')}
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#3A0309] text-[#FFFCF6] select-none cursor-pointer transition-all duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] ${
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#5C000B] text-[#FFFCF6] select-none cursor-pointer transition-all duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] ${
         phase === 'leaving' ? '-translate-y-full opacity-95' : 'translate-y-0 opacity-100'
       }`}
     >
@@ -99,11 +99,11 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({ logoUrl, enabled
           />
         </svg>
 
-        <div className="w-20 h-20 sm:w-22 sm:h-22 rounded-2xl bg-[#FCFBF7] p-2.5 shadow-2xl intro-logo-pop flex items-center justify-center">
+        <div className="w-20 h-20 sm:w-22 sm:h-22 p-2 intro-logo-pop flex items-center justify-center">
           <img
             src={src}
             alt="شعار لجنة كلية الهندسة"
-            className="w-full h-full object-contain"
+            className="w-full h-full object-contain logo-white-outline"
           />
         </div>
       </div>

@@ -85,6 +85,49 @@ body {
   padding-bottom: 6px;
 }
 
+.logo-white-outline-sm {
+  filter:
+    drop-shadow(1.15px 0 0 #FFFFFF)
+    drop-shadow(-1.15px 0 0 #FFFFFF)
+    drop-shadow(0 1.15px 0 #FFFFFF)
+    drop-shadow(0 -1.15px 0 #FFFFFF)
+    drop-shadow(0.85px 0.85px 0 #FFFFFF)
+    drop-shadow(-0.85px 0.85px 0 #FFFFFF)
+    drop-shadow(0.85px -0.85px 0 #FFFFFF)
+    drop-shadow(-0.85px -0.85px 0 #FFFFFF);
+}
+
+.logo-white-outline {
+  filter:
+    drop-shadow(1.45px 0 0 #FFFFFF)
+    drop-shadow(-1.45px 0 0 #FFFFFF)
+    drop-shadow(0 1.45px 0 #FFFFFF)
+    drop-shadow(0 -1.45px 0 #FFFFFF)
+    drop-shadow(1.05px 1.05px 0 #FFFFFF)
+    drop-shadow(-1.05px 1.05px 0 #FFFFFF)
+    drop-shadow(1.05px -1.05px 0 #FFFFFF)
+    drop-shadow(-1.05px -1.05px 0 #FFFFFF)
+    drop-shadow(0 4px 10px rgba(31, 10, 12, 0.24));
+}
+
+@keyframes headerLogoFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  30% {
+    transform: translate3d(0, -2.5px, 0) rotate(-3deg) scale(1.045);
+  }
+  65% {
+    transform: translate3d(0, 1px, 0) rotate(2.5deg) scale(1.02);
+  }
+}
+
+.header-logo-motion {
+  animation: headerLogoFloat 4.6s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  transform-origin: center center;
+  will-change: transform;
+}
+
 /* الأزرار الأساسية العنابية */
 .btn-burgundy {
   background-color: #960112;
@@ -108,41 +151,35 @@ body {
 /* حركة الظهور السينمائي التدريجي عند التمرير */
 .reveal-item {
   opacity: 0;
-  transform: translate3d(0, 28px, 0);
+  transform: translate3d(0, 22px, 0);
   transition:
-    opacity 620ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 720ms cubic-bezier(0.16, 1, 0.3, 1),
-    filter 620ms cubic-bezier(0.16, 1, 0.3, 1),
-    clip-path 760ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 520ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 620ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 520ms cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform, opacity;
 }
 
 .reveal-scale {
-  transform: translate3d(0, 22px, 0) scale(0.94);
+  transform: translate3d(0, 18px, 0) scale(0.95);
 }
 
 .reveal-slide-right {
-  transform: translate3d(32px, 0, 0);
+  transform: translate3d(26px, 0, 0);
 }
 
 .reveal-slide-left {
-  transform: translate3d(-32px, 0, 0);
+  transform: translate3d(-26px, 0, 0);
 }
 
 .reveal-blur {
-  transform: translate3d(0, 32px, 0);
-  filter: blur(4px);
-  clip-path: inset(0 -6px 100% -6px);
+  transform: translate3d(0, 16px, 0);
+  filter: blur(3px);
 }
 
 .reveal-item.is-visible {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
   filter: blur(0);
-}
-
-.reveal-blur.is-visible {
-  clip-path: inset(0 -6px -10px -6px);
 }
 
 /* حركة فتح النوافذ الهادئة */
@@ -161,35 +198,26 @@ body {
   animation: softFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* حركة كتابة عنوان الهيرو والوصف */
+/* حركة كتابة عنوان الهيرو والوصف (هادئة ومخففة) */
 @keyframes heroWordReveal {
   0% {
     opacity: 0;
-    transform: translate3d(0, 18px, 0) scale(0.96);
-    filter: blur(6px);
+    transform: translate3d(0, 7px, 0);
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-    filter: blur(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 @keyframes heroHighlightReveal {
   0% {
     opacity: 0;
-    transform: translate3d(0, 20px, 0) scale(0.9);
-    filter: blur(8px);
-  }
-  65% {
-    opacity: 1;
-    transform: translate3d(0, -2px, 0) scale(1.03);
-    filter: blur(0);
+    transform: translate3d(0, 8px, 0) scale(0.98);
   }
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
-    filter: blur(0);
   }
 }
 
@@ -202,60 +230,31 @@ body {
   }
 }
 
-@keyframes heroDividerExpand {
-  0% {
-    opacity: 0;
-    transform: scaleX(0);
-  }
-  100% {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-}
-
 @keyframes heroDescWordReveal {
   0% {
     opacity: 0;
-    transform: translate3d(0, 11px, 0);
-    filter: blur(3px);
+    transform: translate3d(0, 5px, 0);
   }
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0);
-    filter: blur(0);
   }
 }
 
 .hero-word-reveal {
-  opacity: 0;
-  animation: heroWordReveal 580ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: transform, opacity, filter;
+  animation: heroWordReveal 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
 }
 
 .hero-highlight-reveal {
-  opacity: 0;
-  background-image: linear-gradient(110deg, #FFA800 0%, #FFE08A 38%, #FFA800 60%, #F6A361 100%);
-  background-size: 220% 100%;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  animation:
-    heroHighlightReveal 680ms cubic-bezier(0.16, 1, 0.3, 1) both,
-    heroGoldTextSweep 5.5s ease-in-out infinite;
-  will-change: transform, opacity, filter, background-position;
-}
-
-.hero-divider-expand {
-  opacity: 0;
-  transform-origin: center;
-  animation: heroDividerExpand 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  color: #FFA800;
+  animation: heroHighlightReveal 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform, opacity;
 }
 
 .hero-desc-word-reveal {
-  opacity: 0;
-  animation: heroDescWordReveal 480ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: transform, opacity, filter;
+  animation: heroDescWordReveal 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
 }
 
 /* حركة دخول القسم والشاشة الخمرية المنسحبة */
@@ -368,16 +367,16 @@ body {
 }
 
 .hero-dots-layer-main {
-  background-image: radial-gradient(rgba(255, 249, 239, 0.16) 1.3px, transparent 1.55px);
-  background-size: 46px 46px;
-  animation: heroDotsDrift 22s linear infinite, heroDotsPulse 6.5s ease-in-out infinite;
+  background-image: radial-gradient(rgba(255, 249, 239, 0.11) 1.2px, transparent 1.45px);
+  background-size: 48px 48px;
+  animation: heroDotsDrift 54s linear infinite;
 }
 
 .hero-dots-layer-accent {
-  background-image: radial-gradient(rgba(255, 168, 0, 0.2) 1.6px, transparent 1.85px);
-  background-size: 78px 78px;
+  background-image: radial-gradient(rgba(255, 168, 0, 0.12) 1.4px, transparent 1.65px);
+  background-size: 84px 84px;
   background-position: 20px 24px;
-  animation: heroDotsDriftReverse 32s linear infinite;
+  opacity: 0.7;
 }
 
 .blueprint-grid-subtle {
@@ -436,31 +435,31 @@ body {
 
 @keyframes silkDriftA {
   0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(-34px, 26px, 0) scale(1.08); }
+  50% { transform: translate3d(-14px, 10px, 0) scale(1.03); }
 }
 
 @keyframes silkDriftB {
   0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(38px, -28px, 0) scale(1.06); }
+  50% { transform: translate3d(15px, -11px, 0) scale(1.025); }
 }
 
 @keyframes silkDriftC {
   0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(-26px, -32px, 0) scale(1.09); }
+  50% { transform: translate3d(-10px, -12px, 0) scale(1.035); }
 }
 
 .bg-silk-drift-a {
-  animation: silkDriftA 18s ease-in-out infinite;
+  animation: silkDriftA 30s ease-in-out infinite;
   will-change: transform;
 }
 
 .bg-silk-drift-b {
-  animation: silkDriftB 22s ease-in-out infinite;
+  animation: silkDriftB 36s ease-in-out infinite;
   will-change: transform;
 }
 
 .bg-silk-drift-c {
-  animation: silkDriftC 20s ease-in-out infinite;
+  animation: silkDriftC 32s ease-in-out infinite;
   will-change: transform;
 }
 
@@ -515,12 +514,12 @@ body {
   pointer-events: none;
   background: linear-gradient(
     115deg,
-    transparent 38%,
-    rgba(255, 249, 239, 0.06) 49%,
-    rgba(255, 168, 0, 0.09) 52%,
-    transparent 62%
+    transparent 42%,
+    rgba(255, 249, 239, 0.03) 49%,
+    rgba(255, 168, 0, 0.045) 51%,
+    transparent 58%
   );
-  animation: heroShimmerSweep 9s ease-in-out infinite;
+  animation: heroShimmerSweep 18s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
@@ -582,11 +581,11 @@ body {
 @keyframes heroDotFloat {
   0%, 100% {
     transform: translate3d(0, 0, 0);
-    opacity: 0.4;
+    opacity: 0.35;
   }
   50% {
-    transform: translate3d(0, -10px, 0);
-    opacity: 0.95;
+    transform: translate3d(0, -4px, 0);
+    opacity: 0.62;
   }
 }
 
@@ -627,26 +626,26 @@ body {
 @keyframes heroDotFloatAlt {
   0%, 100% {
     transform: translate3d(0, 0, 0);
-    opacity: 0.35;
+    opacity: 0.32;
   }
   50% {
-    transform: translate3d(8px, -12px, 0);
-    opacity: 0.95;
+    transform: translate3d(3px, -5px, 0);
+    opacity: 0.58;
   }
 }
 
 .hero-dot-float {
-  animation: heroDotFloat 4.8s ease-in-out infinite;
+  animation: heroDotFloat 9s ease-in-out infinite;
   will-change: transform, opacity;
 }
 
 .hero-dot-float-delay {
-  animation: heroDotFloat 5.9s ease-in-out 1.2s infinite;
+  animation: heroDotFloat 11s ease-in-out 1.4s infinite;
   will-change: transform, opacity;
 }
 
 .hero-dot-float-slow {
-  animation: heroDotFloatAlt 6.8s ease-in-out 0.6s infinite;
+  animation: heroDotFloatAlt 12.5s ease-in-out 0.8s infinite;
   will-change: transform, opacity;
 }
 
@@ -1029,8 +1028,8 @@ body {
   .bg-silk-drift-c,
   .hero-word-reveal,
   .hero-highlight-reveal,
-  .hero-divider-expand,
-  .hero-desc-word-reveal {
+  .hero-desc-word-reveal,
+  .header-logo-motion {
     transition: none !important;
     animation: none !important;
     opacity: 1 !important;

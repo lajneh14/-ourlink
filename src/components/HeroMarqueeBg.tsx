@@ -17,18 +17,16 @@ export const HeroMarqueeBg: React.FC<HeroMarqueeBgProps> = ({ enableBlueprint = 
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
 
     let rafId = 0;
-    let targetX = 0;
-    let targetY = 0;
     let scrollY = window.scrollY || 0;
 
     const applyTransform = () => {
       rafId = 0;
-      const clampedScroll = Math.min(scrollY, 500);
+      const clampedScroll = Math.min(scrollY, 450);
       if (layerRef.current) {
-        layerRef.current.style.transform = `translate3d(${(targetX * 14).toFixed(1)}px, ${(targetY * 10 + clampedScroll * 0.14).toFixed(1)}px, 0)`;
+        layerRef.current.style.transform = `translate3d(0, ${(clampedScroll * 0.045).toFixed(1)}px, 0)`;
       }
       if (gridRef.current) {
-        gridRef.current.style.transform = `translate3d(${(-targetX * 8).toFixed(1)}px, ${(clampedScroll * 0.08).toFixed(1)}px, 0)`;
+        gridRef.current.style.transform = `translate3d(0, ${(clampedScroll * 0.025).toFixed(1)}px, 0)`;
       }
     };
 
@@ -41,18 +39,9 @@ export const HeroMarqueeBg: React.FC<HeroMarqueeBgProps> = ({ enableBlueprint = 
       schedule();
     };
 
-    const onPointerMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return;
-      targetX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
-      targetY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
-      schedule();
-    };
-
     window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
     return () => {
       window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('pointermove', onPointerMove);
       if (rafId) cancelAnimationFrame(rafId);
     };
   }, [enableBlueprint]);

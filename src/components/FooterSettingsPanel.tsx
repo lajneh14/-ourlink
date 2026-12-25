@@ -145,10 +145,20 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
     reader.readAsDataURL(file);
   };
 
-  const bgColor = safeHexColor(config.footerBgColor, '#3A0309');
-  const noticeBgColor = safeHexColor(config.footerNoticeBgColor, '#2B0207');
+  const bgColor = safeHexColor(
+    config.footerBgColor && config.footerBgColor.toUpperCase() !== '#3A0309'
+      ? config.footerBgColor
+      : '#62000C',
+    '#62000C'
+  );
+  const noticeBgColor = safeHexColor(
+    config.footerNoticeBgColor && config.footerNoticeBgColor.toUpperCase() !== '#2B0207'
+      ? config.footerNoticeBgColor
+      : '#440008',
+    '#440008'
+  );
   const accentColor = safeHexColor(config.footerAccentColor, '#FFA800');
-  const { showBadge, committeeSrc, tasharukSrc } = resolveFooterLogos(config);
+  const { mode, showBadge, committeeSrc, tasharukSrc } = resolveFooterLogos(config);
   const currentYear = String(new Date().getFullYear());
   const previewCopyright = ((config.footerCopyrightText || '').trim() || '© {year} لجنة كلية الهندسة - تشارك').replace(
     /\{year\}/g,
@@ -209,10 +219,16 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
                   {config.footerShowCommitteeLogo !== false && (
                     <div
                       className={`flex items-center justify-center ${
-                        showBadge ? 'w-14 h-14 rounded-2xl bg-[#FCFBF7] p-1.5' : 'h-14'
+                        showBadge ? 'w-14 h-14 rounded-2xl bg-[#FCFBF7] p-1.5' : 'h-14 p-1 overflow-visible'
                       }`}
                     >
-                      <img src={committeeSrc} alt="" className="w-full h-full object-contain" />
+                      <img
+                        src={committeeSrc}
+                        alt=""
+                        className={`w-full h-full object-contain ${
+                          !showBadge && mode !== 'white' ? 'logo-white-outline' : ''
+                        }`}
+                      />
                     </div>
                   )}
                   {config.footerShowCommitteeLogo !== false && config.footerShowTasharukLogo !== false && (
@@ -221,10 +237,16 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
                   {config.footerShowTasharukLogo !== false && (
                     <div
                       className={`flex items-center justify-center ${
-                        showBadge ? 'w-14 h-14 rounded-2xl bg-[#FCFBF7] p-1.5' : 'h-14'
+                        showBadge ? 'w-14 h-14 rounded-2xl bg-[#FCFBF7] p-1.5' : 'h-14 p-1 overflow-visible'
                       }`}
                     >
-                      <img src={tasharukSrc} alt="" className="w-full h-full object-contain" />
+                      <img
+                        src={tasharukSrc}
+                        alt=""
+                        className={`w-full h-full object-contain ${
+                          !showBadge ? 'logo-white-outline' : ''
+                        }`}
+                      />
                     </div>
                   )}
                 </div>
@@ -299,8 +321,8 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
             onClick={() =>
               setConfig((prev) => ({
                 ...prev,
-                footerBgColor: '#3A0309',
-                footerNoticeBgColor: '#2B0207',
+                footerBgColor: '#62000C',
+                footerNoticeBgColor: '#440008',
                 footerAccentColor: '#FFA800',
               }))
             }
@@ -398,7 +420,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
               setConfig((prev) => ({
                 ...prev,
                 footerLogoMode: mode,
-                footerLogoBadge: mode === 'white' ? false : true,
+                footerLogoBadge: false,
               }));
             }}
             className="bg-white p-3 rounded-xl border border-gray-200 text-xs font-bold text-[#5E000B]"

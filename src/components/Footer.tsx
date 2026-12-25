@@ -116,12 +116,12 @@ export const isGroupSocialLink = (soc: { title?: string; url?: string; icon?: st
 
 export const resolveFooterLogos = (config: SiteConfig) => {
   const mode = config.footerLogoMode || 'colored_full';
-  const showBadge =
-    config.footerLogoBadge !== undefined
-      ? config.footerLogoBadge
-      : mode !== 'white';
+  const showBadge = config.footerLogoBadge === true;
 
-  let committeeSrc: string = PORTAL_CONFIG.logoUrl;
+  const toTransparentCommittee = (src: string) =>
+    src === '/assets/committee_logo.jpeg' ? '/assets/committee-full.png' : src;
+
+  let committeeSrc: string = '/assets/committee-full.png';
   let tasharukSrc: string = PORTAL_CONFIG.tasharukLogoUrl;
 
   if (mode === 'white') {
@@ -131,11 +131,15 @@ export const resolveFooterLogos = (config: SiteConfig) => {
     committeeSrc = sanitizeImageUrl(config.footerCommitteeLogoUrl, PORTAL_CONFIG.committeeIconUrl);
     tasharukSrc = sanitizeImageUrl(config.footerTasharukLogoUrl, PORTAL_CONFIG.tasharukIconUrl);
   } else if (mode === 'custom') {
-    committeeSrc = sanitizeImageUrl(config.footerCommitteeLogoUrl, PORTAL_CONFIG.logoUrl);
+    committeeSrc = toTransparentCommittee(
+      sanitizeImageUrl(config.footerCommitteeLogoUrl, '/assets/committee-full.png')
+    );
     tasharukSrc = sanitizeImageUrl(config.footerTasharukLogoUrl, PORTAL_CONFIG.tasharukLogoUrl);
   } else {
-    // colored_full (الافتراضي: الشعاران الطبيعيان الأصليان كاملان)
-    committeeSrc = sanitizeImageUrl(config.logoUrl, PORTAL_CONFIG.logoUrl);
+    // colored_full (الافتراضي: الشعاران الطبيعيان الأصليان شفافان بإطار أبيض حول التفاصيل)
+    committeeSrc = toTransparentCommittee(
+      sanitizeImageUrl(config.logoUrl, '/assets/committee-full.png')
+    );
     tasharukSrc = sanitizeImageUrl(config.tasharukLogoUrl, PORTAL_CONFIG.tasharukLogoUrl);
   }
 
@@ -193,8 +197,20 @@ export const Footer: React.FC<FooterProps> = ({
     onNoticeClick?.();
   };
 
-  const bgColor = safeHexColor(config.footerBgColor, '#3A0309');
-  const noticeBgColor = safeHexColor(config.footerNoticeBgColor, '#2B0207');
+  const rawBgColor = safeHexColor(config.footerBgColor, '#62000C');
+  const isDefaultBurgundyBg =
+    !config.footerBgColor ||
+    rawBgColor.toUpperCase() === '#3A0309' ||
+    rawBgColor.toUpperCase() === '#62000C';
+  const bgStyle = isDefaultBurgundyBg
+    ? 'linear-gradient(135deg, #62000C 0%, #880111 52%, #52000A 100%)'
+    : `linear-gradient(135deg, ${rawBgColor} 0%, ${rawBgColor} 100%)`;
+
+  const rawNoticeBg = safeHexColor(config.footerNoticeBgColor, '#440008');
+  const noticeBgColor =
+    !config.footerNoticeBgColor || rawNoticeBg.toUpperCase() === '#2B0207'
+      ? '#440008'
+      : rawNoticeBg;
   const accentColor = safeHexColor(config.footerAccentColor, '#FFA800');
 
   const { mode, showBadge, committeeSrc, tasharukSrc } = resolveFooterLogos(config);
@@ -382,8 +398,8 @@ export const Footer: React.FC<FooterProps> = ({
 
   return (
     <footer
-      className="relative z-10 w-full mt-0 text-[#FCFBF7] border-t border-white/15"
-      style={{ backgroundColor: bgColor }}
+      className="relative z-10 w-full mt-0 text-[#FCFBF7] border-t border-[#480007]/80"
+      style={{ background: bgStyle }}
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 pt-12 sm:pt-14 pb-7 sm:pb-8">
         {/* الشبكة الرئيسية ذات الثلاثة أعمدة */}
@@ -413,7 +429,7 @@ export const Footer: React.FC<FooterProps> = ({
                     className={`transition-transform duration-200 hover:scale-[1.04] active:scale-95 cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent] flex items-center justify-center ${
                       showBadge
                         ? 'w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#FCFBF7] p-2 shadow-md'
-                        : 'h-20 sm:h-24 w-auto'
+                        : 'h-20 sm:h-24 w-auto p-1 overflow-visible'
                     }`}
                   >
                     <img
@@ -423,7 +439,9 @@ export const Footer: React.FC<FooterProps> = ({
                       draggable={false}
                       className={`pointer-events-none select-none object-contain ${
                         showBadge ? 'w-full h-full' : 'h-full w-auto'
-                      } ${mode === 'colored_full' ? 'rounded-lg' : ''}`}
+                      } ${!showBadge && mode !== 'white' ? 'logo-white-outline' : ''} ${
+                        showBadge && mode === 'colored_full' ? 'rounded-lg' : ''
+                      }`}
                     />
                   </button>
                 )}
@@ -441,7 +459,7 @@ export const Footer: React.FC<FooterProps> = ({
                     className={`transition-transform duration-200 hover:scale-[1.04] active:scale-95 cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent] flex items-center justify-center ${
                       showBadge
                         ? 'w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#FCFBF7] p-2 shadow-md'
-                        : 'h-20 sm:h-24 w-auto'
+                        : 'h-20 sm:h-24 w-auto p-1 overflow-visible'
                     }`}
                   >
                     <img
@@ -450,7 +468,7 @@ export const Footer: React.FC<FooterProps> = ({
                       referrerPolicy="no-referrer"
                       draggable={false}
                       className={`pointer-events-none select-none object-contain ${
-                        showBadge ? 'w-full h-full' : 'h-full w-auto'
+                        showBadge ? 'w-full h-full' : 'h-full w-auto logo-white-outline'
                       }`}
                     />
                   </button>

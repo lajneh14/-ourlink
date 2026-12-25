@@ -74,10 +74,10 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full bg-[linear-gradient(135deg,#4D0008_0%,#6E000C_55%,#3E0006_100%)] text-[#FFFCF6] border-b transition-shadow duration-200 ${
+      className={`sticky top-0 z-40 w-full bg-[linear-gradient(135deg,#62000C_0%,#880111_52%,#52000A_100%)] text-[#FFFCF6] border-b transition-shadow duration-200 ${
         scrolled
-          ? 'border-[#3A0006] shadow-[0_10px_28px_-10px_rgba(31,10,12,0.52)]'
-          : 'border-[#3A0006]/85'
+          ? 'border-[#480007] shadow-[0_10px_28px_-10px_rgba(31,10,12,0.45)]'
+          : 'border-[#480007]/80'
       }`}
     >
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-[64px] sm:h-[72px] flex items-center justify-between gap-4 sm:gap-8">
@@ -87,31 +87,33 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={onLogoSecretClick}
             aria-label="شعار لجنة كلية الهندسة"
-            className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-xl bg-[#FFFCF6] border border-[#5A0009] p-1 cursor-pointer overflow-hidden transition-transform active:scale-95"
+            className="group w-11 h-11 sm:w-12 sm:h-12 shrink-0 p-1 cursor-pointer overflow-visible transition-transform duration-300 hover:scale-110 active:scale-95 flex items-center justify-center"
           >
-            {(!config.logoUrl || config.logoUrl === PORTAL_CONFIG.logoUrl) ? (
-              <>
+            <span className="header-logo-motion w-full h-full flex items-center justify-center overflow-visible transition-transform duration-300 group-hover:-rotate-6">
+              {(!config.logoUrl || config.logoUrl === PORTAL_CONFIG.logoUrl || config.logoUrl === '/assets/committee-full.png') ? (
+                <>
+                  <img
+                    src={PORTAL_CONFIG.committeeIconUrl}
+                    alt="شعار لجنة كلية الهندسة"
+                    referrerPolicy="no-referrer"
+                    className="md:hidden w-full h-full object-contain logo-white-outline-sm"
+                  />
+                  <img
+                    src="/assets/committee-full.png"
+                    alt="شعار لجنة كلية الهندسة"
+                    referrerPolicy="no-referrer"
+                    className="hidden md:block w-full h-full object-contain logo-white-outline-sm"
+                  />
+                </>
+              ) : (
                 <img
-                  src={PORTAL_CONFIG.committeeIconUrl}
+                  src={sanitizeImageUrl(config.logoUrl, '/assets/committee-full.png')}
                   alt="شعار لجنة كلية الهندسة"
                   referrerPolicy="no-referrer"
-                  className="md:hidden w-full h-full object-contain rounded-lg"
+                  className="w-full h-full object-contain logo-white-outline-sm"
                 />
-                <img
-                  src={PORTAL_CONFIG.logoUrl}
-                  alt="شعار لجنة كلية الهندسة"
-                  referrerPolicy="no-referrer"
-                  className="hidden md:block w-full h-full object-contain rounded-lg"
-                />
-              </>
-            ) : (
-              <img
-                src={sanitizeImageUrl(config.logoUrl, PORTAL_CONFIG.logoUrl)}
-                alt="شعار لجنة كلية الهندسة"
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-contain rounded-lg"
-              />
-            )}
+              )}
+            </span>
           </button>
           <button
             type="button"

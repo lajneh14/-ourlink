@@ -39,6 +39,7 @@ import {
 import { ConfirmModal } from './ConfirmModal';
 import { SOCIAL_ICON_OPTIONS, renderSocialIcon, getSocialIconLabel } from '../utils/socialIcons';
 import { generateCryptoPassword, hashPassword, safeJsonParse } from '../utils/cryptoSecurity';
+import { validateAdminPassword } from '../services/securityGuard';
 
 interface AdminDashboardProps {
   role: 'admin' | 'super_admin' | 'master_owner';
@@ -257,11 +258,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={async () => {
+              const synced = await db.syncLiveToCloud(username);
               await db.refreshAdminCollections();
+              setConfig(db.getConfig());
+              setCategories(db.getCategories());
+              setResources(db.getResources());
+              setSocialLinks(db.getSocialLinks());
               setAnalytics(db.getAnalytics());
               setSnapshots(db.getSnapshots());
-              setUsers(db.getUsers());
-              showToast('تم تحديث البيانات بنجاح');
+              if (!hasUnsavedUserEditsRef.current) {
+                setUsers(db.getUsers());
+              }
+              setUserBackups(db.getUserBackups());
+              showToast(synced ? 'تم تحديث ومزامنة البيانات مع السحابة بنجاح' : 'تم تحديث البيانات المحلية (تأكد من الاتصال للمزامنة السحابية)');
             }}
             className="px-4 py-2.5 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition border border-[#FFA800]/30 shadow"
           >
@@ -4332,9 +4341,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             showToast('تأكد من أن جميع الحسابات تحتوي على اسم مستخدم وكلمة مرور');
                             return;
                           }
-                          if (pendingNewPass && pendingNewPass.length < 8) {
-                            showToast(`كلمة المرور الجديدة لحساب "${t}" يجب أن لا تقل عن 8 خانات`);
-                            return;
+                          if (pendingNewPass) {
+                            const pwdErr = validateAdminPassword(t, pendingNewPass);
+                            if (pwdErr) {
+                              showToast(`حساب "${t}": ${pwdErr}`);
+                              return;
+                            }
                           }
                           const low = t.toLowerCase();
                           if (seen.has(low)) {
@@ -4450,6 +4462,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             type="text"
                             dir="ltr"
                             value={usr.username}
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
                             onChange={(e) => {
                               const val = e.target.value;
                               setUsers(users.map((u, i) => i === index ? { ...u, username: val } : u));
@@ -4483,6 +4498,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                               }}
                               placeholder={usr.passwordHash ? 'اتركه فارغاً للإبقاء على الحالية' : '8 خانات فأكثر'}
                               autoComplete="new-password"
+                              autoCapitalize="none"
+                              autoCorrect="off"
+                              spellCheck={false}
                               className="w-full pl-9 pr-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300 font-mono text-left placeholder:text-right"
                             />
                             <button
@@ -4504,9 +4522,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                 showToast('اسم المستخدم وكلمة المرور مطلوبان');
                                 return;
                               }
-                              if (pendingPass && pendingPass.length < 8) {
-                                showToast('كلمة المرور الجديدة يجب أن لا تقل عن 8 خانات');
-                                return;
+                              if (pendingPass) {
+                                const pwdErr = validateAdminPassword(trimmed, pendingPass);
+                                if (pwdErr) {
+                                  showToast(pwdErr);
+                                  return;
+                                }
                               }
                               const duplicate = users.some((other, oi) => oi !== index && other.username.trim().toLowerCase() === trimmed.toLowerCase());
                               if (duplicate) {
@@ -4680,6 +4701,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       value={newUserUsername}
                       onChange={(e) => setNewUserUsername(e.target.value)}
                       placeholder="username"
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
                       className="w-full px-3 py-2 bg-white rounded-xl text-xs border border-gray-300 font-mono text-left"
                     />
                   </div>
@@ -4692,6 +4717,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       onChange={(e) => setNewUserPassword(e.target.value)}
                       placeholder="كلمة مرور قوية"
                       autoComplete="new-password"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
                       className="w-full px-3 py-2 bg-white rounded-xl text-xs border border-gray-300 font-mono text-left placeholder:text-right"
                     />
                   </div>
@@ -4711,8 +4739,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           showToast('يرجى إدخال اسم المستخدم وكلمة المرور');
                           return;
                         }
-                        if (newUserPassword.length < 8) {
-                          showToast('كلمة المرور يجب أن لا تقل عن 8 خانات للأمان');
+                        const pwdErr = validateAdminPassword(cleanU, newUserPassword);
+                        if (pwdErr) {
+                          showToast(pwdErr);
                           return;
                         }
                         if (users.some(u => u.username.trim().toLowerCase() === cleanU.toLowerCase())) {

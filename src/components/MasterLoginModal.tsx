@@ -16,27 +16,31 @@ interface MasterLoginModalProps {
 const MASTER_SCOPE = 'master_portal';
 
 export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onLoginSuccess }) => {
-  const [isReady, setIsReady] = useState<boolean>(true);
-  const [isConfigured, setIsConfigured] = useState<boolean>(() => db.isMasterConfigured());
+  const [isReady, setIsReady] = useState<boolean>(false);
+  const [isConfigured, setIsConfigured] = useState<boolean>(false);
 
   useEffect(() => {
     let active = true;
     const loadState = async () => {
       try {
         await db.ensureReady();
-        await db.fetchLatestUsersFromCloud();
+        await Promise.race([
+          db.fetchLatestUsersFromCloud(),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 3500)),
+        ]);
       } catch {
-        // ignore and read local state
+        // ignore and fall back to decrypted local state
       } finally {
         if (active) {
           setIsConfigured(db.isMasterConfigured());
+          setIsReady(true);
         }
       }
     };
     void loadState();
     const syncState = () => {
-      if (active) {
-        setIsConfigured(db.isMasterConfigured());
+      if (active && db.isMasterConfigured()) {
+        setIsConfigured(true);
       }
     };
     window.addEventListener('eng_db_updated', syncState);
@@ -80,7 +84,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
     setIsSubmitting(true);
     try {
       await db.ensureReady();
-      const user = await db.authenticateAdmin(username, password, true);
+      const user = await db.authenticateAdmin(username.trim(), password, true);
       if (user) {
         resetAuthAttempts(MASTER_SCOPE);
         db.trackLoginAttempt(true);
@@ -191,8 +195,11 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
         )}
 
         {!isReady ? (
-          <div className="py-10 text-center text-xs font-bold text-[#F3E5CE]">
-            جاري فك تشفير بيانات الدخول المحفوظة...
+          <div className="py-10 text-center space-y-3">
+            <div className="w-8 h-8 border-2 border-[#FFA800] border-t-transparent rounded-full animate-spin mx-auto" />
+            <div className="text-xs font-bold text-[#F3E5CE]">
+              جاري التحقق من بيانات الدخول ومزامنتها...
+            </div>
           </div>
         ) : (
         <form onSubmit={isConfigured ? handleLogin : handleSetup} className="space-y-4">
@@ -211,7 +218,10 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="أدخل اسم المستخدم"
                 autoComplete="username"
-                className="w-full pr-10 pl-4 py-2.5 bg-[#480007] text-white rounded-xl text-xs sm:text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                className="w-full min-h-[44px] pr-10 pl-4 py-2.5 bg-[#480007] text-white rounded-xl text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
               />
             </div>
           </div>
@@ -231,13 +241,17 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="أدخل كلمة المرور"
                 autoComplete={isConfigured ? 'current-password' : 'new-password'}
-                className="w-full pr-10 pl-12 py-2.5 bg-[#480007] text-white rounded-xl text-xs sm:text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                className="w-full min-h-[44px] pr-10 pl-12 py-2.5 bg-[#480007] text-white rounded-xl text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#FFA800] hover:text-white"
                 title={showPassword ? 'إخفاء' : 'إظهار'}
+                aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -260,8 +274,20 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="أعد إدخال كلمة المرور"
                   autoComplete="new-password"
-                  className="w-full pr-10 pl-4 py-2.5 bg-[#480007] text-white rounded-xl text-xs sm:text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  className="w-full min-h-[44px] pr-10 pl-12 py-2.5 bg-[#480007] text-white rounded-xl text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
                 />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute inset-y-0 left-0 flex items-center pl-3 text-[#FFA800] hover:text-white"
+                  title={showPassword ? 'إخفاء' : 'إظهار'}
+                  aria-label={showPassword ? 'إخفاء تأكيد كلمة المرور' : 'إظهار تأكيد كلمة المرور'}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
               </div>
             </div>
           )}
@@ -270,14 +296,14 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-3 bg-[#5E000B] hover:bg-[#74000E] text-[#FFF9EF] font-bold rounded-xl text-xs transition"
+              className="flex-1 min-h-[44px] py-3 bg-[#5E000B] hover:bg-[#74000E] text-[#FFF9EF] font-bold rounded-xl text-xs transition"
             >
               العودة للبوابة
             </button>
             <button
               type="submit"
               disabled={!isReady || isSubmitting || lockSeconds > 0}
-              className="flex-1 py-3 bg-[#FFA800] hover:bg-[#e69800] disabled:opacity-60 text-[#5E000B] font-black rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 text-xs active:scale-95"
+              className="flex-1 min-h-[44px] py-3 bg-[#FFA800] hover:bg-[#e69800] disabled:opacity-60 text-[#5E000B] font-black rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 text-xs active:scale-95"
             >
               <KeyRound className="w-4 h-4" />
               <span>

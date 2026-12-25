@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, Shield, Eye, EyeOff, Lock, User } from 'lucide-react';
 import { db } from '../services/db';
 import {
@@ -22,16 +22,21 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
   const [lockSeconds, setLockSeconds] = useState(() => getAuthLockoutRemainingSeconds(LOGIN_SCOPE));
   const [error, setError] = useState('');
 
+  const syncPromiseRef = useRef<Promise<void> | null>(null);
+
   useEffect(() => {
     const initModal = async () => {
       try {
         await db.ensureReady();
-        await db.fetchLatestUsersFromCloud();
+        await Promise.race([
+          db.fetchLatestUsersFromCloud(),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 3500)),
+        ]);
       } catch {
-        // ignore
+        // ignore and use decrypted local cache
       }
     };
-    void initModal();
+    syncPromiseRef.current = initModal();
   }, []);
 
   useEffect(() => {
@@ -59,7 +64,13 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
     setIsSubmitting(true);
     try {
       await db.ensureReady();
-      const user = await db.authenticateAdmin(username, password, false);
+      if (syncPromiseRef.current) {
+        await Promise.race([
+          syncPromiseRef.current,
+          new Promise<void>((resolve) => window.setTimeout(resolve, 3000)),
+        ]);
+      }
+      const user = await db.authenticateAdmin(username.trim(), password, true);
       if (user) {
         resetAuthAttempts(LOGIN_SCOPE);
         db.trackLoginAttempt(true);
@@ -125,7 +136,10 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="أدخل اسم المستخدم"
                 autoComplete="username"
-                className="w-full pr-10 pl-4 py-3 bg-white text-[#2D1517] rounded-xl text-sm border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                className="w-full min-h-[44px] pr-10 pl-4 py-2.5 bg-white text-[#2D1517] rounded-xl text-sm border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
               />
             </div>
           </div>
@@ -145,13 +159,17 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="أدخل كلمة المرور"
                 autoComplete="current-password"
-                className="w-full pr-10 pl-12 py-3 bg-white text-[#2D1517] rounded-xl text-sm border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                className="w-full min-h-[44px] pr-10 pl-12 py-2.5 bg-white text-[#2D1517] rounded-xl text-sm border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500 hover:text-[#5E000B]"
                 title={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -162,14 +180,14 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-3 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold rounded-xl text-xs transition"
+              className="flex-1 min-h-[44px] py-3 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold rounded-xl text-xs transition"
             >
               العودة للبوابة
             </button>
             <button
               type="submit"
               disabled={isSubmitting || lockSeconds > 0}
-              className="flex-1 py-3 bg-[#960112] hover:bg-[#74000E] disabled:opacity-60 text-white font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 text-xs active:scale-95"
+              className="flex-1 min-h-[44px] py-3 bg-[#960112] hover:bg-[#74000E] disabled:opacity-60 text-white font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 text-xs active:scale-95"
             >
               <Shield className="w-4 h-4 text-[#FFA800]" />
               <span>

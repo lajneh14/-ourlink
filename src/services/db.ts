@@ -144,9 +144,77 @@ const safeId = (raw: string): string => {
   return cleaned || `id-${Date.now()}`;
 };
 
-const isVerifiedCloudSession = (): boolean =>
-  Boolean(auth.currentUser && auth.currentUser.emailVerified) ||
-  (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('eng_admin_session_active') === 'true');
+const ADMIN_SESSION_KEY = 'eng_admin_session_active';
+const ACCOUNTS_UPDATED_AT_KEY = 'eng_comm_accounts_updated_at_v1';
+
+let lastCloudLiveUpdatedAt = 0;
+let lastCloudAccountsUpdatedAt = 0;
+
+const getLocalAccountsUpdatedAt = (): number => {
+  try {
+    const raw = Number(localStorage.getItem(ACCOUNTS_UPDATED_AT_KEY) || '0');
+    return Number.isFinite(raw) && raw > 0 ? raw : 0;
+  } catch {
+    return 0;
+  }
+};
+
+const setLocalAccountsUpdatedAt = (ts: number): void => {
+  try {
+    localStorage.setItem(ACCOUNTS_UPDATED_AT_KEY, String(Math.max(0, Math.floor(ts))));
+  } catch {
+    // ignore
+  }
+};
+
+const nextMonotonicTimestamp = (knownRemoteTs: number, knownLocalTs = 0): number =>
+  Math.max(Date.now(), knownRemoteTs + 1, knownLocalTs + 1);
+
+const setAdminSessionActive = (): void => {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
+    }
+  } catch {
+    // ignore
+  }
+};
+
+const clearAdminSessionActive = (): void => {
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(ADMIN_SESSION_KEY);
+    }
+  } catch {
+    // ignore
+  }
+};
+
+const isAdminSessionActive = (): boolean => {
+  try {
+    if (auth.currentUser && auth.currentUser.emailVerified) return true;
+    return typeof sessionStorage !== 'undefined' && sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true';
+  } catch {
+    return false;
+  }
+};
+
+const isVerifiedCloudSession = (): boolean => isAdminSessionActive();
+
+const withTimeout = <T,>(promise: Promise<T>, ms: number): Promise<T> =>
+  new Promise<T>((resolve, reject) => {
+    const timer = window.setTimeout(() => reject(new Error('timeout')), ms);
+    promise.then(
+      (val) => {
+        window.clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        window.clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
 
 // ذاكرة متزامنة للبيانات الحساسة المشفّرة بـ AES-256-GCM (مع AAD ومفتاح IndexedDB غير قابل للاستخراج)
 const encryptedMemCache: {
@@ -359,40 +427,59 @@ const buildAnalyticsPayload = (a: AnalyticsData) => ({
 
 const stripUndefined = <T,>(value: T): T => safeJsonParse(JSON.stringify(value), value);
 
-const pushLiveToCloud = async (username: string) => {
-  if (!isVerifiedCloudSession()) return;
+const CLOUD_TIMEOUT_MS = 4500;
+
+const pushLiveToCloud = async (username: string, explicitTimestamp?: number): Promise<boolean> => {
+  if (!isAdminSessionActive()) return false;
   const path = 'portal_state/live';
   try {
-    await setDoc(doc(firestoreDb, 'portal_state', 'live'), {
-      config: stripUndefined(db.getConfig()),
-      categories: db.getCategories().slice(0, 100),
-      resources: db.getResources().slice(0, 500),
-      socialLinks: db.getSocialLinks().slice(0, 100),
-      updatedAt: Date.now(),
-      updatedBy: safeStr(username, 100, 'master'),
-      brandingVersion: 3,
-    });
+    const ts =
+      typeof explicitTimestamp === 'number' && explicitTimestamp > 0
+        ? Math.max(explicitTimestamp, lastCloudLiveUpdatedAt + 1)
+        : nextMonotonicTimestamp(lastCloudLiveUpdatedAt, getLocalUpdatedAt());
+
+    await withTimeout(
+      setDoc(doc(firestoreDb, 'portal_state', 'live'), {
+        config: stripUndefined(db.getConfig()),
+        categories: stripUndefined(db.getCategories().slice(0, 100)),
+        resources: stripUndefined(db.getResources().slice(0, 500)),
+        socialLinks: stripUndefined(db.getSocialLinks().slice(0, 100)),
+        updatedAt: ts,
+        updatedBy: safeStr(username, 100, 'master'),
+        brandingVersion: 3,
+      }),
+      CLOUD_TIMEOUT_MS
+    );
+    lastCloudLiveUpdatedAt = ts;
+    setLocalUpdatedAt(ts);
+    return true;
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
+    console.error(`[CloudSync] Failed writing ${path}:`, error);
+    return false;
   }
 };
 
-const pushDraftToCloud = async (isPending: boolean, draft: DraftData, username: string) => {
-  if (!isVerifiedCloudSession()) return;
+const pushDraftToCloud = async (isPending: boolean, draft: DraftData, username: string): Promise<boolean> => {
+  if (!(auth.currentUser && auth.currentUser.emailVerified)) return false;
   const path = 'portal_state/draft';
   try {
-    await setDoc(doc(firestoreDb, 'portal_state', 'draft'), {
-      isPending,
-      config: stripUndefined(draft.config),
-      categories: (draft.categories || []).slice(0, 100),
-      resources: (draft.resources || []).slice(0, 500),
-      socialLinks: (draft.socialLinks || []).slice(0, 100),
-      updatedAt: Date.now(),
-      updatedBy: safeStr(username, 100, 'superadmin'),
-      brandingVersion: 3,
-    });
+    await withTimeout(
+      setDoc(doc(firestoreDb, 'portal_state', 'draft'), {
+        isPending,
+        config: stripUndefined(draft.config),
+        categories: stripUndefined((draft.categories || []).slice(0, 100)),
+        resources: stripUndefined((draft.resources || []).slice(0, 500)),
+        socialLinks: stripUndefined((draft.socialLinks || []).slice(0, 100)),
+        updatedAt: Date.now(),
+        updatedBy: safeStr(username, 100, 'superadmin'),
+        brandingVersion: 3,
+      }),
+      CLOUD_TIMEOUT_MS
+    );
+    return true;
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
+    console.error(`[CloudSync] Failed writing ${path}:`, error);
+    return false;
   }
 };
 
@@ -411,29 +498,51 @@ const sanitizeUsersForCloud = (users: UserAccount[]): UserAccount[] =>
     return clean;
   });
 
-const pushAccountsToCloud = async (users: UserAccount[], masterConfigured: boolean) => {
-  if (!isVerifiedCloudSession()) return;
+const pushAccountsToCloud = async (
+  users: UserAccount[],
+  masterConfigured: boolean,
+  explicitTimestamp?: number
+): Promise<boolean> => {
   const path = 'portal_admin/accounts';
   try {
-    const sanitized = sanitizeUsersForCloud(users);
-    if (sanitized.length === 0) return;
-    await setDoc(doc(firestoreDb, 'portal_admin', 'accounts'), {
-      users: sanitized,
-      masterConfigured,
-      updatedAt: Date.now(),
-    });
+    const sanitized = sanitizeUsersForCloud(users).filter(
+      (u) => u.username.trim() !== '' && isHashedPassword(u.passwordHash)
+    );
+    if (sanitized.length === 0) return false;
+    const ts =
+      typeof explicitTimestamp === 'number' && explicitTimestamp > 0
+        ? Math.max(explicitTimestamp, lastCloudAccountsUpdatedAt + 1)
+        : nextMonotonicTimestamp(lastCloudAccountsUpdatedAt, getLocalAccountsUpdatedAt());
+
+    await withTimeout(
+      setDoc(doc(firestoreDb, 'portal_admin', 'accounts'), {
+        users: stripUndefined(sanitized),
+        masterConfigured,
+        updatedAt: ts,
+      }),
+      CLOUD_TIMEOUT_MS
+    );
+    lastCloudAccountsUpdatedAt = ts;
+    setLocalAccountsUpdatedAt(ts);
+    return true;
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
+    console.error(`[CloudSync] Failed writing ${path}:`, error);
+    return false;
   }
 };
 
-const pushAnalyticsToCloud = async (analytics: AnalyticsData) => {
-  if (!isVerifiedCloudSession()) return;
+const pushAnalyticsToCloud = async (analytics: AnalyticsData): Promise<boolean> => {
+  if (!isVerifiedCloudSession()) return false;
   const path = 'portal_state/analytics';
   try {
-    await setDoc(doc(firestoreDb, 'portal_state', 'analytics'), buildAnalyticsPayload(analytics));
+    await withTimeout(
+      setDoc(doc(firestoreDb, 'portal_state', 'analytics'), stripUndefined(buildAnalyticsPayload(analytics))),
+      CLOUD_TIMEOUT_MS
+    );
+    return true;
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, path);
+    console.error(`[CloudSync] Failed writing ${path}:`, error);
+    return false;
   }
 };
 
@@ -444,7 +553,13 @@ export const db = {
     return isVerifiedCloudSession();
   },
 
+  async syncLiveToCloud(username = 'admin'): Promise<boolean> {
+    if (!isAdminSessionActive()) return false;
+    return pushLiveToCloud(username);
+  },
+
   async signOutCloud(): Promise<void> {
+    clearAdminSessionActive();
     try {
       await signOutFirebase();
     } catch {
@@ -462,12 +577,26 @@ export const db = {
       onSnapshot(
         doc(firestoreDb, 'portal_state', 'live'),
         (snap) => {
-          if (!snap.exists()) return;
+          if (!snap.exists()) {
+            if (isAdminSessionActive() && getLocalUpdatedAt() > 0) {
+              void pushLiveToCloud('admin');
+            }
+            return;
+          }
           const d = stripDangerousKeys(snap.data());
           const cloudUpdatedAt = Number(d.updatedAt || 0);
+          if (cloudUpdatedAt > lastCloudLiveUpdatedAt) {
+            lastCloudLiveUpdatedAt = cloudUpdatedAt;
+          }
           const localUpdatedAt = getLocalUpdatedAt();
-          // Never overwrite newer local admin edits with an older cloud snapshot
-          if (localUpdatedAt > 0 && cloudUpdatedAt <= localUpdatedAt) {
+          // If this admin browser has newer local edits that never synced yet, push them to cloud
+          if (localUpdatedAt > 0 && cloudUpdatedAt < localUpdatedAt) {
+            if (isAdminSessionActive()) {
+              void pushLiveToCloud('admin', localUpdatedAt);
+            }
+            return;
+          }
+          if (localUpdatedAt > 0 && cloudUpdatedAt === localUpdatedAt) {
             return;
           }
           if (d.config) {
@@ -588,10 +717,13 @@ export const db = {
           notifyLiveUpdate();
         },
         (error) => {
-          handleFirestoreError(error, OperationType.GET, 'portal_state/live');
+          console.error('[CloudSync] Live listener error:', error);
         }
       )
     );
+
+    // Proactively sync hashed accounts on startup so mobile/incognito browsers stay up to date
+    void db.fetchLatestUsersFromCloud();
 
     // 2) Authenticated Cloud Admin Listeners ONLY after verified sign-in
     let adminUnsubs: (() => void)[] = [];
@@ -711,7 +843,38 @@ export const db = {
   },
 
   async refreshAdminCollections(): Promise<void> {
-    if (!isVerifiedCloudSession()) return;
+    if (!isAdminSessionActive()) return;
+
+    // Also pull latest live state so admin dashboard is never stale
+    try {
+      const liveSnap = await withTimeout(getDoc(doc(firestoreDb, 'portal_state', 'live')), CLOUD_TIMEOUT_MS);
+      if (liveSnap.exists()) {
+        const d = stripDangerousKeys(liveSnap.data());
+        const cloudUpdatedAt = Number(d.updatedAt || 0);
+        const localUpdatedAt = getLocalUpdatedAt();
+        if (cloudUpdatedAt > lastCloudLiveUpdatedAt) lastCloudLiveUpdatedAt = cloudUpdatedAt;
+        if (cloudUpdatedAt > localUpdatedAt) {
+          if (d.config) trySetLocalStorage(STORAGE_KEYS.CONFIG, JSON.stringify({ ...initialConfig, ...d.config }));
+          if (Array.isArray(d.categories)) trySetLocalStorage(STORAGE_KEYS.CATEGORIES, JSON.stringify(d.categories));
+          if (Array.isArray(d.resources)) trySetLocalStorage(STORAGE_KEYS.RESOURCES, JSON.stringify(d.resources));
+          if (Array.isArray(d.socialLinks)) trySetLocalStorage(STORAGE_KEYS.SOCIAL, JSON.stringify(d.socialLinks));
+          setLocalUpdatedAt(cloudUpdatedAt);
+        } else if (localUpdatedAt > cloudUpdatedAt) {
+          void pushLiveToCloud('admin', localUpdatedAt);
+        }
+      } else if (getLocalUpdatedAt() > 0) {
+        void pushLiveToCloud('admin', getLocalUpdatedAt());
+      }
+    } catch {
+      // offline or error
+    }
+
+    await db.fetchLatestUsersFromCloud();
+
+    if (!(auth.currentUser && auth.currentUser.emailVerified)) {
+      notifyLiveUpdate();
+      return;
+    }
 
     try {
       const snapQuery = query(
@@ -771,24 +934,55 @@ export const db = {
   async fetchLatestUsersFromCloud(): Promise<UserAccount[]> {
     await db.ensureReady();
     try {
-      const getDocPromise = getDoc(doc(firestoreDb, 'portal_admin', 'accounts'));
-      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 1500));
-      const accSnap = (await Promise.race([getDocPromise, timeoutPromise])) as any;
-      if (accSnap && accSnap.exists()) {
+      const accSnap = await withTimeout(
+        getDoc(doc(firestoreDb, 'portal_admin', 'accounts')),
+        CLOUD_TIMEOUT_MS
+      );
+      if (accSnap.exists()) {
         const d = stripDangerousKeys(accSnap.data());
+        const cloudUpdatedAt = Number(d?.updatedAt || 0);
+        if (cloudUpdatedAt > lastCloudAccountsUpdatedAt) {
+          lastCloudAccountsUpdatedAt = cloudUpdatedAt;
+        }
+        const localUsers = db.getUsers();
+        const localUpdatedAt = getLocalAccountsUpdatedAt();
+
         if (Array.isArray(d?.users) && d.users.length > 0) {
-          const cleaned = sanitizeUsersForCloud(d.users as UserAccount[]);
-          encryptedMemCache.users = cleaned;
-          await persistEncryptedAsync(STORAGE_KEYS.USERS, cleaned);
-          if (typeof d.masterConfigured === 'boolean') {
-            localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, d.masterConfigured ? 'true' : 'false');
+          const cloudUsers = sanitizeUsersForCloud(d.users as UserAccount[]).filter(
+            (u) => u.username.trim() !== '' && isHashedPassword(u.passwordHash)
+          );
+          if (cloudUsers.length > 0) {
+            if (localUsers.length === 0 || cloudUpdatedAt >= localUpdatedAt) {
+              encryptedMemCache.users = cloudUsers;
+              await persistEncryptedAsync(STORAGE_KEYS.USERS, cloudUsers);
+              if (cloudUpdatedAt > 0) setLocalAccountsUpdatedAt(cloudUpdatedAt);
+              const configured = Boolean(d.masterConfigured) || hasValidMasterAccount(cloudUsers);
+              try {
+                localStorage.setItem(STORAGE_KEYS.MASTER_CONFIGURED, configured ? 'true' : 'false');
+              } catch {
+                // ignore
+              }
+              notifyLiveUpdate();
+              return cloudUsers;
+            }
           }
-          notifyLiveUpdate();
-          return cleaned;
+        }
+
+        // If local has newer valid hashed accounts that never synced to cloud, push them now
+        if (localUsers.length > 0 && hasValidMasterAccount(localUsers) && localUpdatedAt > cloudUpdatedAt) {
+          void pushAccountsToCloud(localUsers, true, localUpdatedAt);
+        }
+      } else {
+        // Cloud doc does not exist yet: seed it from valid local hashed accounts if present
+        const localUsers = db.getUsers().filter(
+          (u) => u.username.trim() !== '' && isHashedPassword(u.passwordHash)
+        );
+        if (localUsers.length > 0 && hasValidMasterAccount(localUsers)) {
+          void pushAccountsToCloud(localUsers, true);
         }
       }
     } catch {
-      // offline, timeout, or error
+      // offline, timeout, or error — fall back to local cache
     }
     return db.getUsers();
   },
@@ -798,24 +992,31 @@ export const db = {
     passwordInput: string,
     allowMaster: boolean
   ): Promise<UserAccount | null> {
-    const users = await db.fetchLatestUsersFromCloud();
     const cleanUser = usernameInput.trim().toLowerCase();
     const rawPass = passwordInput;
     if (!cleanUser || !rawPass || cleanUser.length > 100 || rawPass.length > 256) {
       return null;
     }
 
-    let matchedUser: UserAccount | null = null;
-    for (const u of users) {
-      if (!allowMaster && u.role === 'master_owner') continue;
-      const uName = (u.username || '').trim().toLowerCase();
-      if (!uName || !constantTimeStringEqual(uName, cleanUser)) continue;
-      if (!u.passwordHash || !isHashedPassword(u.passwordHash)) continue;
-      const matched = await verifyPassword(rawPass, u.passwordHash);
-      if (matched) {
-        matchedUser = u;
-        break;
+    const findMatch = async (list: UserAccount[]): Promise<UserAccount | null> => {
+      for (const u of list) {
+        if (!allowMaster && u.role === 'master_owner') continue;
+        const uName = (u.username || '').trim().toLowerCase();
+        if (!uName || !constantTimeStringEqual(uName, cleanUser)) continue;
+        if (!u.passwordHash || !isHashedPassword(u.passwordHash)) continue;
+        const matched = await verifyPassword(rawPass, u.passwordHash);
+        if (matched) return u;
       }
+      return null;
+    };
+
+    let users = await db.fetchLatestUsersFromCloud();
+    let matchedUser = await findMatch(users);
+
+    // Fallback: if cloud returned a list that didn't match, try once more against current memory cache
+    if (!matchedUser && encryptedMemCache.users && encryptedMemCache.users !== users) {
+      matchedUser = await findMatch(encryptedMemCache.users);
+      if (matchedUser) users = encryptedMemCache.users;
     }
 
     if (!matchedUser) {
@@ -824,10 +1025,14 @@ export const db = {
       return null;
     }
 
+    // Grant active admin session BEFORE any cloud sync calls
+    setAdminSessionActive();
+
+    const nowStamp = new Date().toISOString().replace('T', ' ').substring(0, 16);
+
     // Transparently upgrade legacy pbkdf2_v1 hashes to OWASP pbkdf2_v2 (310,000 iterations)
     if (needsHashUpgrade(matchedUser.passwordHash)) {
       const upgradedHash = await hashPassword(rawPass);
-      const nowStamp = new Date().toISOString().replace('T', ' ').substring(0, 16);
       const updatedList = users.map((u) =>
         u.id === matchedUser?.id && u.username === matchedUser.username
           ? {
@@ -838,11 +1043,11 @@ export const db = {
           : u
       );
       await db.saveUsersAsync(updatedList);
+      void db.syncLiveToCloud(matchedUser.username);
       return { ...matchedUser, passwordHash: upgradedHash, lastLogin: nowStamp };
     }
 
     // Update lastLogin timestamp asynchronously without blocking auth success
-    const nowStamp = new Date().toISOString().replace('T', ' ').substring(0, 16);
     const stampedList = users.map((u) =>
       u.id === matchedUser?.id && u.username === matchedUser.username
         ? { ...u, lastLogin: nowStamp }
@@ -851,8 +1056,10 @@ export const db = {
     encryptedMemCache.users = stampedList;
     persistEncrypted(STORAGE_KEYS.USERS, stampedList);
 
-    if (typeof sessionStorage !== 'undefined') {
-      sessionStorage.setItem('eng_admin_session_active', 'true');
+    // If this browser has newer local edits from before cloud sync was connected, push them immediately
+    const localUpdatedAt = getLocalUpdatedAt();
+    if (localUpdatedAt > 0 && localUpdatedAt > lastCloudLiveUpdatedAt) {
+      void pushLiveToCloud(matchedUser.username, localUpdatedAt);
     }
 
     return { ...matchedUser, lastLogin: nowStamp };
@@ -1029,7 +1236,8 @@ export const db = {
     if (!saved) {
       return false;
     }
-    setLocalUpdatedAt(Date.now());
+    const ts = nextMonotonicTimestamp(lastCloudLiveUpdatedAt, getLocalUpdatedAt());
+    setLocalUpdatedAt(ts);
     if (!db.isDraftPending()) {
       const draft = db.getDraft();
       draft.config = cleanConfig;
@@ -1039,7 +1247,7 @@ export const db = {
     }
     db.logAction(username, 'تحديث إعدادات الموقع', 'تم تعديل إعدادات أو نصوص أو ألوان الموقع وتطبيقها مباشرة');
     notifyLiveUpdate();
-    void pushLiveToCloud(username);
+    void pushLiveToCloud(username, ts);
     return true;
   },
 
@@ -1097,7 +1305,8 @@ export const db = {
     if (!saved) {
       return false;
     }
-    setLocalUpdatedAt(Date.now());
+    const ts = nextMonotonicTimestamp(lastCloudLiveUpdatedAt, getLocalUpdatedAt());
+    setLocalUpdatedAt(ts);
     if (!db.isDraftPending()) {
       const draft = db.getDraft();
       draft.categories = cleanCats;
@@ -1107,7 +1316,7 @@ export const db = {
     }
     db.logAction(username, 'تحديث الأقسام والخطط', 'تم تحديث الأقسام والخطط الدراسية على الموقع مباشرة');
     notifyLiveUpdate();
-    void pushLiveToCloud(username);
+    void pushLiveToCloud(username, ts);
     return true;
   },
 
@@ -1138,7 +1347,8 @@ export const db = {
     if (!saved) {
       return false;
     }
-    setLocalUpdatedAt(Date.now());
+    const ts = nextMonotonicTimestamp(lastCloudLiveUpdatedAt, getLocalUpdatedAt());
+    setLocalUpdatedAt(ts);
     if (!db.isDraftPending()) {
       const draft = db.getDraft();
       draft.resources = cleanRes;
@@ -1148,7 +1358,7 @@ export const db = {
     }
     db.logAction(username, 'تحديث محتويات الأقسام', 'تم تحديث الروابط والملفات داخل الأقسام مباشرة');
     notifyLiveUpdate();
-    void pushLiveToCloud(username);
+    void pushLiveToCloud(username, ts);
     return true;
   },
 
@@ -1179,7 +1389,8 @@ export const db = {
     if (!saved) {
       return false;
     }
-    setLocalUpdatedAt(Date.now());
+    const ts = nextMonotonicTimestamp(lastCloudLiveUpdatedAt, getLocalUpdatedAt());
+    setLocalUpdatedAt(ts);
     if (!db.isDraftPending()) {
       const draft = db.getDraft();
       draft.socialLinks = cleanLinks;
@@ -1189,7 +1400,7 @@ export const db = {
     }
     db.logAction(username, 'تحديث الصفحات والجروبات', 'تم تحديث روابط الصفحات والجروبات الرسمية مباشرة');
     notifyLiveUpdate();
-    void pushLiveToCloud(username);
+    void pushLiveToCloud(username, ts);
     return true;
   },
 
@@ -1240,12 +1451,13 @@ export const db = {
     if (!ok1 || !ok2 || !ok3 || !ok4) {
       return false;
     }
-    setLocalUpdatedAt(Date.now());
+    const ts = nextMonotonicTimestamp(lastCloudLiveUpdatedAt, getLocalUpdatedAt());
+    setLocalUpdatedAt(ts);
     db.createSnapshot(`نسخة معتمدة بعد التعميم بواسطة ${username}`, true);
     db.setDraftPending(false);
     db.logAction(username, 'تعميم التعديلات على الموقع', 'تم رفع وتعميم كافة تعديلات المسودة على الموقع الرسمي للطلاب');
     notifyLiveUpdate();
-    void pushLiveToCloud(username);
+    void pushLiveToCloud(username, ts);
     void pushDraftToCloud(false, draft, username);
     return true;
   },
@@ -1318,8 +1530,10 @@ export const db = {
         // ignore
       }
     }
+    const ts = nextMonotonicTimestamp(lastCloudAccountsUpdatedAt, getLocalAccountsUpdatedAt());
+    setLocalAccountsUpdatedAt(ts);
     notifyLiveUpdate();
-    void pushAccountsToCloud(sanitized, hasConfiguredMaster || db.isMasterConfigured());
+    await pushAccountsToCloud(sanitized, hasConfiguredMaster || db.isMasterConfigured(), ts);
     return true;
   },
 
@@ -1445,6 +1659,8 @@ export const db = {
 
   async setupMasterAccount(username: string, password: string): Promise<boolean> {
     await db.ensureReady();
+    // Always fetch latest cloud accounts first so a new phone/browser never overwrites an existing owner
+    await db.fetchLatestUsersFromCloud();
     // Hard lock: prevent overwriting an already configured owner account
     if (db.isMasterConfigured()) {
       return false;
@@ -1480,6 +1696,10 @@ export const db = {
       return false;
     }
 
+    const ts = nextMonotonicTimestamp(lastCloudAccountsUpdatedAt, getLocalAccountsUpdatedAt());
+    setLocalAccountsUpdatedAt(ts);
+    setAdminSessionActive();
+
     const backupObj: UserAccountsBackup = {
       id: safeId(`ubkp-${Date.now()}-${Math.floor(Math.random() * 1000)}`),
       timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
@@ -1493,7 +1713,7 @@ export const db = {
 
     db.logAction(username, 'اعتماد بيانات الدخول', 'تم إنشاء واعتماد بيانات الدخول بنجاح');
     notifyLiveUpdate();
-    void pushAccountsToCloud(nextUsers, true);
+    await pushAccountsToCloud(nextUsers, true, ts);
     return true;
   },
 
@@ -1543,7 +1763,7 @@ export const db = {
     encryptedMemCache.snapshots = next;
     persistEncrypted(STORAGE_KEYS.SNAPSHOTS, next);
 
-    if (isVerifiedCloudSession()) {
+    if (auth.currentUser && auth.currentUser.emailVerified) {
       void setDoc(doc(firestoreDb, 'portal_snapshots', id), newSnap).catch((error) => {
         handleFirestoreError(error, OperationType.CREATE, `portal_snapshots/${id}`);
       });
@@ -1559,7 +1779,7 @@ export const db = {
     encryptedMemCache.snapshots = updated;
     persistEncrypted(STORAGE_KEYS.SNAPSHOTS, updated);
 
-    if (isVerifiedCloudSession()) {
+    if (auth.currentUser && auth.currentUser.emailVerified) {
       void updateDoc(doc(firestoreDb, 'portal_snapshots', id), { isPermanent: nextVal }).catch((error) => {
         handleFirestoreError(error, OperationType.UPDATE, `portal_snapshots/${id}`);
       });
@@ -1572,7 +1792,7 @@ export const db = {
     encryptedMemCache.snapshots = updated;
     persistEncrypted(STORAGE_KEYS.SNAPSHOTS, updated);
 
-    if (isVerifiedCloudSession()) {
+    if (auth.currentUser && auth.currentUser.emailVerified) {
       void deleteDoc(doc(firestoreDb, 'portal_snapshots', id)).catch((error) => {
         handleFirestoreError(error, OperationType.DELETE, `portal_snapshots/${id}`);
       });
@@ -1591,13 +1811,14 @@ export const db = {
     if (!ok1 || !ok2 || !ok3 || !ok4) {
       return false;
     }
-    setLocalUpdatedAt(Date.now());
+    const ts = nextMonotonicTimestamp(lastCloudLiveUpdatedAt, getLocalUpdatedAt());
+    setLocalUpdatedAt(ts);
     encryptedMemCache.draft = cleanData;
     persistEncrypted(STORAGE_KEYS.DRAFT, cleanData);
     db.setDraftPending(false);
     db.logAction(username, 'استعادة نسخة سابقة', `تمت استعادة النسخة: ${snap.label}`);
     notifyLiveUpdate();
-    void pushLiveToCloud(username);
+    void pushLiveToCloud(username, ts);
     void pushDraftToCloud(false, cleanData, username);
     return true;
   },
@@ -1626,7 +1847,7 @@ export const db = {
     encryptedMemCache.logs = logs;
     persistEncrypted(STORAGE_KEYS.LOGS, logs);
 
-    if (isVerifiedCloudSession()) {
+    if (auth.currentUser && auth.currentUser.emailVerified) {
       void setDoc(doc(firestoreDb, 'portal_logs', id), newLog).catch(() => {
         // non-blocking
       });

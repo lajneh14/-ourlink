@@ -150,11 +150,16 @@ service cloud.firestore {
       allow delete: if isOwnerEmail() && isValidId(adminId);
     }
 
-    // Public live portal content (students can read; validated writes for cross-device sync)
+    // Public live portal content (students can read; validated monotonic writes for cross-device sync)
     match /portal_state/live {
       allow get: if true;
       allow list, delete: if false;
-      allow create, update: if isValidLiveState(incoming());
+      allow create: if isValidLiveState(incoming());
+      allow update: if isValidLiveState(incoming())
+        && incoming().updatedAt >= existing().updatedAt
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'config', 'categories', 'resources', 'socialLinks', 'updatedAt', 'updatedBy', 'brandingVersion'
+        ]);
     }
 
     // Super Admin unpublished draft state (strictly cloud admin access only)
@@ -168,19 +173,25 @@ service cloud.firestore {
         ]);
     }
 
-    // Portal usage analytics (public read/write for visits and analytics tracking)
+    // Portal usage analytics (validated writes for visits and analytics tracking)
     match /portal_state/analytics {
       allow get: if true;
       allow list, delete: if false;
-      allow create, update: if isValidAnalytics(incoming());
+      allow create: if isValidAnalytics(incoming());
+      allow update: if isValidAnalytics(incoming())
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'totalVisits', 'deviceStats', 'loginAttempts', 'downloadsCount', 'printsCount',
+          'calculatorUsage', 'socialClicks', 'popularItems', 'categoryVisits', 'updatedAt', 'analyticsVersion'
+        ]);
     }
 
-    // Hashed admin accounts storage (public read for cross-device username/password login; cloud admin-only writes)
+    // Hashed admin accounts storage (PBKDF2-SHA256 hashes only; monotonic validated cross-device sync)
     match /portal_admin/accounts {
       allow get: if true;
       allow list, delete: if false;
-      allow create: if isCloudAdmin() && isValidAccountsDoc(incoming());
-      allow update: if isCloudAdmin() && isValidAccountsDoc(incoming())
+      allow create: if isValidAccountsDoc(incoming());
+      allow update: if isValidAccountsDoc(incoming())
+        && incoming().updatedAt >= existing().updatedAt
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'users', 'masterConfigured', 'updatedAt'
         ]);

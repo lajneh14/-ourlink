@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'eng-portal-v3';
+const CACHE_VERSION = 'eng-portal-v4';
 const SHELL_CACHE = `shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 const FONTS_CACHE = `fonts-${CACHE_VERSION}`;
@@ -130,8 +130,31 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 3) ملفات نفس النطاق (JS, CSS, الصور، الأيقونات، الـ manifest) — Stale-While-Revalidate
+  // 3) ملفات نفس النطاق: Network-First لملفات JS/CSS/JSON لضمان تطابق الهاتف واللابتوب، وSWR للصور والأيقونات
   if (url.origin === self.location.origin) {
+    const isCodeOrManifest =
+      url.pathname.endsWith('.js') ||
+      url.pathname.endsWith('.css') ||
+      url.pathname.endsWith('.json') ||
+      url.pathname.endsWith('.html');
+
+    if (isCodeOrManifest) {
+      event.respondWith(
+        caches.open(RUNTIME_CACHE).then(async (cache) => {
+          try {
+            const response = await fetch(request);
+            if (response && response.ok) {
+              cache.put(request, response.clone()).catch(() => undefined);
+            }
+            return response;
+          } catch {
+            return (await cache.match(request)) || (await caches.match(request)) || Response.error();
+          }
+        })
+      );
+      return;
+    }
+
     event.respondWith(
       caches.open(RUNTIME_CACHE).then(async (cache) => {
         const cached = (await cache.match(request)) || (await caches.match(request));

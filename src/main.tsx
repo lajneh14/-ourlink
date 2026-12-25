@@ -13,6 +13,9 @@ if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker
       .register('/sw.js', { scope: '/' })
+      .then((reg) => {
+        reg.update().catch(() => undefined);
+      })
       .catch(() => {
         // Ignore service worker registration errors in unsupported contexts
       });

@@ -156,7 +156,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
 
   return (
     <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto animate-fadeIn">
-      <div className="bg-[#2D1517] text-[#FFF9EF] rounded-3xl max-w-md w-full max-h-[92dvh] overflow-y-auto my-auto p-6 sm:p-8 shadow-2xl border-4 border-[#FFA800] relative">
+      <div className="bg-[#2D1517] text-[#FFFCF6] rounded-3xl max-w-md w-full max-h-[92dvh] overflow-y-auto my-auto p-6 sm:p-8 shadow-2xl border-4 border-[#FFA800] relative">
 
         <button
           type="button"
@@ -197,7 +197,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
         {!isReady ? (
           <div className="py-10 text-center space-y-3">
             <div className="w-8 h-8 border-2 border-[#FFA800] border-t-transparent rounded-full animate-spin mx-auto" />
-            <div className="text-xs font-bold text-[#F3E5CE]">
+            <div className="text-xs font-bold text-[#F9F1E2]">
               جاري التحقق من بيانات الدخول ومزامنتها...
             </div>
           </div>
@@ -296,7 +296,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 min-h-[44px] py-3 bg-[#5E000B] hover:bg-[#74000E] text-[#FFF9EF] font-bold rounded-xl text-xs transition"
+              className="flex-1 min-h-[44px] py-3 bg-[#5E000B] hover:bg-[#74000E] text-[#FFFCF6] font-bold rounded-xl text-xs transition"
             >
               العودة للبوابة
             </button>

@@ -50,7 +50,7 @@ export const BioLinksView: React.FC<BioLinksViewProps> = ({
       </div>
 
       {/* Bio Container */}
-      <div className="w-full max-w-md bg-[#FFF9EF] text-[#2D1517] rounded-3xl p-6 md:p-8 shadow-2xl border-4 border-[#FFA800] flex flex-col items-center text-center relative overflow-hidden">
+      <div className="w-full max-w-md bg-[#FFFCF6] text-[#2D1517] rounded-3xl p-6 md:p-8 shadow-2xl border-4 border-[#FFA800] flex flex-col items-center text-center relative overflow-hidden">
         
         {/* Background glow */}
         <div className="absolute top-0 right-0 left-0 h-2 bg-gradient-to-r from-[#5E000B] via-[#FFA800] to-[#5E000B]" />
@@ -90,10 +90,10 @@ export const BioLinksView: React.FC<BioLinksViewProps> = ({
             <button
               key={cat.id}
               onClick={() => onSelectCategory(cat)}
-              className="w-full py-3.5 px-4 bg-white hover:bg-[#FBF2E3] text-[#5E000B] rounded-2xl font-bold text-sm flex items-center justify-between shadow-sm border border-gray-200 hover:border-[#FFA800] transition transform hover:-translate-y-0.5 group"
+              className="w-full py-3.5 px-4 bg-white hover:bg-[#FDF7ED] text-[#5E000B] rounded-2xl font-bold text-sm flex items-center justify-between shadow-sm border border-gray-200 hover:border-[#FFA800] transition transform hover:-translate-y-0.5 group"
             >
               <span className="group-hover:text-[#960112] transition">{cat.name}</span>
-              <div className="w-8 h-8 bg-[#FFF9EF] text-[#960112] rounded-xl flex items-center justify-center border border-[#FFA800]/40">
+              <div className="w-8 h-8 bg-[#FFFCF6] text-[#960112] rounded-xl flex items-center justify-center border border-[#FFA800]/40">
                 <ExternalLink className="w-4 h-4" />
               </div>
             </button>

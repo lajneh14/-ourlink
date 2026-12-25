@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'eng-portal-v4';
+const CACHE_VERSION = 'eng-portal-v15';
 const SHELL_CACHE = `shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 const FONTS_CACHE = `fonts-${CACHE_VERSION}`;
@@ -13,10 +13,12 @@ const CORE_PRECACHE_URLS = [
   '/pwa-maskable-512x512.png',
   '/apple-touch-icon.png',
   '/assets/committee_logo.jpeg',
+  '/assets/committee-icon.png',
   '/assets/committee-white-logo.png',
   '/assets/engineering-logo.png',
   '/assets/tasharak-logo.png',
   '/assets/tasharuk_logo.png',
+  '/assets/tasharuk-icon.png',
 ];
 
 // تُحقن ملفات البناء النهائي (JS/CSS) تلقائياً هنا أثناء vite build

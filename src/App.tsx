@@ -18,6 +18,12 @@ import { ResourceModal, getResourceTypeLabel } from './components/ResourceModal'
 import { AdminLoginModal } from './components/AdminLoginModal';
 import { MasterLoginModal } from './components/MasterLoginModal';
 import { AdminDashboard } from './components/AdminDashboard';
+import { CinematicIntro } from './components/CinematicIntro';
+import { MobileDock } from './components/MobileDock';
+import { SpotlightSearch } from './components/SpotlightSearch';
+import { TiltCard } from './components/TiltCard';
+import { ScrollBackground } from './components/ScrollBackground';
+import { ScrollMotionChrome } from './components/ScrollMotionChrome';
 import { renderSocialIcon } from './utils/socialIcons';
 import { sanitizeExternalUrl, sanitizeImageUrl } from './utils/sanitizeUrl';
 import {
@@ -88,6 +94,7 @@ export default function App() {
   const [showFavouritesView, setShowFavouritesView] = useState<boolean>(false);
   const [showMenuDrawer, setShowMenuDrawer] = useState<boolean>(false);
   const [showOfflineGpa, setShowOfflineGpa] = useState<boolean>(false);
+  const [showSpotlight, setShowSpotlight] = useState<boolean>(false);
   const [favourites, setFavourites] = useState<string[]>(db.getFavourites());
   const [sectionEntryKey, setSectionEntryKey] = useState<number>(0);
   const [curtain, setCurtain] = useState<{
@@ -97,6 +104,7 @@ export default function App() {
   } | null>(null);
   const curtainSwapTimerRef = useRef<number | null>(null);
   const curtainEndTimerRef = useRef<number | null>(null);
+  const heroContentRef = useRef<HTMLDivElement | null>(null);
 
   // حالات الدخول الإداري (محفوظة بالكامل)
   const [adminAuth, setAdminAuth] = useState<{
@@ -143,6 +151,47 @@ export default function App() {
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
+
+  // اختصار لوحة المفاتيح Ctrl+K / Cmd+K لفتح البحث الفوري Spotlight
+  useEffect(() => {
+    if (adminAuth || config.fxEnableSpotlight === false) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setShowSpotlight((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [adminAuth, config.fxEnableSpotlight]);
+
+  // حركة عمق سينمائية لمحتوى الواجهة الرئيسية (Hero) أثناء التمرير
+  useEffect(() => {
+    if (adminAuth || typeof window === 'undefined') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    let rafId = 0;
+
+    const updateHero = () => {
+      rafId = 0;
+      const el = heroContentRef.current;
+      if (!el) return;
+      const y = Math.min(window.scrollY || 0, 420);
+      const ratio = y / 420;
+      el.style.transform = `translate3d(0, ${(y * 0.22).toFixed(1)}px, 0) scale(${(1 - ratio * 0.04).toFixed(3)})`;
+      el.style.opacity = String(Math.max(0.28, 1 - ratio * 0.85).toFixed(3));
+    };
+
+    const schedule = () => {
+      if (!rafId) rafId = requestAnimationFrame(updateHero);
+    };
+
+    updateHero();
+    window.addEventListener('scroll', schedule, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [adminAuth]);
 
   // تسجيل الخروج التلقائي من لوحة الإدارة بعد 30 دقيقة من عدم النشاط
   useEffect(() => {
@@ -534,6 +583,7 @@ export default function App() {
         </main>
         <Footer
           config={config}
+          socialLinks={displayedSocialLinks}
           onLogoSecretClick={handleLogoSecretClick}
           onTasharukSecretClick={handleTasharukSecretClick}
           onNoticeClick={handleNoticeFiveClick}
@@ -543,8 +593,34 @@ export default function App() {
     );
   }
 
+  const mobileDockEnabled = config.fxEnableMobileDock !== false;
+  const spotlightEnabled = config.fxEnableSpotlight !== false;
+  const tiltEnabled = config.fxEnableTiltCards !== false;
+  const mobileDockActiveView: 'home' | 'specializations' | 'search' | 'calculators' | 'favourites' | 'other' =
+    showSpotlight || Boolean(searchQuery.trim())
+      ? 'search'
+      : showFavouritesView
+      ? 'favourites'
+      : showSpecializationsHub || Boolean(selectedDepartment)
+      ? 'specializations'
+      : selectedCategory
+      ? 'other'
+      : 'home';
+
   return (
-    <div id="top" className="min-h-screen flex flex-col bg-[#FCFBF7] text-[#1F0A0C]">
+    <div id="top" className={`relative min-h-screen flex flex-col bg-[#FCFBF7] text-[#1F0A0C] ${mobileDockEnabled ? 'pb-[78px] md:pb-0' : ''}`}>
+      {/* خلفية هندسية حية متفاعلة مع التمرير عبر كامل الموقع */}
+      <ScrollBackground enabled={config.fxEnableBlueprintHero !== false} />
+
+      {/* خط التمرير الذهبي/العنابي ومؤشر المسار الجانبي */}
+      <ScrollMotionChrome />
+
+      {/* شاشة البداية الهندسية السريعة (مرة واحدة لكل جلسة) */}
+      <CinematicIntro
+        logoUrl={config.footerCommitteeLogoUrl || PORTAL_CONFIG.committeeIconUrl}
+        enabled={config.fxEnableIntro !== false}
+      />
+
       {/* شريط التنقل العلوي الخمري الثابت */}
       <Header
         config={config}
@@ -562,6 +638,7 @@ export default function App() {
         onLogoSecretClick={handleLogoSecretClick}
         onBrandReset={handleBrandReset}
         onOpenMenu={() => setShowMenuDrawer(true)}
+        onOpenSpotlight={spotlightEnabled ? () => setShowSpotlight(true) : undefined}
         onJumpToSection={handleJumpToSection}
       />
 
@@ -569,7 +646,7 @@ export default function App() {
         <div key={`arrival-${sectionEntryKey}`} className="section-arrival-bar" aria-hidden="true" />
       )}
 
-      <main className="flex-1 w-full overflow-x-clip">
+      <main className="relative z-10 flex-1 w-full overflow-x-clip">
         {searchQuery.trim() ? (
           /* صفحة نتائج البحث الكاملة */
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6 animate-fadeIn">
@@ -583,7 +660,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="min-h-[44px] px-4 rounded-xl border border-[#960112] bg-white hover:bg-[#FFF9EF] text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer"
+                className="min-h-[44px] px-4 rounded-xl border border-[#960112] bg-white hover:bg-[#FFFCF6] text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
                 <X strokeWidth={1.75} className="w-4 h-4 text-[#960112]" />
                 <span>مسح</span>
@@ -667,7 +744,7 @@ export default function App() {
                                     key={sub.id}
                                     type="button"
                                     onClick={() => handleOpenDepartment(dept, false, sub)}
-                                    className="px-2.5 py-1 rounded-lg bg-[#FFF9EF] border border-[#960112]/65 hover:bg-[#960112] hover:text-[#FFF8EE] text-xs font-bold text-[#1F0A0C] transition-colors cursor-pointer"
+                                    className="px-2.5 py-1 rounded-lg bg-[#FFFCF6] border border-[#960112]/65 hover:bg-[#960112] hover:text-[#FFFBF5] text-xs font-bold text-[#1F0A0C] transition-colors cursor-pointer"
                                   >
                                     {sub.name}
                                   </button>
@@ -763,7 +840,7 @@ export default function App() {
                     config.siteTitle || PORTAL_CONFIG.siteTitle
                   )
                 }
-                className="min-h-[44px] px-4 rounded-xl border border-[#960112] bg-white hover:bg-[#FFF9EF] text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer"
+                className="min-h-[44px] px-4 rounded-xl border border-[#960112] bg-white hover:bg-[#FFFCF6] text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
                 <ArrowRight strokeWidth={1.75} className="w-4 h-4 text-[#960112]" />
                 <span>العودة</span>
@@ -899,14 +976,17 @@ export default function App() {
           /* ======================== الصفحة الرئيسية 60-30-10 ======================== */
           <>
             {/* 1) قسم البداية (Hero) بالتدرج الخمري الداكن والنقاط المتحركة */}
-            <section className="relative w-full overflow-hidden bg-[linear-gradient(135deg,#4D0008_0%,#6E000C_55%,#3E0006_100%)] text-[#FFF9EF] border-b border-[#3A0006]">
-              <HeroMarqueeBg />
+            <section className="relative z-10 w-full overflow-hidden bg-[linear-gradient(135deg,#4D0008_0%,#6E000C_55%,#3E0006_100%)] text-[#FFFCF6] border-b border-[#3A0006]">
+              <HeroMarqueeBg enableBlueprint={config.fxEnableBlueprintHero !== false} />
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-[min(900px,95vw)] h-[320px] rounded-full bg-[radial-gradient(ellipse_at_center,rgba(255,168,0,0.14)_0%,rgba(255,249,239,0.05)_44%,transparent_72%)]"
               />
 
-              <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-13">
+              <div
+                ref={heroContentRef}
+                className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-13 will-change-transform"
+              >
                 <div className="max-w-3xl mx-auto text-center space-y-3.5 animate-fadeIn">
                   <h1 className="text-[clamp(1.22rem,4.9vw,2.7rem)] font-black text-white leading-[1.3] whitespace-nowrap">
                     <span>{config.heroTitleBefore ?? PORTAL_CONFIG.hero.titleBefore}</span>{' '}
@@ -915,7 +995,7 @@ export default function App() {
                     </span>
                   </h1>
 
-                  <p className="text-xs sm:text-[15px] font-medium text-[#FFF9EF]/90 leading-[1.85] max-w-3xl mx-auto">
+                  <p className="text-xs sm:text-[15px] font-medium text-[#FFFCF6]/90 leading-[1.85] max-w-3xl mx-auto">
                     {config.heroSubtitle ?? config.introText ?? PORTAL_CONFIG.hero.subtitle}
                   </p>
                 </div>
@@ -931,7 +1011,7 @@ export default function App() {
                         <div className="text-2xl sm:text-3xl font-black text-[#FFA800] leading-none">
                           <CountUp target={stat.value} suffix={stat.suffix} />
                         </div>
-                        <div className="mt-2 text-xs sm:text-sm font-bold text-[#FFF9EF]/85">
+                        <div className="mt-2 text-xs sm:text-sm font-bold text-[#FFFCF6]/85">
                           {stat.label}
                         </div>
                       </div>
@@ -953,18 +1033,20 @@ export default function App() {
 
             {/* 3) الحاسبات الأكاديمية (Spotlight Cards) */}
             {(config.showGpaCalculator !== false || config.showLoansCalculator !== false) && (
-              <section id="calculators" className="w-full bg-[#FCFBF7] py-6 sm:py-10 scroll-mt-24">
+              <section id="calculators" className="relative z-10 w-full bg-transparent py-8 sm:py-12 scroll-mt-24">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
-                  <div className="space-y-2">
-                    <h2 className="section-heading-underline text-xl sm:text-2xl font-black text-[#1F0A0C]">
-                      {config.calculatorsSectionTitle || PORTAL_CONFIG.calculators.sectionTitle}
-                    </h2>
-                    {(config.calculatorsSectionSubtitle ?? PORTAL_CONFIG.calculators.sectionSubtitle) && (
-                      <p className="text-xs sm:text-sm text-[#5C5253]">
-                        {config.calculatorsSectionSubtitle ?? PORTAL_CONFIG.calculators.sectionSubtitle}
-                      </p>
-                    )}
-                  </div>
+                  <Reveal variant="blur">
+                    <div className="space-y-2">
+                      <h2 className="section-heading-underline text-xl sm:text-2xl font-black text-[#1F0A0C]">
+                        {config.calculatorsSectionTitle || PORTAL_CONFIG.calculators.sectionTitle}
+                      </h2>
+                      {(config.calculatorsSectionSubtitle ?? PORTAL_CONFIG.calculators.sectionSubtitle) && (
+                        <p className="text-xs sm:text-sm text-[#5C5253]">
+                          {config.calculatorsSectionSubtitle ?? PORTAL_CONFIG.calculators.sectionSubtitle}
+                        </p>
+                      )}
+                    </div>
+                  </Reveal>
 
                   <div
                     className={`grid gap-5 items-stretch ${
@@ -975,125 +1057,129 @@ export default function App() {
                   >
                     {/* Spotlight 1: حاسبة المعدل الجامعي */}
                     {config.showGpaCalculator !== false && (
-                      <Reveal delayMs={40} className="h-full">
-                        <a
-                          href={gpaUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => {
-                            db.trackCalculatorUsage('gpa');
-                            if (typeof navigator !== 'undefined' && !navigator.onLine) {
-                              e.preventDefault();
-                              setShowOfflineGpa(true);
-                            }
-                          }}
-                          className="calc-banner relative overflow-hidden w-full h-full min-h-[88px] sm:min-h-[96px] bg-[linear-gradient(135deg,#74000D_0%,#960112_62%,#68000B_100%)] text-[#FFF9EF] border border-[#5A0009] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-center group"
-                        >
-                          {/* نقاط ذهبية متباعدة وخفيفة في الخلفية */}
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 calc-golden-dots opacity-55"
-                          />
-                          {/* حركة أشكال هندسية بسيطة وهادئة */}
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 180 180"
-                            className="pointer-events-none absolute -bottom-12 -left-10 w-36 h-36 geo-drift-slow"
+                      <Reveal variant="slide-right" delayMs={40} className="h-full">
+                        <TiltCard enabled={tiltEnabled} className="h-full">
+                          <a
+                            href={gpaUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => {
+                              db.trackCalculatorUsage('gpa');
+                              if (typeof navigator !== 'undefined' && !navigator.onLine) {
+                                e.preventDefault();
+                                setShowOfflineGpa(true);
+                              }
+                            }}
+                            className="calc-banner relative overflow-hidden w-full h-full min-h-[88px] sm:min-h-[96px] bg-[linear-gradient(135deg,#74000D_0%,#960112_62%,#68000B_100%)] text-[#FFFCF6] border border-[#5A0009] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-center group"
                           >
-                            <circle
-                              cx="90"
-                              cy="90"
-                              r="64"
-                              fill="none"
-                              stroke="rgba(255, 168, 0, 0.16)"
-                              strokeWidth="1.2"
+                            {/* نقاط ذهبية متباعدة وخفيفة في الخلفية */}
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 calc-golden-dots opacity-55"
                             />
-                            <polygon
-                              points="90,46 134,90 90,134 46,90"
-                              fill="none"
-                              stroke="rgba(255, 249, 239, 0.14)"
-                              strokeWidth="1.1"
-                            />
-                          </svg>
+                            {/* حركة أشكال هندسية بسيطة وهادئة */}
+                            <svg
+                              aria-hidden="true"
+                              viewBox="0 0 180 180"
+                              className="pointer-events-none absolute -bottom-12 -left-10 w-36 h-36 geo-drift-slow"
+                            >
+                              <circle
+                                cx="90"
+                                cy="90"
+                                r="64"
+                                fill="none"
+                                stroke="rgba(255, 168, 0, 0.16)"
+                                strokeWidth="1.2"
+                              />
+                              <polygon
+                                points="90,46 134,90 90,134 46,90"
+                                fill="none"
+                                stroke="rgba(255, 249, 239, 0.14)"
+                                strokeWidth="1.1"
+                              />
+                            </svg>
 
-                          <div className="relative z-10 flex items-center justify-between gap-3 sm:gap-4">
-                            <div className="min-w-0 space-y-1 flex-1">
-                              <h3 className="text-[clamp(0.95rem,3.6vw,1.18rem)] font-black text-white leading-tight whitespace-nowrap truncate">
-                                {gpaTitle}
-                              </h3>
-                              <p className="text-xs sm:text-[13px] text-[#FFF9EF]/85 leading-snug">
-                                {gpaDesc}
-                              </p>
+                            <div className="relative z-10 flex items-center justify-between gap-3 sm:gap-4">
+                              <div className="min-w-0 space-y-1 flex-1">
+                                <h3 className="text-[clamp(0.95rem,3.6vw,1.18rem)] font-black text-white leading-tight whitespace-nowrap truncate">
+                                  {gpaTitle}
+                                </h3>
+                                <p className="text-xs sm:text-[13px] text-[#FFFCF6]/85 leading-snug">
+                                  {gpaDesc}
+                                </p>
+                              </div>
+
+                              <span className="self-center shrink-0 min-h-[38px] px-4 sm:px-5 rounded-xl bg-[#FFFCF6] group-hover:bg-[#FFA800] text-[#74000D] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
+                                {gpaCta}
+                              </span>
                             </div>
-
-                            <span className="self-center shrink-0 min-h-[38px] px-4 sm:px-5 rounded-xl bg-[#FFF9EF] group-hover:bg-[#FFA800] text-[#74000D] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
-                              {gpaCta}
-                            </span>
-                          </div>
-                        </a>
+                          </a>
+                        </TiltCard>
                       </Reveal>
                     )}
 
                     {/* Spotlight 2: حاسبة نقاط القروض والمنح */}
                     {config.showLoansCalculator !== false && (
-                      <Reveal delayMs={90} className="h-full">
-                        <a
-                          href={loansUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() => {
-                            db.trackCalculatorUsage('loans');
-                          }}
-                          className="calc-banner relative overflow-hidden w-full h-full min-h-[88px] sm:min-h-[96px] bg-[linear-gradient(135deg,#74000D_0%,#960112_62%,#68000B_100%)] text-[#FFF9EF] border border-[#5A0009] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-center group"
-                        >
-                          {/* نقاط ذهبية متباعدة وخفيفة في الخلفية */}
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-0 calc-golden-dots opacity-55"
-                          />
-                          {/* حركة أشكال هندسية بسيطة وهادئة */}
-                          <svg
-                            aria-hidden="true"
-                            viewBox="0 0 180 180"
-                            className="pointer-events-none absolute -bottom-12 -left-10 w-36 h-36 geo-drift-reverse"
+                      <Reveal variant="slide-left" delayMs={120} className="h-full">
+                        <TiltCard enabled={tiltEnabled} className="h-full">
+                          <a
+                            href={loansUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => {
+                              db.trackCalculatorUsage('loans');
+                            }}
+                            className="calc-banner relative overflow-hidden w-full h-full min-h-[88px] sm:min-h-[96px] bg-[linear-gradient(135deg,#74000D_0%,#960112_62%,#68000B_100%)] text-[#FFFCF6] border border-[#5A0009] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-center group"
                           >
-                            <circle
-                              cx="90"
-                              cy="90"
-                              r="58"
-                              fill="none"
-                              stroke="rgba(255, 249, 239, 0.14)"
-                              strokeWidth="1.1"
-                              strokeDasharray="6 6"
+                            {/* نقاط ذهبية متباعدة وخفيفة في الخلفية */}
+                            <div
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 calc-golden-dots opacity-55"
                             />
-                            <rect
-                              x="60"
-                              y="60"
-                              width="60"
-                              height="60"
-                              rx="6"
-                              transform="rotate(45 90 90)"
-                              fill="none"
-                              stroke="rgba(255, 168, 0, 0.18)"
-                              strokeWidth="1.2"
-                            />
-                          </svg>
+                            {/* حركة أشكال هندسية بسيطة وهادئة */}
+                            <svg
+                              aria-hidden="true"
+                              viewBox="0 0 180 180"
+                              className="pointer-events-none absolute -bottom-12 -left-10 w-36 h-36 geo-drift-reverse"
+                            >
+                              <circle
+                                cx="90"
+                                cy="90"
+                                r="58"
+                                fill="none"
+                                stroke="rgba(255, 249, 239, 0.14)"
+                                strokeWidth="1.1"
+                                strokeDasharray="6 6"
+                              />
+                              <rect
+                                x="60"
+                                y="60"
+                                width="60"
+                                height="60"
+                                rx="6"
+                                transform="rotate(45 90 90)"
+                                fill="none"
+                                stroke="rgba(255, 168, 0, 0.18)"
+                                strokeWidth="1.2"
+                              />
+                            </svg>
 
-                          <div className="relative z-10 flex items-center justify-between gap-3 sm:gap-4">
-                            <div className="min-w-0 space-y-1 flex-1">
-                              <h3 className="text-[clamp(0.95rem,3.6vw,1.18rem)] font-black text-white leading-tight whitespace-nowrap truncate">
-                                {loansTitle}
-                              </h3>
-                              <p className="text-xs sm:text-[13px] text-[#FFF9EF]/85 leading-snug">
-                                {loansDesc}
-                              </p>
+                            <div className="relative z-10 flex items-center justify-between gap-3 sm:gap-4">
+                              <div className="min-w-0 space-y-1 flex-1">
+                                <h3 className="text-[clamp(0.95rem,3.6vw,1.18rem)] font-black text-white leading-tight whitespace-nowrap truncate">
+                                  {loansTitle}
+                                </h3>
+                                <p className="text-xs sm:text-[13px] text-[#FFFCF6]/85 leading-snug">
+                                  {loansDesc}
+                                </p>
+                              </div>
+
+                              <span className="self-center shrink-0 min-h-[38px] px-4 sm:px-5 rounded-xl bg-[#FFFCF6] group-hover:bg-[#FFA800] text-[#74000D] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
+                                {loansCta}
+                              </span>
                             </div>
-
-                            <span className="self-center shrink-0 min-h-[38px] px-4 sm:px-5 rounded-xl bg-[#FFF9EF] group-hover:bg-[#FFA800] text-[#74000D] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
-                              {loansCta}
-                            </span>
-                          </div>
-                        </a>
+                          </a>
+                        </TiltCard>
                       </Reveal>
                     )}
                   </div>
@@ -1103,18 +1189,20 @@ export default function App() {
 
             {/* 5) شبكة الأقسام والمصادر المتجاوبة */}
             {config.showSidebar !== false && (
-              <section id="sections" className="w-full bg-[#FCFBF7] py-8 sm:py-12 scroll-mt-24">
+              <section id="sections" className="relative z-10 w-full bg-transparent py-9 sm:py-14 scroll-mt-24">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
-                  <div className="space-y-2">
-                    <h2 className="section-heading-underline text-xl sm:text-2xl font-black text-[#1F0A0C]">
-                      {config.sectionsTitle || PORTAL_CONFIG.sectionsTitle}
-                    </h2>
-                    {(config.sectionsSubtitle ?? 'اختر القسم الذي تحتاجه للوصول إلى الخطط والأدلة والملفات الأكاديمية المعتمدة.') && (
-                      <p className="text-xs sm:text-sm text-[#5C5253]">
-                        {config.sectionsSubtitle ?? 'اختر القسم الذي تحتاجه للوصول إلى الخطط والأدلة والملفات الأكاديمية المعتمدة.'}
-                      </p>
-                    )}
-                  </div>
+                  <Reveal variant="blur">
+                    <div className="space-y-2">
+                      <h2 className="section-heading-underline text-xl sm:text-2xl font-black text-[#1F0A0C]">
+                        {config.sectionsTitle || PORTAL_CONFIG.sectionsTitle}
+                      </h2>
+                      {(config.sectionsSubtitle ?? 'اختر القسم الذي تحتاجه للوصول إلى الخطط والأدلة والملفات الأكاديمية المعتمدة.') && (
+                        <p className="text-xs sm:text-sm text-[#5C5253]">
+                          {config.sectionsSubtitle ?? 'اختر القسم الذي تحتاجه للوصول إلى الخطط والأدلة والملفات الأكاديمية المعتمدة.'}
+                        </p>
+                      )}
+                    </div>
+                  </Reveal>
 
                   {activeCategories.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 items-stretch">
@@ -1151,48 +1239,50 @@ export default function App() {
                           : `${count} ${count === 1 ? 'ملف' : 'ملفات'}`;
 
                         return (
-                          <Reveal key={cat.id} delayMs={(idx % 4) * 35} className="h-full">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenCategory(cat)}
-                              className="portal-card w-full h-full min-h-[158px] p-5 text-right flex flex-col justify-between gap-4 cursor-pointer group"
-                            >
-                              <div className="space-y-2.5">
-                                <div className="flex items-center gap-3">
-                                  <div className="w-11 h-11 rounded-xl bg-[#960112] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
-                                    {renderCategoryIcon(cat.id, cat.iconName, 'w-5 h-5')}
+                          <Reveal key={cat.id} variant="scale" delayMs={(idx % 4) * 65} className="h-full">
+                            <TiltCard enabled={tiltEnabled} maxTilt={3.2} glowColor="rgba(150, 1, 18, 0.12)" className="h-full rounded-[18px]">
+                              <button
+                                type="button"
+                                onClick={() => handleOpenCategory(cat)}
+                                className="portal-card w-full h-full min-h-[158px] p-5 text-right flex flex-col justify-between gap-4 cursor-pointer group"
+                              >
+                                <div className="space-y-2.5">
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-11 h-11 rounded-xl bg-[#960112] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                                      {renderCategoryIcon(cat.id, cat.iconName, 'w-5 h-5')}
+                                    </div>
+                                    <h3 className="text-[15px] sm:text-base font-black text-[#1F0A0C] group-hover:text-[#960112] transition-colors leading-snug line-clamp-2">
+                                      {cat.name}
+                                    </h3>
                                   </div>
-                                  <h3 className="text-[15px] sm:text-base font-black text-[#1F0A0C] group-hover:text-[#960112] transition-colors leading-snug line-clamp-2">
-                                    {cat.name}
-                                  </h3>
+
+                                  {cat.description && (
+                                    <p className="text-xs sm:text-[13px] text-[#5C5253] line-clamp-2 leading-relaxed">
+                                      {cat.description}
+                                    </p>
+                                  )}
                                 </div>
 
-                                {cat.description && (
-                                  <p className="text-xs sm:text-[13px] text-[#5C5253] line-clamp-2 leading-relaxed">
-                                    {cat.description}
-                                  </p>
-                                )}
-                              </div>
-
-                              <div className="flex items-center justify-between text-xs pt-3 border-t border-[#960112]/45">
-                                <span
-                                  className={
-                                    count === 0 && !isSpecsCat
-                                      ? 'font-bold text-[#960112]/80'
-                                      : 'font-bold text-[#5C5253]'
-                                  }
-                                >
-                                  {countLabel}
-                                </span>
-                                <span className="inline-flex items-center gap-1 font-bold text-[#960112]">
-                                  <span>{browseLabel}</span>
-                                  <ArrowLeft
-                                    strokeWidth={1.75}
-                                    className="w-4 h-4 transition-transform duration-150 group-hover:-translate-x-1"
-                                  />
-                                </span>
-                              </div>
-                            </button>
+                                <div className="flex items-center justify-between text-xs pt-3 border-t border-[#960112]/45">
+                                  <span
+                                    className={
+                                      count === 0 && !isSpecsCat
+                                        ? 'font-bold text-[#960112]/80'
+                                        : 'font-bold text-[#5C5253]'
+                                    }
+                                  >
+                                    {countLabel}
+                                  </span>
+                                  <span className="inline-flex items-center gap-1 font-bold text-[#960112]">
+                                    <span>{browseLabel}</span>
+                                    <ArrowLeft
+                                      strokeWidth={1.75}
+                                      className="w-4 h-4 transition-transform duration-150 group-hover:-translate-x-1"
+                                    />
+                                  </span>
+                                </div>
+                              </button>
+                            </TiltCard>
                           </Reveal>
                         );
                       })}
@@ -1208,43 +1298,47 @@ export default function App() {
 
             {/* 6) الروابط الرسمية */}
             {showOfficialLinks && displayedSocialLinks.length > 0 && (
-              <section id="official-links" className="w-full bg-[#FCFBF7] pt-4 pb-12 sm:pt-6 sm:pb-14 scroll-mt-24">
+              <section id="official-links" className="relative z-10 w-full bg-transparent pt-6 pb-14 sm:pt-8 sm:pb-16 scroll-mt-24">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
-                  <div className="space-y-2">
-                    <h2 className="section-heading-underline text-xl sm:text-2xl font-black text-[#1F0A0C]">
-                      {config.socialSectionTitle || PORTAL_CONFIG.officialLinksTitle}
-                    </h2>
-                    {(config.socialSectionSubtitle ?? 'القنوات والمجموعات الرسمية للجنة كلية الهندسة لمتابعة كل جديد.') && (
-                      <p className="text-xs sm:text-sm text-[#5C5253]">
-                        {config.socialSectionSubtitle ?? 'القنوات والمجموعات الرسمية للجنة كلية الهندسة لمتابعة كل جديد.'}
-                      </p>
-                    )}
-                  </div>
+                  <Reveal variant="blur">
+                    <div className="space-y-2">
+                      <h2 className="section-heading-underline text-xl sm:text-2xl font-black text-[#1F0A0C]">
+                        {config.socialSectionTitle || PORTAL_CONFIG.officialLinksTitle}
+                      </h2>
+                      {(config.socialSectionSubtitle ?? 'القنوات والمجموعات الرسمية للجنة كلية الهندسة لمتابعة كل جديد.') && (
+                        <p className="text-xs sm:text-sm text-[#5C5253]">
+                          {config.socialSectionSubtitle ?? 'القنوات والمجموعات الرسمية للجنة كلية الهندسة لمتابعة كل جديد.'}
+                        </p>
+                      )}
+                    </div>
+                  </Reveal>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 items-stretch">
                     {displayedSocialLinks.map((soc, idx) => (
-                      <Reveal key={soc.id} delayMs={idx * 45} className="h-full">
-                        <a
-                          href={soc.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={() => db.trackSocialClick(soc.id, soc.title)}
-                          className="portal-card h-full min-h-[76px] sm:min-h-[84px] p-4 sm:px-5 flex items-center justify-between gap-3 group"
-                        >
-                          <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
-                            <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#960112] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
-                              {renderPlatformBrandIcon(soc.icon, soc.title)}
-                            </span>
-                            <span className="text-[13.5px] sm:text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#960112] transition-colors truncate">
-                              {soc.title}
-                            </span>
-                          </div>
+                      <Reveal key={soc.id} variant={idx % 2 === 0 ? 'slide-right' : 'slide-left'} delayMs={idx * 70} className="h-full">
+                        <TiltCard enabled={tiltEnabled} maxTilt={2.6} glowColor="rgba(150, 1, 18, 0.10)" className="h-full rounded-[18px]">
+                          <a
+                            href={soc.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => db.trackSocialClick(soc.id, soc.title)}
+                            className="portal-card h-full min-h-[76px] sm:min-h-[84px] p-4 sm:px-5 flex items-center justify-between gap-3 group"
+                          >
+                            <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+                              <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#960112] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                                {renderPlatformBrandIcon(soc.icon, soc.title)}
+                              </span>
+                              <span className="text-[13.5px] sm:text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#960112] transition-colors truncate">
+                                {soc.title}
+                              </span>
+                            </div>
 
-                          <ArrowLeft
-                            strokeWidth={1.75}
-                            className="w-4 h-4 sm:w-5 sm:h-5 text-[#960112] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
-                          />
-                        </a>
+                            <ArrowLeft
+                              strokeWidth={1.75}
+                              className="w-4 h-4 sm:w-5 sm:h-5 text-[#960112] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
+                            />
+                          </a>
+                        </TiltCard>
                       </Reveal>
                     ))}
                   </div>
@@ -1258,10 +1352,32 @@ export default function App() {
       {/* الفوتر العنابي المرتب بالشعارين + شريط التنويه في أسفل الذيل */}
       <Footer
         config={config}
+        categories={activeCategories}
+        socialLinks={displayedSocialLinks}
+        loansUrl={loansUrl}
         onLogoSecretClick={handleLogoSecretClick}
         onTasharukSecretClick={handleTasharukSecretClick}
         onNoticeClick={handleNoticeFiveClick}
         onNoticeLongPress={handleNoticeLongPress}
+        onNavigateHome={handleBrandReset}
+        onOpenSpecializations={() => handleOpenSpecializationsHub('enter')}
+        onOpenFavourites={() => {
+          runCurtainTransition(
+            'enter',
+            () => {
+              setSelectedCategory(null);
+              setShowSpecializationsHub(false);
+              setSelectedDepartment(null);
+              setSelectedSubSpec(null);
+              setSearchQuery('');
+              setShowFavouritesView(true);
+            },
+            config.menuFavouritesLabel || 'المفضلة'
+          );
+        }}
+        onOpenOfflineGpa={() => setShowOfflineGpa(true)}
+        onSelectCategory={(cat) => handleOpenCategory(cat)}
+        onJumpToSection={handleJumpToSection}
       />
 
       {/* الدليل الجانبي على اليسار */}
@@ -1359,6 +1475,58 @@ export default function App() {
             />
           </div>
         </div>
+      )}
+
+      {/* نافذة البحث الفوري Spotlight (Ctrl+K) */}
+      {(spotlightEnabled || showSpotlight) && (
+        <SpotlightSearch
+          isOpen={showSpotlight}
+          onClose={() => setShowSpotlight(false)}
+          departments={configuredDepartments}
+          categories={activeCategories}
+          resources={resources}
+          gpaTitle={gpaTitle}
+          loansTitle={loansTitle}
+          gpaUrl={gpaUrl}
+          loansUrl={loansUrl}
+          showGpa={config.showGpaCalculator !== false}
+          showLoans={config.showLoansCalculator !== false}
+          placeholder={config.searchPlaceholder}
+          onSelectDepartment={(dept) => handleOpenDepartment(dept, false)}
+          onSelectCategory={(cat) => handleOpenCategory(cat)}
+          onSelectResource={(res) => handleOpenResource(res)}
+          onOpenOfflineGpa={() => setShowOfflineGpa(true)}
+        />
+      )}
+
+      {/* شريط الوصول السريع السفلي للهاتف */}
+      {mobileDockEnabled && (
+        <MobileDock
+          activeView={mobileDockActiveView}
+          favouritesCount={favourites.length}
+          showDepartments={showDepartments}
+          showCalculators={config.showGpaCalculator !== false || config.showLoansCalculator !== false}
+          onHome={handleBrandReset}
+          onSpecializations={() => handleOpenSpecializationsHub('enter')}
+          onSearch={() => {
+            setShowSpotlight(true);
+          }}
+          onCalculators={() => handleJumpToSection('calculators')}
+          onFavourites={() => {
+            runCurtainTransition(
+              'enter',
+              () => {
+                setSelectedCategory(null);
+                setShowSpecializationsHub(false);
+                setSelectedDepartment(null);
+                setSelectedSubSpec(null);
+                setSearchQuery('');
+                setShowFavouritesView(true);
+              },
+              config.menuFavouritesLabel || 'المفضلة'
+            );
+          }}
+        />
       )}
 
       {/* إشعار تثبيت التطبيق (PWA) + شريط العمل بدون إنترنت */}

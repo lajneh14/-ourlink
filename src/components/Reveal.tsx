@@ -1,19 +1,23 @@
 import React, { useEffect, useRef, useState } from 'react';
 
+export type RevealVariant = 'rise' | 'scale' | 'slide-right' | 'slide-left' | 'blur';
+
 interface RevealProps {
   children: React.ReactNode;
   className?: string;
   delayMs?: number;
+  variant?: RevealVariant;
 }
 
 /**
- * ظهور تدريجي هادئ للعناصر عند التمرير (Fade + انزلاق قصير)
- * يحترم prefers-reduced-motion تلقائياً.
+ * ظهور سينمائي سلس للعناصر عند التمرير (rise / scale / slide / blur)
+ * مستوحى من حركة Immersive Garden و NEOM مع احترام كامل لـ prefers-reduced-motion.
  */
 export const Reveal: React.FC<RevealProps> = ({
   children,
   className = '',
   delayMs = 0,
+  variant = 'rise',
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
@@ -34,17 +38,28 @@ export const Reveal: React.FC<RevealProps> = ({
           observer.disconnect();
         }
       },
-      { threshold: 0.08, rootMargin: '0px 0px -24px 0px' }
+      { threshold: 0.06, rootMargin: '0px 0px -36px 0px' }
     );
 
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
 
+  const variantClass =
+    variant === 'scale'
+      ? 'reveal-scale'
+      : variant === 'slide-right'
+      ? 'reveal-slide-right'
+      : variant === 'slide-left'
+      ? 'reveal-slide-left'
+      : variant === 'blur'
+      ? 'reveal-blur'
+      : '';
+
   return (
     <div
       ref={ref}
-      className={`reveal-item ${visible ? 'is-visible' : ''} ${className}`}
+      className={`reveal-item ${variantClass} ${visible ? 'is-visible' : ''} ${className}`}
       style={{ transitionDelay: visible ? `${delayMs}ms` : '0ms' }}
     >
       {children}

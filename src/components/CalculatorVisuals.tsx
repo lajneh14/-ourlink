@@ -46,7 +46,7 @@ export const GpaBannerVisual: React.FC = () => {
             width="18"
             height="12"
             rx="3"
-            fill={k.accent ? '#E8A800' : '#FFF8EE'}
+            fill={k.accent ? '#E8A800' : '#FFFBF5'}
             fillOpacity={k.accent ? 0.92 : 0.24}
           />
         ))}
@@ -67,7 +67,7 @@ export const LoansBannerVisual: React.FC = () => {
           cx="55"
           cy="55"
           r="42"
-          stroke="#FFF8EE"
+          stroke="#FFFBF5"
           strokeOpacity="0.18"
           strokeWidth="10"
         />
@@ -88,7 +88,7 @@ export const LoansBannerVisual: React.FC = () => {
           cx="55"
           cy="55"
           r="26"
-          stroke="#FFF8EE"
+          stroke="#FFFBF5"
           strokeOpacity="0.24"
           strokeWidth="1.5"
           strokeDasharray="4 4"

@@ -68,7 +68,7 @@ export async function downloadOfflinePrintableHtml(
     margin: 0;
     padding: 24px;
     font-family: 'Cairo', 'Tahoma', Arial, sans-serif;
-    background: #FFF9EF;
+    background: #FFFCF6;
     color: #23080B;
     direction: rtl;
   }
@@ -135,7 +135,7 @@ export async function downloadOfflinePrintableHtml(
     z-index: 1;
   }
   .kpi {
-    background: #FDF5E6;
+    background: #FEF9F0;
     border: 1px solid rgba(94, 0, 11, 0.14);
     border-radius: 10px;
     padding: 12px 14px;
@@ -158,7 +158,7 @@ export async function downloadOfflinePrintableHtml(
   th { background: #5E000B; color: #FFFFFF; }
   .num { font-variant-numeric: tabular-nums; font-weight: 700; }
   .badge-retake {
-    background: #FFF1D6;
+    background: #FFF6E5;
     color: #5E000B;
     font-size: 11px;
     padding: 2px 6px;

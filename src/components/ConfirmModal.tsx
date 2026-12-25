@@ -12,7 +12,7 @@ interface ConfirmModalProps {
 export const ConfirmModal: React.FC<ConfirmModalProps> = ({ title, message, isBusy = false, onConfirm, onCancel }) => {
   return (
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
-      <div className="bg-[#FFF9EF] rounded-3xl max-w-sm w-full p-6 shadow-2xl border-4 border-[#FFA800] text-center">
+      <div className="bg-[#FFFCF6] rounded-3xl max-w-sm w-full p-6 shadow-2xl border-4 border-[#FFA800] text-center">
         
         <div className="w-14 h-14 bg-[#5E000B] text-[#FFA800] rounded-2xl flex items-center justify-center mx-auto mb-4 shadow">
           <AlertCircle className="w-8 h-8" />

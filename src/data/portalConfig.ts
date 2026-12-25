@@ -38,8 +38,10 @@ export const PORTAL_CONFIG = {
   siteTitle: 'البوابة الرقمية للجنة كلية الهندسة',
   announcementText: 'تنويه: موقع طلابي غير رسمي يخدم طلبة كلية الهندسة',
   logoUrl: '/assets/committee_logo.jpeg',
+  committeeIconUrl: '/assets/committee-icon.png',
   transitionLogoUrl: '/assets/committee-white-logo.png',
   tasharukLogoUrl: '/assets/tasharuk_logo.png',
+  tasharukIconUrl: '/assets/tasharuk-icon.png',
 
   // قسم الواجهة الرئيسية (Hero) — بدون صورة مبنى
   hero: {

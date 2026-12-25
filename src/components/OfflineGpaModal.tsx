@@ -108,7 +108,7 @@ export const OfflineGpaModal: React.FC<OfflineGpaModalProps> = ({ isOpen, onClos
             type="button"
             onClick={onClose}
             aria-label="إغلاق"
-            className="w-10 h-10 rounded-xl hover:bg-[#FFF9EF] text-[#5C5253] flex items-center justify-center cursor-pointer"
+            className="w-10 h-10 rounded-xl hover:bg-[#FFFCF6] text-[#5C5253] flex items-center justify-center cursor-pointer"
           >
             <X strokeWidth={1.75} className="w-5 h-5" />
           </button>
@@ -116,19 +116,19 @@ export const OfflineGpaModal: React.FC<OfflineGpaModalProps> = ({ isOpen, onClos
 
         {/* النتيجة الفورية */}
         <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl bg-[#FFF9EF] border border-[#960112]/12 p-3.5 text-center">
+          <div className="rounded-2xl bg-[#FFFCF6] border border-[#960112]/12 p-3.5 text-center">
             <div className="text-[11px] font-bold text-[#5C5253]">المعدل الفصلي</div>
             <div className="text-2xl font-black text-[#960112] mt-1 tabular-nums">
               {result.semesterGpa}
             </div>
             <div className="text-[11px] text-[#5C5253] mt-0.5">{result.semHours} ساعة</div>
           </div>
-          <div className="rounded-2xl bg-[linear-gradient(135deg,#74000D_0%,#960112_100%)] text-[#FFF9EF] p-3.5 text-center">
+          <div className="rounded-2xl bg-[linear-gradient(135deg,#74000D_0%,#960112_100%)] text-[#FFFCF6] p-3.5 text-center">
             <div className="text-[11px] font-bold text-[#FFA800]">المعدل التراكمي المتوقع</div>
             <div className="text-2xl font-black text-white mt-1 tabular-nums">
               {result.cumulativeGpa}
             </div>
-            <div className="text-[11px] text-[#FFF9EF]/80 mt-0.5">{result.totalHours} ساعة إجمالية</div>
+            <div className="text-[11px] text-[#FFFCF6]/80 mt-0.5">{result.totalHours} ساعة إجمالية</div>
           </div>
         </div>
 
@@ -168,7 +168,7 @@ export const OfflineGpaModal: React.FC<OfflineGpaModalProps> = ({ isOpen, onClos
             <button
               type="button"
               onClick={addCourse}
-              className="min-h-[34px] px-3 rounded-xl bg-[#FFF9EF] border border-[#960112]/18 text-xs font-bold text-[#960112] inline-flex items-center gap-1 hover:bg-[#960112] hover:text-white transition-colors cursor-pointer"
+              className="min-h-[34px] px-3 rounded-xl bg-[#FFFCF6] border border-[#960112]/18 text-xs font-bold text-[#960112] inline-flex items-center gap-1 hover:bg-[#960112] hover:text-white transition-colors cursor-pointer"
             >
               <Plus strokeWidth={1.8} className="w-3.5 h-3.5" />
               <span>إضافة مساق</span>

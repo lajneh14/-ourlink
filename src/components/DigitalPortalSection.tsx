@@ -90,7 +90,7 @@ export function DigitalPortalSection({
                 {title}
               </h2>
               {description && (
-                <p className="mt-1 text-xs sm:text-sm text-[#FFF1D6]/95 leading-relaxed">
+                <p className="mt-1 text-xs sm:text-sm text-[#FFF6E5]/95 leading-relaxed">
                   {description}
                 </p>
               )}
@@ -140,12 +140,12 @@ export function DigitalPortalSection({
 
   if (portal.displayMode === 'minimal_strip') {
     return (
-      <section className="rounded-2xl bg-[#FFF9ED] border border-[#960112]/25 shadow-xs overflow-hidden no-print">
+      <section className="rounded-2xl bg-[#FFFCF5] border border-[#960112]/25 shadow-xs overflow-hidden no-print">
         <a
           href={safeUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-3.5 hover:bg-[#FFF3DC] transition-colors"
+          className="group flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 sm:px-5 sm:py-3.5 hover:bg-[#FFF8EB] transition-colors"
         >
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <PortalBadge logoMode={portal.logoMode} variant="compact" />
@@ -187,7 +187,7 @@ export function DigitalPortalSection({
               {title}
             </h2>
             {description && (
-              <p className="mt-1 text-xs sm:text-sm text-[#FFF1D6]/95 leading-relaxed">
+              <p className="mt-1 text-xs sm:text-sm text-[#FFF6E5]/95 leading-relaxed">
                 {description}
               </p>
             )}

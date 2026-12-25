@@ -12,6 +12,7 @@ interface HeaderProps {
   onLogoSecretClick: () => void;
   onBrandReset: () => void;
   onOpenMenu?: () => void;
+  onOpenSpotlight?: () => void;
   onJumpToSection?: (sectionId: string) => void;
   hidePublicNav?: boolean;
 }
@@ -28,6 +29,7 @@ export const Header: React.FC<HeaderProps> = ({
   onLogoSecretClick,
   onBrandReset,
   onOpenMenu,
+  onOpenSpotlight,
   onJumpToSection,
   hidePublicNav = false,
 }) => {
@@ -72,7 +74,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full bg-[linear-gradient(135deg,#4D0008_0%,#6E000C_55%,#3E0006_100%)] text-[#FFF9EF] border-b transition-shadow duration-200 ${
+      className={`sticky top-0 z-40 w-full bg-[linear-gradient(135deg,#4D0008_0%,#6E000C_55%,#3E0006_100%)] text-[#FFFCF6] border-b transition-shadow duration-200 ${
         scrolled
           ? 'border-[#3A0006] shadow-[0_10px_28px_-10px_rgba(31,10,12,0.52)]'
           : 'border-[#3A0006]/85'
@@ -85,7 +87,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={onLogoSecretClick}
             aria-label="شعار لجنة كلية الهندسة"
-            className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-xl bg-[#FFF9EF] border border-[#5A0009] p-1 cursor-pointer overflow-hidden transition-transform active:scale-95"
+            className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-xl bg-[#FFFCF6] border border-[#5A0009] p-1 cursor-pointer overflow-hidden transition-transform active:scale-95"
           >
             <img
               src={sanitizeImageUrl(config.logoUrl, PORTAL_CONFIG.logoUrl)}
@@ -97,7 +99,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onBrandReset}
-            className="text-[13.5px] sm:text-[17px] lg:text-[18px] font-black text-[#FFF9EF] hover:text-[#FFA800] transition-colors leading-tight text-right whitespace-nowrap truncate min-w-0 cursor-pointer"
+            className="text-[13.5px] sm:text-[17px] lg:text-[18px] font-black text-[#FFFCF6] hover:text-[#FFA800] transition-colors leading-tight text-right whitespace-nowrap truncate min-w-0 cursor-pointer"
           >
             {config.siteTitle || PORTAL_CONFIG.siteTitle}
           </button>
@@ -114,7 +116,7 @@ export const Header: React.FC<HeaderProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onJumpToSection(item.id)}
-                className="text-[14px] font-bold text-[#FFF9EF]/88 hover:text-[#FFA800] whitespace-nowrap shrink-0 py-1.5 border-b-2 border-transparent hover:border-[#5A0009] transition-colors cursor-pointer"
+                className="text-[14px] font-bold text-[#FFFCF6]/88 hover:text-[#FFA800] whitespace-nowrap shrink-0 py-1.5 border-b-2 border-transparent hover:border-[#5A0009] transition-colors cursor-pointer"
               >
                 {item.label}
               </button>
@@ -136,12 +138,16 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             )}
 
-            {onSearchChange && (
+            {(onOpenSpotlight || onSearchChange) && (
               <button
                 type="button"
                 onClick={() => {
+                  if (onOpenSpotlight) {
+                    onOpenSpotlight();
+                    return;
+                  }
                   if (isSearchVisible) {
-                    onSearchChange('');
+                    onSearchChange?.('');
                     setSearchOpen(false);
                   } else {
                     setSearchOpen(true);
@@ -149,13 +155,13 @@ export const Header: React.FC<HeaderProps> = ({
                 }}
                 aria-label="البحث في البوابة"
                 title="بحث"
-                className={`w-10 h-10 sm:w-11 sm:h-11 shrink-0 rounded-xl border inline-flex items-center justify-center active:scale-95 transition-all cursor-pointer ${
-                  isSearchVisible
+                className={`h-10 sm:h-11 w-10 sm:w-11 shrink-0 rounded-xl border inline-flex items-center justify-center active:scale-95 transition-all cursor-pointer ${
+                  isSearchVisible && !onOpenSpotlight
                     ? 'bg-[#FFA800] border-[#5A0009] text-[#1F0A0C]'
-                    : 'bg-[#FFF9EF]/12 hover:bg-[#FFA800] border-[#5A0009]/80 text-[#FFF9EF] hover:text-[#1F0A0C]'
+                    : 'bg-[#FFFCF6]/12 hover:bg-[#FFA800] border-[#5A0009]/80 text-[#FFFCF6] hover:text-[#1F0A0C]'
                 }`}
               >
-                <Search strokeWidth={2} className="w-4 h-4 sm:w-5 sm:h-5" />
+                <Search strokeWidth={2} className="w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" />
               </button>
             )}
 
@@ -165,7 +171,7 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={onOpenMenu}
                 aria-label={config.menuTitle || 'فتح دليل الموقع'}
                 title={config.menuTitle || 'دليل الموقع'}
-                className="h-10 sm:h-11 px-3.5 sm:px-4 shrink-0 rounded-xl bg-[#FFF9EF]/12 hover:bg-[#FFA800] border border-[#5A0009]/80 text-[#FFF9EF] hover:text-[#1F0A0C] inline-flex items-center gap-2 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+                className="h-10 sm:h-11 px-3.5 sm:px-4 shrink-0 rounded-xl bg-[#FFFCF6]/12 hover:bg-[#FFA800] border border-[#5A0009]/80 text-[#FFFCF6] hover:text-[#1F0A0C] inline-flex items-center gap-2 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
               >
                 <Menu strokeWidth={2} className="w-4 h-4 sm:w-5 sm:h-5" />
                 <span className="hidden sm:inline text-xs sm:text-[13px] font-bold whitespace-nowrap">
@@ -187,7 +193,7 @@ export const Header: React.FC<HeaderProps> = ({
             }
           }}
         >
-          <div className="w-full max-w-2xl rounded-2xl bg-[#F3E5CE] border border-[#960112] shadow-2xl p-3 sm:p-4 flex items-center gap-2.5">
+          <div className="w-full max-w-2xl rounded-2xl bg-[#F9F1E2] border border-[#960112] shadow-2xl p-3 sm:p-4 flex items-center gap-2.5">
             <div className="relative flex-1 flex items-center bg-[#FCFBF7] border border-[#960112]/70 focus-within:border-[#74000D] rounded-xl overflow-hidden">
               <Search
                 strokeWidth={1.75}

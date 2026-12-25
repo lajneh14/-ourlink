@@ -82,7 +82,7 @@ const renderAttachmentBlock = (
   return (
     <div
       key={att.id}
-      className="bg-[#FFF9EF] p-3.5 rounded-[11px] border border-[#960112]/12 space-y-2"
+      className="bg-[#FFFCF6] p-3.5 rounded-[11px] border border-[#960112]/12 space-y-2"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -113,7 +113,7 @@ const renderAttachmentBlock = (
               href={safeAttUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="min-h-[34px] px-3 rounded-[8px] border border-[#8F0012]/30 bg-white hover:bg-[#F4E9D8] text-[11px] font-bold text-[#1F0A0C] inline-flex items-center gap-1 transition-colors"
+              className="min-h-[34px] px-3 rounded-[8px] border border-[#8F0012]/30 bg-white hover:bg-[#FAF3E8] text-[11px] font-bold text-[#1F0A0C] inline-flex items-center gap-1 transition-colors"
             >
               <ExternalLink strokeWidth={1.6} className="w-3.5 h-3.5 text-[#960112]" />
               <span>فتح الرابط</span>
@@ -226,7 +226,7 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
     return (
       <div className="space-y-3">
         {safeImg && (
-          <div className="bg-[#FFF9EF] p-2 rounded-[10px] border border-[#960112]/12">
+          <div className="bg-[#FFFCF6] p-2 rounded-[10px] border border-[#960112]/12">
             <img
               src={safeImg}
               alt={res.title}
@@ -237,13 +237,13 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
         )}
 
         {showText && res.textContent && res.textContent.trim() !== '' && (
-          <div className="bg-[#FFF9EF] p-4 rounded-[11px] border border-[#960112]/12 text-xs sm:text-sm text-[#1F0A0C]/90 whitespace-pre-wrap leading-relaxed">
+          <div className="bg-[#FFFCF6] p-4 rounded-[11px] border border-[#960112]/12 text-xs sm:text-sm text-[#1F0A0C]/90 whitespace-pre-wrap leading-relaxed">
             {res.textContent}
           </div>
         )}
 
         {safeFileDataUrl && (
-          <div className="bg-[#FFF9EF] p-3 rounded-[11px] border border-[#960112]/12 flex flex-wrap items-center justify-between gap-2">
+          <div className="bg-[#FFFCF6] p-3 rounded-[11px] border border-[#960112]/12 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-bold text-[#1F0A0C] min-w-0">
               <Paperclip strokeWidth={1.6} className="w-4 h-4 text-[#960112] shrink-0" />
               <span className="truncate">{res.fileName || 'ملف مرفق'}</span>
@@ -296,7 +296,7 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="min-h-[44px] px-4 rounded-[10px] bg-white border border-[#8F0012]/30 hover:bg-[#960112] hover:text-[#FFF8EE] text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer group"
+          className="min-h-[44px] px-4 rounded-[10px] bg-white border border-[#8F0012]/30 hover:bg-[#960112] hover:text-[#FFFBF5] text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer group"
         >
           <ArrowRight
             strokeWidth={1.8}
@@ -330,7 +330,7 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
 
       {/* نص تمهيدي مخصص للقسم (إذا أضافه الأدمن/السوبر أدمن) */}
       {showText && category.introText && category.introText.trim() !== '' && (
-        <div className="bg-[#F3E5CE] border border-[#960112] rounded-[13px] p-4 sm:p-5 space-y-2 shadow-xs">
+        <div className="bg-[#F9F1E2] border border-[#960112] rounded-[13px] p-4 sm:p-5 space-y-2 shadow-xs">
           <div className="text-xs font-black text-[#960112]">نبذة وملاحظات القسم</div>
           <div className="text-sm text-[#1F0A0C] whitespace-pre-wrap leading-relaxed">
             {category.introText}
@@ -340,7 +340,7 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
 
       {/* مرفقات وروابط وملفات عامة على مستوى القسم نفسه */}
       {categoryAttachments.length > 0 && (
-        <div className="bg-[#F3E5CE] border border-[#960112] rounded-[13px] p-4 sm:p-5 space-y-3 shadow-xs">
+        <div className="bg-[#F9F1E2] border border-[#960112] rounded-[13px] p-4 sm:p-5 space-y-3 shadow-xs">
           <div className="text-xs sm:text-sm font-black text-[#1F0A0C]">
             ملفات وروابط عامة للقسم
           </div>
@@ -364,8 +364,8 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
                 onClick={() => setActiveView(m.id)}
                 className={`min-h-[38px] px-3 rounded-[9px] text-xs font-bold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                   activeView === m.id
-                    ? 'bg-[#960112] text-[#FFF8EE]'
-                    : 'bg-[#FFF9EF] text-[#1F0A0C] hover:bg-[#960112]/10'
+                    ? 'bg-[#960112] text-[#FFFBF5]'
+                    : 'bg-[#FFFCF6] text-[#1F0A0C] hover:bg-[#960112]/10'
                 }`}
               >
                 {m.id === 'cards' && <LayoutGrid strokeWidth={1.7} className="w-3.5 h-3.5" />}
@@ -386,7 +386,7 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
                 className={`min-h-[36px] px-3 rounded-[9px] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap ${
                   activeFormat === f.id
                     ? 'bg-[#6B0010] text-[#E8A800]'
-                    : 'bg-[#FFF9EF] text-[#1F0A0C] border border-[#960112]/55 hover:bg-[#960112]/10'
+                    : 'bg-[#FFFCF6] text-[#1F0A0C] border border-[#960112]/55 hover:bg-[#960112]/10'
                 }`}
               >
                 {f.label}
@@ -453,7 +453,7 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
             return (
               <div
                 key={res.id}
-                className="bg-[#F3E5CE] border border-[#960112] rounded-[14px] p-5 sm:p-6 space-y-4 shadow-xs"
+                className="bg-[#F9F1E2] border border-[#960112] rounded-[14px] p-5 sm:p-6 space-y-4 shadow-xs"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3 pb-3 border-b border-[#960112]/55">
                   <div className="space-y-1">
@@ -485,7 +485,7 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
                       type="button"
                       onClick={() => onToggleFavourite(res.id)}
                       aria-label={isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
-                      className="min-w-[42px] min-h-[42px] rounded-[10px] border border-[#960112] bg-[#FFF9EF] flex items-center justify-center text-[#960112] cursor-pointer"
+                      className="min-w-[42px] min-h-[42px] rounded-[10px] border border-[#960112] bg-[#FFFCF6] flex items-center justify-center text-[#960112] cursor-pointer"
                     >
                       <Heart
                         strokeWidth={1.6}
@@ -498,7 +498,7 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
                         db.trackDownload(res.id, res.title);
                         onSelectResource(res);
                       }}
-                      className="min-h-[42px] px-3.5 rounded-[10px] border border-[#960112]/60 bg-[#FFF9EF] hover:bg-[#960112] hover:text-[#FFF8EE] text-xs font-bold text-[#1F0A0C] transition-colors cursor-pointer"
+                      className="min-h-[42px] px-3.5 rounded-[10px] border border-[#960112]/60 bg-[#FFFCF6] hover:bg-[#960112] hover:text-[#FFFBF5] text-xs font-bold text-[#1F0A0C] transition-colors cursor-pointer"
                     >
                       نافذة مستقلة
                     </button>
@@ -519,7 +519,7 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
             return (
               <div
                 key={res.id}
-                className="bg-[#F3E5CE] border border-[#960112] rounded-[13px] overflow-hidden"
+                className="bg-[#F9F1E2] border border-[#960112] rounded-[13px] overflow-hidden"
               >
                 <div className="flex items-center justify-between gap-2 p-4">
                   <button
@@ -589,7 +589,7 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
             return (
               <div
                 key={res.id}
-                className="bg-[#F3E5CE] border border-[#960112] rounded-[12px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                className="bg-[#F9F1E2] border border-[#960112] rounded-[12px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
               >
                 <div className="min-w-0 space-y-1">
                   <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#5C5253]">
@@ -621,7 +621,7 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
                       href={safeFileDataUrl}
                       download={res.fileName || 'file'}
                       onClick={() => db.trackDownload(res.id, res.title)}
-                      className="min-h-[40px] px-3.5 rounded-[9px] bg-[#960112] hover:bg-[#6B0010] text-[#FFF8EE] text-xs font-bold inline-flex items-center gap-1.5"
+                      className="min-h-[40px] px-3.5 rounded-[9px] bg-[#960112] hover:bg-[#6B0010] text-[#FFFBF5] text-xs font-bold inline-flex items-center gap-1.5"
                     >
                       <Download strokeWidth={1.6} className="w-3.5 h-3.5" />
                       <span>تنزيل</span>
@@ -633,7 +633,7 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
                       target="_blank"
                       rel="noopener noreferrer"
                       onClick={() => db.trackDownload(res.id, res.title)}
-                      className="min-h-[40px] px-3.5 rounded-[9px] border border-[#8F0012]/35 bg-[#FFF9EF] hover:bg-[#960112]/10 text-[#1F0A0C] text-xs font-bold inline-flex items-center gap-1.5"
+                      className="min-h-[40px] px-3.5 rounded-[9px] border border-[#8F0012]/35 bg-[#FFFCF6] hover:bg-[#960112]/10 text-[#1F0A0C] text-xs font-bold inline-flex items-center gap-1.5"
                     >
                       <ExternalLink strokeWidth={1.6} className="w-3.5 h-3.5 text-[#960112]" />
                       <span>فتح الرابط</span>
@@ -645,7 +645,7 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
                       db.trackDownload(res.id, res.title);
                       onSelectResource(res);
                     }}
-                    className="min-h-[40px] px-3.5 rounded-[9px] bg-[#FFF9EF] border border-[#960112]/12 hover:bg-[#F4E9D8] text-xs font-bold text-[#1F0A0C] cursor-pointer"
+                    className="min-h-[40px] px-3.5 rounded-[9px] bg-[#FFFCF6] border border-[#960112]/12 hover:bg-[#FAF3E8] text-xs font-bold text-[#1F0A0C] cursor-pointer"
                   >
                     عرض التفاصيل
                   </button>
@@ -751,7 +751,7 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
                 </div>
 
                 <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-xs text-[#5C5253] pt-3 border-t border-[#F4E9D8]">
+                  <div className="flex items-center gap-2 text-xs text-[#5C5253] pt-3 border-t border-[#FAF3E8]">
                     <Calendar strokeWidth={1.6} className="w-3.5 h-3.5" />
                     <span>{res.updatedAt}</span>
                     {res.fileSize && (
@@ -776,7 +776,7 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
                         download={res.fileName || 'file'}
                         onClick={() => db.trackDownload(res.id, res.title)}
                         aria-label="تنزيل الملف المرفق"
-                        className="w-11 h-11 rounded-[10px] border border-[#8F0012]/35 bg-white hover:bg-[#F4E9D8] text-[#960112] inline-flex items-center justify-center shrink-0 transition-colors"
+                        className="w-11 h-11 rounded-[10px] border border-[#8F0012]/35 bg-white hover:bg-[#FAF3E8] text-[#960112] inline-flex items-center justify-center shrink-0 transition-colors"
                       >
                         <Download strokeWidth={1.6} className="w-4 h-4" />
                       </a>
@@ -788,7 +788,7 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
                         rel="noopener noreferrer"
                         onClick={() => db.trackDownload(res.id, res.title)}
                         aria-label="فتح أو تحميل مباشر"
-                        className="w-11 h-11 rounded-[10px] border border-[#960112]/12 bg-white hover:bg-[#F4E9D8] text-[#960112] inline-flex items-center justify-center shrink-0 transition-colors"
+                        className="w-11 h-11 rounded-[10px] border border-[#960112]/12 bg-white hover:bg-[#FAF3E8] text-[#960112] inline-flex items-center justify-center shrink-0 transition-colors"
                       >
                         {res.type === 'pdf' ? (
                           <Download strokeWidth={1.6} className="w-4 h-4" />

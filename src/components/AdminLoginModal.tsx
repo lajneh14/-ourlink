@@ -96,12 +96,12 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
 
   return (
     <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto animate-fadeIn">
-      <div className="bg-[#FFF9EF] rounded-3xl max-w-md w-full max-h-[92dvh] overflow-y-auto my-auto p-6 sm:p-8 shadow-2xl border-4 border-[#FFA800] relative">
+      <div className="bg-[#FFFCF6] rounded-3xl max-w-md w-full max-h-[92dvh] overflow-y-auto my-auto p-6 sm:p-8 shadow-2xl border-4 border-[#FFA800] relative">
 
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-5 left-5 p-2 bg-[#FBF2E3] hover:bg-[#FFA800] text-[#5E000B] rounded-full transition shadow"
+          className="absolute top-5 left-5 p-2 bg-[#FDF7ED] hover:bg-[#FFA800] text-[#5E000B] rounded-full transition shadow"
           aria-label="إغلاق"
         >
           <X className="w-5 h-5" />

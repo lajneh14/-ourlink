@@ -42,7 +42,7 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, itemCount,
           <div className="w-12 h-12 bg-[#5E000B] rounded-xl flex items-center justify-center shadow-inner border border-[#960112] transition group-hover:scale-105">
             {getCategoryIcon(category.iconName)}
           </div>
-          <span className="bg-[#FFF9EF] text-[#5E000B] text-xs font-bold px-3 py-1 rounded-full border border-[#960112]/60">
+          <span className="bg-[#FFFCF6] text-[#5E000B] text-xs font-bold px-3 py-1 rounded-full border border-[#960112]/60">
             {itemCount} موارد
           </span>
         </div>

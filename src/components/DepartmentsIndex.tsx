@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { PORTAL_CONFIG } from '../data/portalConfig';
 import { DepartmentConfig, SiteConfig } from '../types';
+import { Reveal } from './Reveal';
 
 interface DepartmentsIndexProps {
   config?: SiteConfig;
@@ -86,6 +87,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
   );
 
   const sectionRef = useRef<HTMLElement | null>(null);
+  const dialParallaxRef = useRef<HTMLDivElement | null>(null);
   const [isVisible, setIsVisible] = useState(false);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [autoIndex, setAutoIndex] = useState<number>(0);
@@ -107,6 +109,39 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
     mq.addEventListener?.('change', sync);
     return () => mq.removeEventListener?.('change', sync);
   }, []);
+
+  // حركة عمق (Parallax + Scale) ناعمة للبوصلة مرتبطة بتمرير الصفحة
+  useEffect(() => {
+    if (prefersReducedMotion || typeof window === 'undefined') return;
+    let rafId = 0;
+
+    const updateParallax = () => {
+      rafId = 0;
+      const section = sectionRef.current;
+      const dial = dialParallaxRef.current;
+      if (!section || !dial) return;
+      const rect = section.getBoundingClientRect();
+      const vh = Math.max(1, window.innerHeight);
+      const centerOffset = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
+      const clamped = Math.max(-1, Math.min(1, centerOffset));
+      const yShift = clamped * -22;
+      const scale = 1 - Math.abs(clamped) * 0.04;
+      dial.style.transform = `translate3d(0, ${yShift.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
+    };
+
+    const schedule = () => {
+      if (!rafId) rafId = requestAnimationFrame(updateParallax);
+    };
+
+    updateParallax();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      if (rafId) cancelAnimationFrame(rafId);
+    };
+  }, [prefersReducedMotion]);
 
   // تفعيل حركة الدخول مرة واحدة عند وصول البوصلة لمجال الرؤية
   useEffect(() => {
@@ -194,42 +229,48 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
     <section
       ref={sectionRef}
       id="departments"
-      className="w-full bg-[#FCFBF7] py-10 sm:py-14 scroll-mt-24 overflow-hidden"
+      className="relative z-10 w-full bg-transparent py-10 sm:py-16 scroll-mt-24 overflow-hidden"
       aria-label={compassTitle}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
-        {/* رأس القسم بخط ذهبي تحت العنوان */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-          <div className="space-y-2">
-            <h2 className="section-heading-underline text-xl sm:text-2xl font-black text-[#1F0A0C]">
-              {compassTitle}
-            </h2>
-            {compassSubtitle && (
-              <p className="text-xs sm:text-sm text-[#5C5253] max-w-2xl">
-                {compassSubtitle}
-              </p>
+        {/* رأس القسم بخط ذهبي تحت العنوان مع ظهور سينمائي */}
+        <Reveal variant="blur">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+            <div className="space-y-2">
+              <h2 className="section-heading-underline text-xl sm:text-2xl font-black text-[#1F0A0C]">
+                {compassTitle}
+              </h2>
+              {compassSubtitle && (
+                <p className="text-xs sm:text-sm text-[#5C5253] max-w-2xl">
+                  {compassSubtitle}
+                </p>
+              )}
+            </div>
+
+            {onOpenHub && (
+              <button
+                type="button"
+                onClick={onOpenHub}
+                className="self-start sm:self-auto text-xs sm:text-sm font-bold text-[#960112] hover:text-[#74000D] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+              >
+                <span>{compassAllLabel}</span>
+                <ArrowLeft strokeWidth={1.75} className="w-4 h-4" />
+              </button>
             )}
           </div>
-
-          {onOpenHub && (
-            <button
-              type="button"
-              onClick={onOpenHub}
-              className="self-start sm:self-auto text-xs sm:text-sm font-bold text-[#960112] hover:text-[#74000D] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
-            >
-              <span>{compassAllLabel}</span>
-              <ArrowLeft strokeWidth={1.75} className="w-4 h-4" />
-            </button>
-          )}
-        </div>
+        </Reveal>
 
         {/* الدائرة الهندسية (Radial Dial / Compass) تعرض على الجوال واللابتوب بنفس التصميم الدائري */}
         <div className="flex items-center justify-center pt-1 sm:pt-2">
           <div
-            className={`relative w-full max-w-[355px] sm:max-w-[460px] lg:max-w-[540px] aspect-square select-none ${
-              isVisible ? 'compass-dial-enter' : 'opacity-0'
-            }`}
+            ref={dialParallaxRef}
+            className="w-full max-w-[355px] sm:max-w-[460px] lg:max-w-[540px] will-change-transform"
           >
+            <div
+              className={`relative w-full aspect-square select-none ${
+                isVisible ? 'compass-dial-enter' : 'opacity-0'
+              }`}
+            >
             <svg
               viewBox="0 0 580 580"
               className="w-full h-full overflow-visible"
@@ -349,12 +390,12 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                 );
               })}
 
-              {/* طبقة الخلفية الدائرية للقطاعات باللون #F3E5CE */}
+              {/* طبقة الخلفية الدائرية للقطاعات باللون #F9F1E2 */}
               <circle
                 cx={cx}
                 cy={cy}
                 r={235}
-                fill="#F3E5CE"
+                fill="#F9F1E2"
                 filter="url(#dialSoftShadow)"
               />
 
@@ -416,7 +457,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                     >
                       <path
                         d={pathD}
-                        fill={isActive ? 'url(#dialActiveSectorGrad)' : '#F3E5CE'}
+                        fill={isActive ? 'url(#dialActiveSectorGrad)' : '#F9F1E2'}
                         stroke="#960112"
                         strokeOpacity={isActive ? 1 : 0.62}
                         strokeWidth={isActive ? 1.8 : 1.1}
@@ -501,7 +542,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                   points={`${cx},${cy - 93} ${cx - 8},${cy - 76} ${cx + 8},${cy - 76}`}
                   fill="#74000D"
                 />
-                <circle cx={cx} cy={cy - 82} r="2" fill="#FFF9EF" />
+                <circle cx={cx} cy={cy - 82} r="2" fill="#FFFCF6" />
               </g>
 
               {/* القطب المركزي العنابي */}
@@ -539,8 +580,47 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                 </text>
               </g>
             </svg>
+            </div>
           </div>
         </div>
+
+        {/* معاينة حية نظيفة للقسم النشط على البوصلة — تسهل التصفح والضغط على الهاتف واللابتوب */}
+        {activeDept && (() => {
+          const activeSubsCount = (activeDept.subSpecializations || []).filter((s) => s.isActive !== false).length;
+          const idxLabel = `${String(activeIndex + 1).padStart(2, '0')} / ${String(visibleDepartments.length).padStart(2, '0')}`;
+          return (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                key={activeDept.id}
+                onClick={() => onSelectDepartment(activeDept)}
+                className="compass-center-text group w-full max-w-lg min-h-[52px] inline-flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-4 sm:px-5 py-2.5 text-right rounded-2xl bg-[#F9F1E2]/75 hover:bg-[#F9F1E2] border border-[#960112]/30 hover:border-[#960112] transition-all cursor-pointer touch-manipulation"
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span
+                    dir="ltr"
+                    className="text-[11px] font-black font-mono text-[#960112] tabular-nums shrink-0"
+                  >
+                    {idxLabel}
+                  </span>
+                  <span aria-hidden="true" className="h-4 w-px bg-[#960112]/25 shrink-0" />
+                  <span className="text-sm sm:text-[15px] font-black text-[#1F0A0C] group-hover:text-[#960112] transition-colors truncate">
+                    {activeDept.name}
+                  </span>
+                  {activeSubsCount > 0 && (
+                    <span className="hidden sm:inline text-xs font-semibold text-[#5C5253] tabular-nums shrink-0">
+                      · {activeSubsCount === 1 ? 'تخصص واحد' : `${activeSubsCount} تخصصات`}
+                    </span>
+                  )}
+                </div>
+                <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[#960112] group-hover:text-[#74000D] shrink-0">
+                  <span>استكشاف</span>
+                  <ArrowLeft strokeWidth={2.1} className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
+                </span>
+              </button>
+            </div>
+          );
+        })()}
       </div>
     </section>
   );

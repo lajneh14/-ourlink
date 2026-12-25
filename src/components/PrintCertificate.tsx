@@ -69,7 +69,7 @@ export function PrintCertificate({
 
         <div className="rounded-xl bg-[#5E000B] text-white p-5 flex items-center justify-between border-b-4 border-[#FFA800]">
           <div>
-            <div className="text-xs text-[#FFF1D6]">
+            <div className="text-xs text-[#FFF6E5]">
               {result.mode === 'semester_only'
                 ? 'المعدل الفصلي المحسوب'
                 : result.mode === 'target_planner'
@@ -84,19 +84,19 @@ export function PrintCertificate({
         </div>
 
         <div className="grid grid-cols-3 gap-3 text-sm">
-          <div className="rounded-xl border border-[#5E000B]/15 bg-[#FDF5E6] p-3">
+          <div className="rounded-xl border border-[#5E000B]/15 bg-[#FEF9F0] p-3">
             <div className="text-xs text-[#5C3A3E]">المعدل الفصلي</div>
             <div className="font-extrabold text-[#5E000B] tabular-nums-strict mt-1">
               {formatGpaArabic(result.semesterGpa, university.scaleType)}
             </div>
           </div>
-          <div className="rounded-xl border border-[#5E000B]/15 bg-[#FDF5E6] p-3">
+          <div className="rounded-xl border border-[#5E000B]/15 bg-[#FEF9F0] p-3">
             <div className="text-xs text-[#5C3A3E]">المعدل التراكمي</div>
             <div className="font-extrabold text-[#5E000B] tabular-nums-strict mt-1">
               {formatGpaArabic(result.cumulativeGpa, university.scaleType)}
             </div>
           </div>
-          <div className="rounded-xl border border-[#5E000B]/15 bg-[#FDF5E6] p-3">
+          <div className="rounded-xl border border-[#5E000B]/15 bg-[#FEF9F0] p-3">
             <div className="text-xs text-[#5C3A3E]">الساعات (فصلي / تراكمي)</div>
             <div className="font-extrabold text-[#5E000B] tabular-nums-strict mt-1">
               {toArabicDigits(result.semesterCredits)} / {toArabicDigits(result.totalCumulativeCredits)}
@@ -118,7 +118,7 @@ export function PrintCertificate({
             </thead>
             <tbody>
               {result.breakdown.map((row, idx) => (
-                <tr key={row.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-[#FDF5E6]'}>
+                <tr key={row.id} className={idx % 2 === 0 ? 'bg-white' : 'bg-[#FEF9F0]'}>
                   <td className="p-2 border border-[#5E000B]/15 tabular-nums-strict">
                     {toArabicDigits(idx + 1)}
                   </td>

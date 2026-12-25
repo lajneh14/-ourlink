@@ -2,7 +2,7 @@
 
 /* ----------------------------------------------------------------
    نظام الألوان 60-30-10:
-   60% خلفية كريمية هادئة (#FCFBF7 / #FFF9EF)
+   60% خلفية كريمية هادئة (#FCFBF7 / #FFFCF6)
    30% بطاقات بيضاء ناصعة (#FFFFFF) بحدود خفيفة جداً وظل ناعم
    10% العنابي (#960112) مع لمسات الذهبي (#FFA800) والمشمشي (#F6A361)
    ---------------------------------------------------------------- */
@@ -11,7 +11,7 @@
   --font-mono: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
   --color-cream: #FCFBF7;
-  --color-cream-warm: #FFF9EF;
+  --color-cream-warm: #FFFCF6;
   --color-burgundy: #960112;
   --color-burgundy-dark: #74000D;
   --color-gold: #FFA800;
@@ -50,10 +50,10 @@ body {
 }
 
 /* ----------------------------------------------------------------
-   البطاقات: خلفية بيج دافئة واضحة (#F3E5CE) بإطار خمري واضح
+   البطاقات: خلفية بيج دافئة واضحة (#F9F1E2) بإطار خمري واضح
    ---------------------------------------------------------------- */
 .portal-card {
-  background-color: #F3E5CE;
+  background-color: #F9F1E2;
   border: 1px solid #960112;
   border-radius: 18px;
   box-shadow:
@@ -68,7 +68,7 @@ body {
 
 .portal-card:hover {
   transform: translateY(-4px);
-  background-color: #EAD7B7;
+  background-color: #F3E6D1;
   border-color: #74000D;
   box-shadow:
     0 14px 30px -6px rgba(150, 1, 18, 0.14),
@@ -105,18 +105,38 @@ body {
   transform: scale(0.98);
 }
 
-/* حركة الظهور التدريجي الهادئ عند التمرير */
+/* حركة الظهور السينمائي التدريجي عند التمرير */
 .reveal-item {
   opacity: 0;
-  transform: translate3d(0, 14px, 0);
+  transform: translate3d(0, 28px, 0);
   transition:
-    opacity 460ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 620ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 720ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 620ms cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform, opacity;
+}
+
+.reveal-scale {
+  transform: translate3d(0, 22px, 0) scale(0.94);
+}
+
+.reveal-slide-right {
+  transform: translate3d(32px, 0, 0);
+}
+
+.reveal-slide-left {
+  transform: translate3d(-32px, 0, 0);
+}
+
+.reveal-blur {
+  transform: translate3d(0, 20px, 0);
+  filter: blur(5px);
 }
 
 .reveal-item.is-visible {
   opacity: 1;
-  transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0) scale(1);
+  filter: blur(0);
 }
 
 /* حركة فتح النوافذ الهادئة */
@@ -255,6 +275,135 @@ body {
   background-size: 78px 78px;
   background-position: 20px 24px;
   animation: heroDotsDriftReverse 32s linear infinite;
+}
+
+.blueprint-grid-subtle {
+  background-image:
+    linear-gradient(rgba(255, 249, 239, 0.095) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 249, 239, 0.095) 1px, transparent 1px),
+    linear-gradient(rgba(255, 168, 0, 0.115) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 168, 0, 0.115) 1px, transparent 1px);
+  background-size: 44px 44px, 44px 44px, 176px 176px, 176px 176px;
+  background-position: center center;
+}
+
+.site-drafting-grid {
+  background-image:
+    linear-gradient(rgba(150, 1, 18, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(150, 1, 18, 0.055) 1px, transparent 1px),
+    linear-gradient(rgba(255, 168, 0, 0.115) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 168, 0, 0.115) 1px, transparent 1px);
+  background-size: 64px 64px, 64px 64px, 256px 256px, 256px 256px;
+  background-position: center top;
+}
+
+.bg-blueprint-mask {
+  -webkit-mask-image: radial-gradient(ellipse 88% 82% at 50% 42%, #000 35%, rgba(0, 0, 0, 0.35) 75%, transparent 100%);
+  mask-image: radial-gradient(ellipse 88% 82% at 50% 42%, #000 35%, rgba(0, 0, 0, 0.35) 75%, transparent 100%);
+}
+
+@keyframes blueprintBeamSweep {
+  0% {
+    transform: translate3d(55%, -30%, 0) rotate(-22deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.7;
+  }
+  55% {
+    opacity: 0.7;
+  }
+  82%, 100% {
+    transform: translate3d(-55%, 30%, 0) rotate(-22deg);
+    opacity: 0;
+  }
+}
+
+.bg-blueprint-beam {
+  background: linear-gradient(
+    90deg,
+    transparent 35%,
+    rgba(255, 168, 0, 0.09) 48%,
+    rgba(255, 249, 239, 0.24) 50%,
+    rgba(255, 168, 0, 0.09) 52%,
+    transparent 65%
+  );
+  animation: blueprintBeamSweep 14s ease-in-out infinite;
+}
+
+@keyframes silkDriftA {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-34px, 26px, 0) scale(1.08); }
+}
+
+@keyframes silkDriftB {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(38px, -28px, 0) scale(1.06); }
+}
+
+@keyframes silkDriftC {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(-26px, -32px, 0) scale(1.09); }
+}
+
+.bg-silk-drift-a {
+  animation: silkDriftA 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.bg-silk-drift-b {
+  animation: silkDriftB 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+.bg-silk-drift-c {
+  animation: silkDriftC 20s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes introRingDraw {
+  from {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes introLogoPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes introTextRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.intro-ring-draw {
+  animation: introRingDraw 580ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.intro-logo-pop {
+  animation: introLogoPop 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.intro-text-rise {
+  animation: introTextRise 420ms 120ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .hero-shimmer-beam {
@@ -726,6 +875,7 @@ body {
   .reveal-item {
     opacity: 1 !important;
     transform: none !important;
+    filter: none !important;
     transition: none !important;
   }
   .portal-card,
@@ -765,7 +915,14 @@ body {
   .compass-sector-group,
   .compass-rim-active,
   .compass-center-text,
-  .compass-needle-arm {
+  .compass-needle-arm,
+  .intro-ring-draw,
+  .intro-logo-pop,
+  .intro-text-rise,
+  .bg-blueprint-beam,
+  .bg-silk-drift-a,
+  .bg-silk-drift-b,
+  .bg-silk-drift-c {
     transition: none !important;
     animation: none !important;
   }

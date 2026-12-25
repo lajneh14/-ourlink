@@ -21,7 +21,7 @@ export function GrantsCalculatorSection() {
             <h2 className="text-sm sm:text-lg font-extrabold text-white leading-snug">
               حاسبة نقاط القروض والمنح الداخلية
             </h2>
-            <p className="mt-1 text-xs sm:text-sm text-[#FFF1D6]/95 leading-relaxed">
+            <p className="mt-1 text-xs sm:text-sm text-[#FFF6E5]/95 leading-relaxed">
               احسب نقاطك التقريبية للتنافس على المنح والقروض الداخلية لطلبة الجامعات الأردنية بسهولة وبشكل فوري
             </p>
           </div>

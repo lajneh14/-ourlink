@@ -70,7 +70,7 @@ export const AcademicCalendarSection: React.FC<AcademicCalendarSectionProps> = (
   return (
     <section
       aria-label={headingTitle}
-      className="bg-[#FFF9EF] border border-[#960112] rounded-[18px] p-4 sm:p-6 space-y-5 shadow-[0_8px_28px_-12px_rgba(31,10,12,0.07)]"
+      className="bg-[#FFFCF6] border border-[#960112] rounded-[18px] p-4 sm:p-6 space-y-5 shadow-[0_8px_28px_-12px_rgba(31,10,12,0.07)]"
     >
       {/* ترويسة القسم */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[#960112]/50">
@@ -91,7 +91,7 @@ export const AcademicCalendarSection: React.FC<AcademicCalendarSectionProps> = (
           )}
         </div>
 
-        <div className="inline-flex items-center gap-2 self-start sm:self-auto px-3 py-1.5 rounded-xl bg-[#F3E5CE] border border-[#960112] text-xs font-extrabold text-[#1F0A0C] shrink-0">
+        <div className="inline-flex items-center gap-2 self-start sm:self-auto px-3 py-1.5 rounded-xl bg-[#F9F1E2] border border-[#960112] text-xs font-extrabold text-[#1F0A0C] shrink-0">
           <Clock strokeWidth={1.8} className="w-3.5 h-3.5 text-[#960112]" />
           <span>
             {upcomingCount > 0
@@ -110,51 +110,129 @@ export const AcademicCalendarSection: React.FC<AcademicCalendarSectionProps> = (
           </p>
         </div>
       ) : (
-        <div className="space-y-3.5">
+        <div className="flex flex-col divide-y divide-[#960112]/60 md:divide-y-0 md:grid md:grid-cols-2 lg:grid-cols-3 md:gap-4">
           {visibleEvents.map(({ event, parts }) => {
             const safeUrl = event.actionUrl ? sanitizeExternalUrl(event.actionUrl) : '';
             const formattedDate = formatAcademicEventDate(event.targetDate);
+            const hasDescription = Boolean(event.description && event.description.trim() !== '');
+            const hasLink = Boolean(safeUrl && !parts.isEnded);
 
             return (
               <article
                 key={event.id}
-                className={`rounded-2xl border p-4 sm:p-5 transition-colors flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 ${
+                className={`py-4 first:pt-1 last:pb-1 transition-colors flex flex-col gap-2 md:h-full md:gap-3.5 md:p-5 md:rounded-2xl md:border ${
                   parts.isEnded
-                    ? 'bg-[#FCFBF7]/85 border-[#960112]/40 opacity-75'
-                    : 'bg-[#F3E5CE] border-[#960112] shadow-[0_6px_20px_-10px_rgba(150,1,18,0.12)]'
+                    ? 'opacity-75 md:bg-[#FCFBF7]/85 md:border-[#960112]/40'
+                    : 'md:bg-[#F9F1E2] md:border-[#960112] md:shadow-[0_6px_20px_-10px_rgba(150,1,18,0.12)]'
                 }`}
               >
-                {/* بيانات الموعد */}
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] sm:text-xs font-bold text-[#5C5253]">
-                    <span
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border ${
-                        parts.isEnded
-                          ? 'bg-white/75 border-[#960112]/35 text-[#5C5253]'
-                          : 'bg-[#FFF9EF] border-[#960112]/70 text-[#960112]'
-                      }`}
-                    >
-                      <Calendar strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
-                      <span>{formattedDate}</span>
-                    </span>
-                  </div>
-
-                  <h4
-                    className={`text-base sm:text-lg font-black leading-snug ${
-                      parts.isEnded ? 'text-[#5C5253]' : 'text-[#1F0A0C]'
+                {/* شارة التاريخ أعلى البطاقة على التابلت واللابتوب */}
+                <div className="hidden md:flex flex-wrap items-center gap-2 text-xs font-bold text-[#5C5253]">
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border ${
+                      parts.isEnded
+                        ? 'bg-white/75 border-[#960112]/35 text-[#5C5253]'
+                        : 'bg-[#FFFCF6] border-[#960112]/70 text-[#960112]'
                     }`}
                   >
-                    {event.title}
-                  </h4>
+                    <Calendar strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
+                    <span>{formattedDate}</span>
+                  </span>
+                </div>
 
-                  {event.description && event.description.trim() !== '' && (
-                    <p className="text-xs sm:text-[13px] text-[#5C5253] leading-relaxed">
-                      {event.description}
-                    </p>
-                  )}
+                {/* الصف العلوي: على الهاتف العنوان وبجانبه العداد، وعلى اللابتوب العنوان والوصف أعلى والعداد أسفل */}
+                <div className="flex items-center justify-between gap-2.5 md:flex-col md:items-stretch md:gap-4 md:flex-1">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <h4
+                      className={`text-[14.5px] sm:text-[15.5px] md:text-[16.5px] font-black leading-snug ${
+                        parts.isEnded ? 'text-[#5C5253]' : 'text-[#1F0A0C]'
+                      }`}
+                    >
+                      {event.title}
+                    </h4>
 
-                  {safeUrl && !parts.isEnded && (
-                    <div className="pt-1">
+                    {hasDescription && (
+                      <p className="hidden md:block text-xs sm:text-[13px] text-[#5C5253] leading-relaxed">
+                        {event.description}
+                      </p>
+                    )}
+
+                    {hasLink && (
+                      <div className="hidden md:block pt-1">
+                        <a
+                          href={safeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 text-xs font-black text-[#960112] hover:text-[#68000B] transition-colors"
+                        >
+                          <span>{event.actionLabel?.trim() || 'فتح التفاصيل'}</span>
+                          <ExternalLink strokeWidth={1.8} className="w-3.5 h-3.5" />
+                        </a>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* العدّاد التنازلي للموعد القادم أو شارة انتهاء الموعد */}
+                  <div className="shrink-0 md:w-full md:mt-auto md:pt-3.5 md:border-t md:border-[#960112]/20">
+                    {parts.isEnded ? (
+                      <div className="inline-flex md:w-full md:justify-center items-center gap-1.5 px-2.5 py-1.5 md:px-3.5 md:py-2 rounded-xl bg-[#960112]/10 border border-[#960112]/40 text-[#5C5253] text-[11px] md:text-xs font-extrabold whitespace-nowrap">
+                        <CheckCircle2 strokeWidth={1.8} className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
+                        <span>{endedLabel}</span>
+                      </div>
+                    ) : (
+                      <div
+                        dir="rtl"
+                        aria-label={`المتبقي لموعد ${event.title}: ${parts.days} يوم و${parts.hours} ساعة و${parts.minutes} دقيقة`}
+                        className="inline-flex md:grid md:grid-cols-3 items-center gap-1 md:gap-2 md:w-full"
+                      >
+                        <div className="bg-[#F9F1E2] md:bg-[#FFFCF6] border border-[#960112] rounded-lg md:rounded-xl px-1.5 py-1 md:px-2.5 md:py-2 text-center min-w-[42px] md:min-w-0 shadow-[0_2px_8px_-4px_rgba(150,1,18,0.16)]">
+                          <div className="text-sm md:text-lg font-black text-[#960112] leading-none tabular-nums">
+                            {parts.days}
+                          </div>
+                          <div className="text-[9.5px] md:text-[11px] font-bold text-[#5C5253] mt-0.5 md:mt-1 leading-none">
+                            {parts.days >= 3 && parts.days <= 10 ? 'أيام' : 'يوم'}
+                          </div>
+                        </div>
+
+                        <div className="bg-[#F9F1E2] md:bg-[#FFFCF6] border border-[#960112] rounded-lg md:rounded-xl px-1.5 py-1 md:px-2.5 md:py-2 text-center min-w-[42px] md:min-w-0 shadow-[0_2px_8px_-4px_rgba(150,1,18,0.16)]">
+                          <div className="text-sm md:text-lg font-black text-[#960112] leading-none tabular-nums">
+                            {padTwo(parts.hours)}
+                          </div>
+                          <div className="text-[9.5px] md:text-[11px] font-bold text-[#5C5253] mt-0.5 md:mt-1 leading-none">
+                            ساعة
+                          </div>
+                        </div>
+
+                        <div className="bg-[#F9F1E2] md:bg-[#FFFCF6] border border-[#960112] rounded-lg md:rounded-xl px-1.5 py-1 md:px-2.5 md:py-2 text-center min-w-[42px] md:min-w-0 shadow-[0_2px_8px_-4px_rgba(150,1,18,0.16)]">
+                          <div className="text-sm md:text-lg font-black text-[#960112] leading-none tabular-nums">
+                            {padTwo(parts.minutes)}
+                          </div>
+                          <div className="text-[9.5px] md:text-[11px] font-bold text-[#5C5253] mt-0.5 md:mt-1 leading-none">
+                            دقيقة
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* التاريخ واليوم تحت العنوان والعداد على الهاتف بعرض كامل */}
+                <div className="flex md:hidden items-center gap-1.5 text-[11.5px] font-bold text-[#960112]">
+                  <Calendar strokeWidth={1.75} className="w-3.5 h-3.5 shrink-0" />
+                  <span className="text-[#5C5253]">
+                    {formattedDate}
+                  </span>
+                </div>
+
+                {/* الوصف والرابط على الهاتف إن وجدا */}
+                {(hasDescription || hasLink) && (
+                  <div className="md:hidden space-y-1.5">
+                    {hasDescription && (
+                      <p className="text-xs text-[#5C5253] leading-relaxed">
+                        {event.description}
+                      </p>
+                    )}
+                    {hasLink && (
                       <a
                         href={safeUrl}
                         target="_blank"
@@ -164,48 +242,9 @@ export const AcademicCalendarSection: React.FC<AcademicCalendarSectionProps> = (
                         <span>{event.actionLabel?.trim() || 'فتح التفاصيل'}</span>
                         <ExternalLink strokeWidth={1.8} className="w-3.5 h-3.5" />
                       </a>
-                    </div>
-                  )}
-                </div>
-
-                {/* العدّاد التنازلي للموعد القادم أو شارة انتهاء الموعد */}
-                <div className="shrink-0">
-                  {parts.isEnded ? (
-                    <div className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#960112]/10 border border-[#960112]/40 text-[#5C5253] text-xs font-extrabold whitespace-nowrap">
-                      <CheckCircle2 strokeWidth={1.8} className="w-4 h-4 shrink-0" />
-                      <span>{endedLabel}</span>
-                    </div>
-                  ) : (
-                    <div
-                      dir="rtl"
-                      aria-label={`المتبقي لموعد ${event.title}: ${parts.days} يوم و${parts.hours} ساعة و${parts.minutes} دقيقة`}
-                      className="grid grid-cols-3 sm:inline-flex items-center gap-2 sm:gap-2.5 w-full sm:w-auto"
-                    >
-                      <div className="bg-[#FFF9EF] border border-[#960112] rounded-xl px-3 py-2 text-center min-w-[68px] shadow-[0_2px_8px_-4px_rgba(150,1,18,0.16)]">
-                        <div className="text-lg sm:text-xl font-black text-[#960112] leading-none tabular-nums">
-                          {parts.days}
-                        </div>
-                        <div className="text-[11px] font-bold text-[#5C5253] mt-1">
-                          {parts.days >= 3 && parts.days <= 10 ? 'أيام' : 'يوم'}
-                        </div>
-                      </div>
-
-                      <div className="bg-[#FFF9EF] border border-[#960112] rounded-xl px-3 py-2 text-center min-w-[68px] shadow-[0_2px_8px_-4px_rgba(150,1,18,0.16)]">
-                        <div className="text-lg sm:text-xl font-black text-[#960112] leading-none tabular-nums">
-                          {padTwo(parts.hours)}
-                        </div>
-                        <div className="text-[11px] font-bold text-[#5C5253] mt-1">ساعة</div>
-                      </div>
-
-                      <div className="bg-[#FFF9EF] border border-[#960112] rounded-xl px-3 py-2 text-center min-w-[68px] shadow-[0_2px_8px_-4px_rgba(150,1,18,0.16)]">
-                        <div className="text-lg sm:text-xl font-black text-[#960112] leading-none tabular-nums">
-                          {padTwo(parts.minutes)}
-                        </div>
-                        <div className="text-[11px] font-bold text-[#5C5253] mt-1">دقيقة</div>
-                      </div>
-                    </div>
-                  )}
-                </div>
+                    )}
+                  </div>
+                )}
               </article>
             );
           })}

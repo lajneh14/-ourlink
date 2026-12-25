@@ -1,27 +1,169 @@
-import React, { useRef, useState } from 'react';
-import { SiteConfig } from '../types';
+import React, { useMemo, useRef, useState } from 'react';
+import { Category, FooterLinkItem, SiteConfig } from '../types';
 import { PORTAL_CONFIG } from '../data/portalConfig';
-import { sanitizeImageUrl } from '../utils/sanitizeUrl';
+import { sanitizeExternalUrl, sanitizeImageUrl } from '../utils/sanitizeUrl';
+import { renderSocialIcon } from '../utils/socialIcons';
+import { db } from '../services/db';
+
+export const DEFAULT_FOOTER_BROWSE_LINKS: FooterLinkItem[] = [
+  { id: 'f-compass', label: 'البوصلة', target: '#departments', isActive: true },
+];
+
+export const safeHexColor = (value: string | undefined, fallback: string): string => {
+  const trimmed = (value || '').trim();
+  return /^#[0-9a-fA-F]{6}$/.test(trimmed) ? trimmed : fallback;
+};
+
+interface FooterSocialItem {
+  id: string;
+  title: string;
+  url: string;
+  icon: string;
+  order?: number;
+  isActive?: boolean;
+}
 
 interface FooterProps {
   config: SiteConfig;
+  categories?: Category[];
+  socialLinks?: FooterSocialItem[];
+  loansUrl?: string;
   onLogoSecretClick: () => void;
   onTasharukSecretClick: () => void;
   onNoticeClick?: () => void;
   onNoticeLongPress?: () => void;
+  onNavigateHome?: () => void;
+  onOpenSpecializations?: () => void;
+  onOpenFavourites?: () => void;
+  onOpenOfflineGpa?: () => void;
+  onSelectCategory?: (category: Category) => void;
+  onJumpToSection?: (sectionId: string) => void;
 }
 
+export const renderFooterBrandIcon = (iconName: string, title = '') => {
+  const key = `${iconName} ${title}`.toLowerCase();
+
+  if (key.includes('facebook') || key.includes('فيسب')) {
+    return (
+      <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" fill="currentColor" aria-hidden="true">
+        <path d="M13.5 21v-7.8h2.6l.4-3h-3V8.3c0-.9.3-1.5 1.5-1.5h1.6V4.1c-.3 0-1.3-.1-2.4-.1-2.4 0-4 1.5-4 4.1v2.1H7.5v3h2.7V21h3.3z" />
+      </svg>
+    );
+  }
+
+  if (key.includes('instagram') || key.includes('انست') || key.includes('إنست')) {
+    return (
+      <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" />
+      </svg>
+    );
+  }
+
+  if (key.includes('twitter') || key === 'x' || key.includes('منصة x') || key.includes('share2')) {
+    return (
+      <svg viewBox="0 0 24 24" className="w-[17px] h-[17px]" fill="currentColor" aria-hidden="true">
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+      </svg>
+    );
+  }
+
+  if (key.includes('telegram') || key.includes('تيليجرام') || key.includes('تليجرام') || key.includes('send')) {
+    return (
+      <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" fill="currentColor" aria-hidden="true">
+        <path d="M21.8 4.6c.2-.9-.6-1.6-1.5-1.3L2.8 10.1c-.9.3-.9 1.6 0 1.9l4.5 1.4 1.7 5.3c.3.8 1.3 1 1.9.4l2.6-2.5 4.9 3.6c.8.6 1.9.1 2.1-.8l1.3-14.8zm-4.1 3.7-7.7 6.8-.3 3.1-1.2-3.9 9.2-6z" />
+      </svg>
+    );
+  }
+
+  if (key.includes('youtube') || key.includes('يوتيوب')) {
+    return (
+      <svg viewBox="0 0 24 24" className="w-[18px] h-[18px]" fill="currentColor" aria-hidden="true">
+        <path d="M21.6 7.2a2.7 2.7 0 0 0-1.9-1.9C18 4.8 12 4.8 12 4.8s-6 0-7.7.5A2.7 2.7 0 0 0 2.4 7.2C2 8.9 2 12 2 12s0 3.1.4 4.8a2.7 2.7 0 0 0 1.9 1.9c1.7.5 7.7.5 7.7.5s6 0 7.7-.5a2.7 2.7 0 0 0 1.9-1.9c.4-1.7.4-4.8.4-4.8s0-3.1-.4-4.8zM10 15.1V8.9l5.2 3.1-5.2 3.1z" />
+      </svg>
+    );
+  }
+
+  return renderSocialIcon(iconName, 'w-[18px] h-[18px]', 1.75);
+};
+
+interface ResolvedFooterNavItem {
+  id: string;
+  label: string;
+  href?: string;
+  onClick?: () => void;
+}
+
+export const isGroupSocialLink = (soc: { title?: string; url?: string; icon?: string }): boolean => {
+  const title = (soc.title || '').toLowerCase();
+  const icon = (soc.icon || '').toLowerCase();
+  const url = (soc.url || '').toLowerCase();
+  return (
+    url.includes('/groups/') ||
+    url.includes('chat.whatsapp.com') ||
+    title.includes('مجموعة') ||
+    title.includes('مجموعه') ||
+    title.includes('جروب') ||
+    title.includes('قروب') ||
+    title.includes('المستجدين') ||
+    title.includes('عامة') ||
+    icon === 'users' ||
+    icon === 'messagesquare' ||
+    icon === 'messagecircle'
+  );
+};
+
+export const resolveFooterLogos = (config: SiteConfig) => {
+  const mode = config.footerLogoMode || 'colored_full';
+  const showBadge =
+    config.footerLogoBadge !== undefined
+      ? config.footerLogoBadge
+      : mode !== 'white';
+
+  let committeeSrc: string = PORTAL_CONFIG.logoUrl;
+  let tasharukSrc: string = PORTAL_CONFIG.tasharukLogoUrl;
+
+  if (mode === 'white') {
+    committeeSrc = sanitizeImageUrl(config.transitionLogoUrl, PORTAL_CONFIG.transitionLogoUrl);
+    tasharukSrc = sanitizeImageUrl(config.footerTasharukLogoUrl, PORTAL_CONFIG.tasharukLogoUrl);
+  } else if (mode === 'colored_icon') {
+    committeeSrc = sanitizeImageUrl(config.footerCommitteeLogoUrl, PORTAL_CONFIG.committeeIconUrl);
+    tasharukSrc = sanitizeImageUrl(config.footerTasharukLogoUrl, PORTAL_CONFIG.tasharukIconUrl);
+  } else if (mode === 'custom') {
+    committeeSrc = sanitizeImageUrl(config.footerCommitteeLogoUrl, PORTAL_CONFIG.logoUrl);
+    tasharukSrc = sanitizeImageUrl(config.footerTasharukLogoUrl, PORTAL_CONFIG.tasharukLogoUrl);
+  } else {
+    // colored_full (الافتراضي: الشعاران الطبيعيان الأصليان كاملان)
+    committeeSrc = sanitizeImageUrl(config.logoUrl, PORTAL_CONFIG.logoUrl);
+    tasharukSrc = sanitizeImageUrl(config.tasharukLogoUrl, PORTAL_CONFIG.tasharukLogoUrl);
+  }
+
+  return { mode, showBadge, committeeSrc, tasharukSrc };
+};
+
 /**
- * فوتر عنابي داكن (#74000D) نظيف ومرتب بالشعارين، مع شريط التنويه في أسفل الذيل.
+ * فوتر عنابي داكن بثلاثة أعمدة قابل للتحكم الكامل من لوحة السوبر أدمن والأدمن المخفي:
+ * الشعارات الملونة بدون نص، روابط «تصفّح»، أيقونات «تابعنا»، الألوان، حقوق النشر والنطاق والتنويه.
  */
 export const Footer: React.FC<FooterProps> = ({
   config,
+  categories = [],
+  socialLinks = [],
+  loansUrl,
   onLogoSecretClick,
   onTasharukSecretClick,
   onNoticeClick,
   onNoticeLongPress,
+  onNavigateHome,
+  onOpenSpecializations,
+  onOpenFavourites,
+  onOpenOfflineGpa,
+  onSelectCategory,
+  onJumpToSection,
 }) => {
   const [noticeDismissed, setNoticeDismissed] = useState(false);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const longPressTimerRef = useRef<number | null>(null);
   const longPressTriggeredRef = useRef<boolean>(false);
 
@@ -51,62 +193,379 @@ export const Footer: React.FC<FooterProps> = ({
     onNoticeClick?.();
   };
 
-  const footerSignature =
-    config.footerNote?.trim() ||
-    PORTAL_CONFIG.footerNote ||
-    'لجنة كلية الهندسة - التجمع الشبابي الأردني تشارك';
+  const bgColor = safeHexColor(config.footerBgColor, '#3A0309');
+  const noticeBgColor = safeHexColor(config.footerNoticeBgColor, '#2B0207');
+  const accentColor = safeHexColor(config.footerAccentColor, '#FFA800');
 
+  const { mode, showBadge, committeeSrc, tasharukSrc } = resolveFooterLogos(config);
+  const showCommitteeLogo = config.footerShowCommitteeLogo !== false;
+  const showTasharukLogo = config.footerShowTasharukLogo !== false;
+
+  const browseHeading = (config.footerBrowseTitle || '').trim() || 'تصفّح';
+  const socialHeading = (config.footerSocialTitle || '').trim() || 'تابعنا';
+  const socialStyle = config.footerSocialStyle || 'circle';
+
+  const showBrowseSection = config.footerShowBrowse !== false;
+  const showSocialsSection = config.footerShowSocials !== false;
+  const showCopyright = config.footerShowCopyright !== false;
+  const showDomain = config.footerShowDomain !== false;
   const showNotice = config.showAnnouncement !== false && !noticeDismissed;
 
-  return (
-    <footer className="w-full mt-0 bg-[#74000D] text-[#FCFBF7] border-t border-[#520008]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-8">
-        {/* الشعاران ونص الهوية */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-4">
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              type="button"
-              onClick={onLogoSecretClick}
-              title="شعار لجنة كلية الهندسة"
-              aria-label="شعار لجنة كلية الهندسة"
-              className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#FCFBF7] p-1 transition-transform hover:scale-[1.03] active:scale-95 cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent]"
-            >
-              <img
-                src={sanitizeImageUrl(config.logoUrl, PORTAL_CONFIG.logoUrl)}
-                alt="شعار لجنة كلية الهندسة"
-                referrerPolicy="no-referrer"
-                draggable={false}
-                className="w-full h-full object-contain rounded-xl pointer-events-none select-none"
-              />
-            </button>
+  const currentYear = String(new Date().getFullYear());
+  const copyrightText = ((config.footerCopyrightText || '').trim() || '© {year} لجنة كلية الهندسة - تشارك')
+    .replace(/\{year\}/g, currentYear);
 
-            <button
-              type="button"
-              onClick={onTasharukSecretClick}
-              title="شعار تشارك"
-              aria-label="شعار تشارك"
-              className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-[#FCFBF7] p-1 transition-transform hover:scale-[1.03] active:scale-95 cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent]"
-            >
-              <img
-                src={sanitizeImageUrl(config.tasharukLogoUrl, PORTAL_CONFIG.tasharukLogoUrl)}
-                alt="شعار تشارك"
-                referrerPolicy="no-referrer"
-                draggable={false}
-                className="w-full h-full object-contain rounded-xl pointer-events-none select-none"
-              />
-            </button>
+  const displayDomain = useMemo(() => {
+    const customDomain = (config.footerDomainText || '').trim();
+    if (customDomain) return customDomain;
+    if (typeof window === 'undefined') return 'lajneheng.com';
+    const host = window.location.hostname.toLowerCase();
+    if (
+      !host ||
+      host === 'localhost' ||
+      host.startsWith('127.') ||
+      host.includes('ais-') ||
+      host.includes('.run.app')
+    ) {
+      return 'lajneheng.com';
+    }
+    return host.replace(/^www\./, '');
+  }, [config.footerDomainText]);
+
+  const safeLoansUrl = sanitizeExternalUrl(loansUrl || '');
+
+  const browseItems = useMemo<ResolvedFooterNavItem[]>(() => {
+    if (!showBrowseSection) return [];
+
+    const hasNavContext = Boolean(
+      onNavigateHome ||
+      onOpenSpecializations ||
+      onOpenFavourites ||
+      onOpenOfflineGpa ||
+      onSelectCategory ||
+      onJumpToSection
+    );
+
+    const sourceLinks =
+      Array.isArray(config.footerBrowseLinks)
+        ? config.footerBrowseLinks
+        : hasNavContext
+        ? DEFAULT_FOOTER_BROWSE_LINKS
+        : [];
+
+    const items: ResolvedFooterNavItem[] = [];
+
+    for (const link of sourceLinks) {
+      if (link.isActive === false) continue;
+      const label = (link.label || '').trim();
+      const target = (link.target || '').trim();
+      if (!label || !target) continue;
+
+      if (target === 'home') {
+        if (onNavigateHome) items.push({ id: link.id, label, onClick: onNavigateHome });
+      } else if (target === 'specializations') {
+        if (config.showDepartments !== false && onOpenSpecializations) {
+          items.push({ id: link.id, label, onClick: onOpenSpecializations });
+        }
+      } else if (target === 'favourites') {
+        if (onOpenFavourites) items.push({ id: link.id, label, onClick: onOpenFavourites });
+      } else if (target === 'gpa') {
+        if (config.showGpaCalculator !== false && onOpenOfflineGpa) {
+          items.push({ id: link.id, label, onClick: onOpenOfflineGpa });
+        }
+      } else if (target === 'loans') {
+        if (config.showLoansCalculator !== false && safeLoansUrl) {
+          items.push({ id: link.id, label, href: safeLoansUrl });
+        }
+      } else if (
+        target === '#departments' ||
+        target === '#calculators' ||
+        target === '#sections' ||
+        target === '#official-links'
+      ) {
+        if (target === '#departments' && config.showDepartments === false) continue;
+        if (target === '#official-links' && config.showOfficialLinks === false) continue;
+        if (onJumpToSection) {
+          const sectionId = target.slice(1);
+          items.push({ id: link.id, label, onClick: () => onJumpToSection(sectionId) });
+        }
+      } else if (target.startsWith('cat:')) {
+        const catId = target.slice(4);
+        const found = categories.find((c) => c.id === catId && c.isActive !== false);
+        if (found && onSelectCategory) {
+          items.push({ id: link.id, label, onClick: () => onSelectCategory(found) });
+        }
+      } else {
+        const safeHref = sanitizeExternalUrl(target);
+        if (safeHref) {
+          items.push({ id: link.id, label, href: safeHref });
+        }
+      }
+    }
+
+    const showCats = config.footerShowCategories !== false;
+    const catLimit =
+      typeof config.footerCategoriesLimit === 'number' && Number.isFinite(config.footerCategoriesLimit)
+        ? Math.max(0, Math.min(50, Math.floor(config.footerCategoriesLimit)))
+        : 50;
+
+    if (showCats && catLimit > 0 && onSelectCategory && categories.length > 0) {
+      const existingCatIds = new Set(
+        sourceLinks
+          .filter((l) => l.target?.startsWith('cat:'))
+          .map((l) => l.target.slice(4))
+      );
+      const extraCats = [...categories]
+        .filter(
+          (cat) =>
+            cat.isActive !== false &&
+            cat.id !== 'specializations' &&
+            !cat.name.includes('التخصصات') &&
+            !existingCatIds.has(cat.id)
+        )
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        .slice(0, catLimit);
+
+      extraCats.forEach((cat) => {
+        items.push({
+          id: `cat-${cat.id}`,
+          label: cat.name,
+          onClick: () => onSelectCategory(cat),
+        });
+      });
+    }
+
+    return items;
+  }, [
+    categories,
+    config.footerBrowseLinks,
+    config.footerCategoriesLimit,
+    config.footerShowCategories,
+    config.showDepartments,
+    config.showGpaCalculator,
+    config.showLoansCalculator,
+    config.showOfficialLinks,
+    onJumpToSection,
+    onNavigateHome,
+    onOpenFavourites,
+    onOpenOfflineGpa,
+    onOpenSpecializations,
+    onSelectCategory,
+    safeLoansUrl,
+    showBrowseSection,
+  ]);
+
+  const activeSocials = useMemo(
+    () =>
+      showSocialsSection
+        ? [...socialLinks]
+            .filter(
+              (s) =>
+                s.isActive !== false &&
+                !isGroupSocialLink(s) &&
+                Boolean(sanitizeExternalUrl(s.url))
+            )
+            .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+        : [],
+    [showSocialsSection, socialLinks]
+  );
+
+  const hasBrowse = browseItems.length > 0;
+  const hasSocials = activeSocials.length > 0;
+  const hasAnyLogo = showCommitteeLogo || showTasharukLogo;
+
+  const getSocialShapeClasses = () => {
+    if (socialStyle === 'rounded') return 'rounded-xl';
+    if (socialStyle === 'solid') return 'rounded-full border-transparent bg-white/15';
+    return 'rounded-full';
+  };
+
+  return (
+    <footer
+      className="relative z-10 w-full mt-0 text-[#FCFBF7] border-t border-white/15"
+      style={{ backgroundColor: bgColor }}
+    >
+      <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 pt-12 sm:pt-14 pb-7 sm:pb-8">
+        {/* الشبكة الرئيسية ذات الثلاثة أعمدة */}
+        <div
+          className={`grid grid-cols-1 gap-10 md:gap-8 items-start ${
+            hasBrowse && hasSocials
+              ? 'md:grid-cols-12'
+              : hasBrowse || hasSocials
+              ? 'md:grid-cols-2'
+              : 'md:grid-cols-1'
+          }`}
+        >
+          {/* العمود الأيمن: الشعاران الطبيعيان فقط بدون أي كتابة أو شرح إضافي */}
+          <div
+            className={`flex flex-col items-center justify-center md:justify-start ${
+              hasBrowse || hasSocials ? 'md:items-start md:text-right' : 'items-center text-center'
+            } ${hasBrowse && hasSocials ? 'md:col-span-4' : ''}`}
+          >
+            {hasAnyLogo && (
+              <div className="flex items-center gap-3.5 shrink-0">
+                {showCommitteeLogo && (
+                  <button
+                    type="button"
+                    onClick={onLogoSecretClick}
+                    title="شعار لجنة كلية الهندسة"
+                    aria-label="شعار لجنة كلية الهندسة"
+                    className={`transition-transform duration-200 hover:scale-[1.04] active:scale-95 cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent] flex items-center justify-center ${
+                      showBadge
+                        ? 'w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#FCFBF7] p-2 shadow-md'
+                        : 'h-20 sm:h-24 w-auto'
+                    }`}
+                  >
+                    <img
+                      src={committeeSrc}
+                      alt="شعار لجنة كلية الهندسة"
+                      referrerPolicy="no-referrer"
+                      draggable={false}
+                      className={`pointer-events-none select-none object-contain ${
+                        showBadge ? 'w-full h-full' : 'h-full w-auto'
+                      } ${mode === 'colored_full' ? 'rounded-lg' : ''}`}
+                    />
+                  </button>
+                )}
+
+                {showCommitteeLogo && showTasharukLogo && (
+                  <span className="h-14 w-px bg-white/15 shrink-0" aria-hidden="true" />
+                )}
+
+                {showTasharukLogo && (
+                  <button
+                    type="button"
+                    onClick={onTasharukSecretClick}
+                    title="شعار تشارك"
+                    aria-label="شعار تشارك"
+                    className={`transition-transform duration-200 hover:scale-[1.04] active:scale-95 cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent] flex items-center justify-center ${
+                      showBadge
+                        ? 'w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#FCFBF7] p-2 shadow-md'
+                        : 'h-20 sm:h-24 w-auto'
+                    }`}
+                  >
+                    <img
+                      src={tasharukSrc}
+                      alt="شعار تشارك"
+                      referrerPolicy="no-referrer"
+                      draggable={false}
+                      className={`pointer-events-none select-none object-contain ${
+                        showBadge ? 'w-full h-full' : 'h-full w-auto'
+                      }`}
+                    />
+                  </button>
+                )}
+              </div>
+            )}
           </div>
 
-          <p className="text-sm sm:text-base font-extrabold text-[#FCFBF7] text-center sm:text-right leading-relaxed">
-            {footerSignature}
-          </p>
+          {/* العمود الأوسط: روابط التصفّح */}
+          {hasBrowse && (
+            <div className={hasSocials ? 'md:col-span-5' : ''}>
+              <h3 className="text-sm font-black text-[#FFFCF6] mb-4 sm:mb-5 text-center md:text-right">
+                {browseHeading}
+              </h3>
+              <nav aria-label={browseHeading}>
+                <ul className="grid grid-cols-2 gap-x-6 sm:gap-x-10 gap-y-2.5 sm:gap-y-3 text-[13px] sm:text-sm justify-items-center md:justify-items-start">
+                  {browseItems.map((item) => {
+                    const isHovered = hoveredId === `nav-${item.id}`;
+                    const itemStyle = isHovered ? { color: accentColor } : undefined;
+                    return (
+                      <li key={item.id} className="max-w-full">
+                        {item.href ? (
+                          <a
+                            href={item.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onMouseEnter={() => setHoveredId(`nav-${item.id}`)}
+                            onMouseLeave={() => setHoveredId(null)}
+                            style={itemStyle}
+                            className="inline-block text-[#FCFBF7]/75 transition-colors font-medium truncate max-w-full"
+                          >
+                            {item.label}
+                          </a>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={item.onClick}
+                            onMouseEnter={() => setHoveredId(`nav-${item.id}`)}
+                            onMouseLeave={() => setHoveredId(null)}
+                            style={itemStyle}
+                            className="inline-block text-[#FCFBF7]/75 transition-colors font-medium cursor-pointer truncate max-w-full text-center md:text-right"
+                          >
+                            {item.label}
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
+            </div>
+          )}
+
+          {/* العمود الأيسر: تابعنا */}
+          {hasSocials && (
+            <div className={hasBrowse ? 'md:col-span-3' : ''}>
+              <h3 className="text-sm font-black text-[#FFFCF6] mb-4 sm:mb-5 text-center md:text-right">
+                {socialHeading}
+              </h3>
+              <div className="flex flex-wrap justify-center md:justify-start gap-2.5 sm:gap-3 max-w-[272px] mx-auto md:mx-0">
+                {activeSocials.map((soc) => {
+                  const safeUrl = sanitizeExternalUrl(soc.url);
+                  if (!safeUrl) return null;
+                  const isHovered = hoveredId === `soc-${soc.id}`;
+                  return (
+                    <a
+                      key={soc.id}
+                      href={safeUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => db.trackSocialClick(soc.id, soc.title)}
+                      onMouseEnter={() => setHoveredId(`soc-${soc.id}`)}
+                      onMouseLeave={() => setHoveredId(null)}
+                      title={soc.title}
+                      aria-label={soc.title}
+                      style={
+                        isHovered
+                          ? { borderColor: accentColor, color: accentColor, backgroundColor: `${accentColor}24` }
+                          : undefined
+                      }
+                      className={`w-10 h-10 sm:w-11 sm:h-11 border border-white/20 bg-white/[0.04] text-[#FCFBF7]/90 transition-all duration-200 flex items-center justify-center active:scale-95 ${getSocialShapeClasses()}`}
+                    >
+                      {renderFooterBrandIcon(soc.icon, soc.title)}
+                    </a>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
+
+        {/* خط الفاصل السفلي وشريط الحقوق والنطاق */}
+        {(showCopyright || showDomain) && (
+          <div className="border-t border-white/15 mt-10 sm:mt-12 pt-5 flex flex-col-reverse sm:flex-row items-center justify-between gap-2.5 text-xs text-[#FCFBF7]/75">
+            {showCopyright ? (
+              <p className="font-medium text-center sm:text-right">{copyrightText}</p>
+            ) : (
+              <span />
+            )}
+            {showDomain && (
+              <span dir="ltr" className="font-mono text-[#FCFBF7]/75 tracking-wide">
+                {displayDomain}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* شريط التنويه في أسفل الذيل */}
+      {/* شريط التنويه في أسفل الذيل (يحافظ على آلية الدخول المخفي للإدارة) */}
       {showNotice && (
-        <div className="w-full bg-[#5C000A] text-[#FFF9EF] border-t border-[#460006]">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 min-h-[44px] py-1">
+        <div
+          className="w-full text-[#FFFCF6] border-t border-white/10"
+          style={{ backgroundColor: noticeBgColor }}
+        >
+          <div className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-10 flex items-center justify-between gap-4 min-h-[42px] py-1">
             <button
               type="button"
               onClick={handleNoticeClick}
@@ -117,7 +576,7 @@ export const Footer: React.FC<FooterProps> = ({
               onContextMenu={(e) => {
                 if (onNoticeLongPress) e.preventDefault();
               }}
-              className="flex-1 min-h-[40px] text-center sm:text-right text-xs font-medium text-[#FFF9EF]/90 py-2 px-1 hover:text-[#FFA800] transition-colors cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]"
+              className="flex-1 min-h-[38px] text-center sm:text-right text-xs font-medium text-[#FFFCF6]/80 py-1.5 px-1 transition-colors cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent] [-webkit-touch-callout:none]"
               title="تنويه"
             >
               {config.announcementText || PORTAL_CONFIG.announcementText}
@@ -126,7 +585,7 @@ export const Footer: React.FC<FooterProps> = ({
               type="button"
               onClick={() => setNoticeDismissed(true)}
               aria-label="إغلاق التنويه"
-              className="shrink-0 min-w-[36px] min-h-[36px] flex items-center justify-center text-[#FFF9EF]/75 hover:text-[#FFA800] transition-colors cursor-pointer touch-manipulation text-xs font-bold"
+              className="shrink-0 min-w-[34px] min-h-[34px] flex items-center justify-center text-[#FFFCF6]/65 hover:text-white transition-colors cursor-pointer touch-manipulation text-xs font-bold"
             >
               ×
             </button>

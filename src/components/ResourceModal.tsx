@@ -148,14 +148,14 @@ export const ResourceModal: React.FC<ResourceModalProps> = ({
           type="button"
           onClick={onClose}
           aria-label="إغلاق"
-          className="absolute top-4 left-4 w-11 h-11 rounded-[10px] hover:bg-[#F4E9D8] text-[#5C5253] hover:text-[#1F0A0C] flex items-center justify-center transition-colors cursor-pointer"
+          className="absolute top-4 left-4 w-11 h-11 rounded-[10px] hover:bg-[#FAF3E8] text-[#5C5253] hover:text-[#1F0A0C] flex items-center justify-center transition-colors cursor-pointer"
         >
           <X strokeWidth={1.6} className="w-5 h-5" />
         </button>
 
         {/* الأيقونة ونوع المورد */}
         <div className="flex items-center gap-3 mb-4 pl-12">
-          <div className="w-11 h-11 rounded-[10px] bg-[#F4E9D8] text-[#960112] flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-[10px] bg-[#FAF3E8] text-[#960112] flex items-center justify-center shrink-0">
             {getTypeIcon(resource.type)}
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs text-[#5C5253]">
@@ -184,7 +184,7 @@ export const ResourceModal: React.FC<ResourceModalProps> = ({
 
         {/* معاينة صورة إن وُجدت */}
         {safePreviewImage && (
-          <div className="mb-5 bg-[#FFF9EF] p-2.5 rounded-[12px] border border-[#960112]/70 overflow-hidden">
+          <div className="mb-5 bg-[#FFFCF6] p-2.5 rounded-[12px] border border-[#960112]/70 overflow-hidden">
             <img
               src={safePreviewImage}
               alt={resource.title}
@@ -196,7 +196,7 @@ export const ResourceModal: React.FC<ResourceModalProps> = ({
 
         {/* المحتوى النصي المباشر */}
         {showText && resource.textContent && resource.textContent.trim() !== '' && (
-          <div className="mb-5 bg-[#FFF9EF] p-4 rounded-[12px] border border-[#960112]/70">
+          <div className="mb-5 bg-[#FFFCF6] p-4 rounded-[12px] border border-[#960112]/70">
             <div className="text-xs font-bold text-[#1F0A0C] mb-2">النص والمحتوى</div>
             <div className="text-sm text-[#1F0A0C]/90 whitespace-pre-wrap leading-relaxed">
               {resource.textContent}
@@ -206,7 +206,7 @@ export const ResourceModal: React.FC<ResourceModalProps> = ({
 
         {/* ملف مرفق مباشر */}
         {safeFileDataUrl && (
-          <div className="mb-5 bg-[#FFF9EF] p-3.5 rounded-[12px] border border-[#960112]/70 flex items-center justify-between gap-3">
+          <div className="mb-5 bg-[#FFFCF6] p-3.5 rounded-[12px] border border-[#960112]/70 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2 text-xs font-bold text-[#1F0A0C] truncate">
               <Paperclip strokeWidth={1.6} className="w-4 h-4 text-[#960112] shrink-0" />
               <span className="truncate">{resource.fileName || 'ملف مرفق'}</span>
@@ -250,7 +250,7 @@ export const ResourceModal: React.FC<ResourceModalProps> = ({
               return (
                 <div
                   key={att.id}
-                  className="bg-[#FFF9EF] p-3.5 rounded-[12px] border border-[#960112]/70 space-y-2"
+                  className="bg-[#FFFCF6] p-3.5 rounded-[12px] border border-[#960112]/70 space-y-2"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
@@ -278,7 +278,7 @@ export const ResourceModal: React.FC<ResourceModalProps> = ({
                           href={safeAttUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="min-h-[36px] px-3 rounded-[8px] border border-[#960112]/70 bg-white hover:bg-[#F4E9D8] text-[11px] font-bold text-[#1F0A0C] inline-flex items-center gap-1"
+                          className="min-h-[36px] px-3 rounded-[8px] border border-[#960112]/70 bg-white hover:bg-[#FAF3E8] text-[11px] font-bold text-[#1F0A0C] inline-flex items-center gap-1"
                         >
                           <ExternalLink strokeWidth={1.6} className="w-3 h-3 text-[#960112]" />
                           <span>فتح</span>
@@ -335,7 +335,7 @@ export const ResourceModal: React.FC<ResourceModalProps> = ({
             type="button"
             onClick={() => onToggleFavourite(resource.id)}
             aria-label={isFavourite ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
-            className="min-w-[46px] min-h-[46px] rounded-[10px] border border-[#960112]/70 bg-white hover:bg-[#F4E9D8] inline-flex items-center justify-center transition-colors cursor-pointer"
+            className="min-w-[46px] min-h-[46px] rounded-[10px] border border-[#960112]/70 bg-white hover:bg-[#FAF3E8] inline-flex items-center justify-center transition-colors cursor-pointer"
           >
             <Heart
               strokeWidth={1.6}
@@ -347,7 +347,7 @@ export const ResourceModal: React.FC<ResourceModalProps> = ({
             type="button"
             onClick={handleShare}
             aria-label="مشاركة الرابط"
-            className="min-w-[46px] min-h-[46px] rounded-[10px] border border-[#960112]/70 bg-white hover:bg-[#F4E9D8] inline-flex items-center justify-center transition-colors cursor-pointer"
+            className="min-w-[46px] min-h-[46px] rounded-[10px] border border-[#960112]/70 bg-white hover:bg-[#FAF3E8] inline-flex items-center justify-center transition-colors cursor-pointer"
           >
             {copied ? (
               <Check strokeWidth={1.6} className="w-5 h-5 text-[#960112]" />

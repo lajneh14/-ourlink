@@ -23,7 +23,7 @@ export const MasterVaultDashboard: React.FC<MasterVaultDashboardProps> = ({ user
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 animate-fadeIn text-[#FFF9EF]">
+    <div className="max-w-7xl mx-auto px-4 py-8 animate-fadeIn text-[#FFFCF6]">
       
       {toast && (
         <div className="fixed bottom-6 left-6 z-50 bg-[#FFA800] text-[#2D1517] px-6 py-3 rounded-2xl shadow-2xl border-2 border-[#5E000B] font-black flex items-center gap-2 animate-bounce">
@@ -45,7 +45,7 @@ export const MasterVaultDashboard: React.FC<MasterVaultDashboardProps> = ({ user
                 حساب معزول مطلق
               </span>
             </div>
-            <p className="text-xs text-[#FBF2E3]/80 mt-1">المسؤول الرئيسي: <span className="font-bold text-[#FFA800]">{username}</span></p>
+            <p className="text-xs text-[#FDF7ED]/80 mt-1">المسؤول الرئيسي: <span className="font-bold text-[#FFA800]">{username}</span></p>
           </div>
         </div>
 
@@ -67,7 +67,7 @@ export const MasterVaultDashboard: React.FC<MasterVaultDashboardProps> = ({ user
               <Database className="w-6 h-6" />
             </div>
             <h3 className="text-lg font-bold text-[#FFA800] mb-2">تصدير قاعدة البيانات الشاملة</h3>
-            <p className="text-xs text-[#FBF2E3]/80 leading-relaxed mb-6">
+            <p className="text-xs text-[#FDF7ED]/80 leading-relaxed mb-6">
               تصدير نسخة احتياطية مشفرة تحتوي على جميع الإعدادات، التصنيفات، الروابط، وحسابات المشرفين وسجل العمليات.
             </p>
           </div>
@@ -96,7 +96,7 @@ export const MasterVaultDashboard: React.FC<MasterVaultDashboardProps> = ({ user
               <ShieldAlert className="w-6 h-6" />
             </div>
             <h3 className="text-lg font-bold text-red-400 mb-2">إعادة ضبط المصنع الشاملة</h3>
-            <p className="text-xs text-[#FBF2E3]/80 leading-relaxed mb-6">
+            <p className="text-xs text-[#FDF7ED]/80 leading-relaxed mb-6">
               إعادة جميع بيانات الموقع والتصنيفات وحسابات المشرفين إلى الحالة الافتراضية الأصلية.
             </p>
           </div>
@@ -115,7 +115,7 @@ export const MasterVaultDashboard: React.FC<MasterVaultDashboardProps> = ({ user
               <Lock className="w-6 h-6" />
             </div>
             <h3 className="text-lg font-bold text-[#FFA800] mb-2">سجل نشاط المالك السيادي</h3>
-            <p className="text-xs text-[#FBF2E3]/80 leading-relaxed mb-6">
+            <p className="text-xs text-[#FDF7ED]/80 leading-relaxed mb-6">
               مراقبة وحفظ كافة العمليات الحساسة التي تمت عبر الحساب الرئيسي وصلاحيات السوبر أدمن.
             </p>
           </div>

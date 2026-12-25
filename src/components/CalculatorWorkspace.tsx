@@ -261,7 +261,7 @@ export function CalculatorWorkspace({
               className={`flex items-start gap-2.5 p-2.5 sm:p-3 eng-btn-radius border cursor-pointer transition-colors ${
                 includeCumulative
                   ? 'bg-[#960112]/10 border-[#960112] text-[#5E000B]'
-                  : 'bg-white border-[rgba(94,0,11,0.18)] text-[#23080B] hover:bg-[#FFF9EF]'
+                  : 'bg-white border-[rgba(94,0,11,0.18)] text-[#23080B] hover:bg-[#FFFCF6]'
               }`}
             >
               <input
@@ -485,7 +485,7 @@ export function CalculatorWorkspace({
                   className={`h-[36px] sm:h-[40px] px-2 sm:px-2.5 shrink-0 eng-btn-radius border text-[11px] sm:text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
                     course.isRetake
                       ? 'bg-[#960112] text-white border-[#5E000B] shadow-xs'
-                      : 'bg-white text-[#5E000B] border-[rgba(94,0,11,0.28)] hover:bg-[#FFF1D6]'
+                      : 'bg-white text-[#5E000B] border-[rgba(94,0,11,0.28)] hover:bg-[#FFF6E5]'
                   }`}
                 >
                   <RefreshCw className="h-3 w-3 shrink-0" />
@@ -614,7 +614,7 @@ export function CalculatorWorkspace({
           <h2 className="text-sm sm:text-lg font-extrabold text-white truncate">
             {config.sections.calculatorTitle}
           </h2>
-          <p className="text-[11px] sm:text-xs text-[#FFF1D6]/90 truncate">
+          <p className="text-[11px] sm:text-xs text-[#FFF6E5]/90 truncate">
             أدخل بياناتك ليتم الحساب مباشرة وبشكل فوري
           </p>
         </div>
@@ -622,7 +622,7 @@ export function CalculatorWorkspace({
         <button
           type="button"
           onClick={onResetForm}
-          className="h-[32px] sm:h-[36px] px-2.5 sm:px-3 eng-btn-radius border border-[#FFA800]/60 bg-black/25 hover:bg-black/40 text-[11px] sm:text-xs font-bold text-[#FFF1D6] inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0"
+          className="h-[32px] sm:h-[36px] px-2.5 sm:px-3 eng-btn-radius border border-[#FFA800]/60 bg-black/25 hover:bg-black/40 text-[11px] sm:text-xs font-bold text-[#FFF6E5] inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           إعادة تعيين
@@ -674,7 +674,7 @@ export function CalculatorWorkspace({
             <GraduationCap className="h-4 w-4 sm:h-5 sm:w-5 text-[#FFA800]" />
             {config.sections.resultTitle}
           </h2>
-          <span className="text-[11px] sm:text-xs font-bold text-[#FFF1D6] bg-black/25 px-2 py-0.5 rounded-md">
+          <span className="text-[11px] sm:text-xs font-bold text-[#FFF6E5] bg-black/25 px-2 py-0.5 rounded-md">
             {university.shortName}
           </span>
         </div>
@@ -707,7 +707,7 @@ export function CalculatorWorkspace({
         <div className="relative z-10 p-3.5 sm:p-5 space-y-3 sm:space-y-4">
           {/* Primary Score Box */}
           <div className="rounded-2xl bg-gradient-to-br from-[#4D0009] via-[#960112] to-[#73010D] p-3.5 sm:p-5 text-white border-b-4 border-[#FFA800] shadow-sm">
-            <div className="text-[11px] sm:text-xs text-[#FFF1D6]/90 font-semibold">
+            <div className="text-[11px] sm:text-xs text-[#FFF6E5]/90 font-semibold">
               {result.mode === 'semester_only'
                 ? 'المعدل الفصلي المحسوب'
                 : result.mode === 'target_planner'
@@ -768,7 +768,7 @@ export function CalculatorWorkspace({
 
           {/* Warnings */}
           {result.isValid && result.warnings.length > 0 && (
-            <div className="rounded-xl bg-[#FFF1D6] border border-[#FFA800]/50 p-3 space-y-1 text-xs text-[#5E000B]">
+            <div className="rounded-xl bg-[#FFF6E5] border border-[#FFA800]/50 p-3 space-y-1 text-xs text-[#5E000B]">
               {result.warnings.map((w, i) => (
                 <div key={i} className="flex items-start gap-2 leading-relaxed">
                   <AlertCircle className="h-4 w-4 shrink-0 text-[#960112] mt-0.5" />
@@ -876,7 +876,7 @@ export function CalculatorWorkspace({
               type="button"
               onClick={onDownloadOfflineHtml}
               disabled={!result.isValid}
-              className="min-h-[40px] sm:min-h-[46px] px-2.5 sm:px-4 py-2 bg-[#FFF1D6] hover:bg-[#FFA800]/30 disabled:opacity-45 text-[#5E000B] border border-[#FFA800] text-[11px] sm:text-sm font-bold eng-btn-radius inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+              className="min-h-[40px] sm:min-h-[46px] px-2.5 sm:px-4 py-2 bg-[#FFF6E5] hover:bg-[#FFA800]/30 disabled:opacity-45 text-[#5E000B] border border-[#FFA800] text-[11px] sm:text-sm font-bold eng-btn-radius inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
               تنزيل للطباعة

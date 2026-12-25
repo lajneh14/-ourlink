@@ -211,6 +211,13 @@ export interface MenuDirectoryItem {
   isActive?: boolean;
 }
 
+export interface FooterLinkItem {
+  id: string;
+  label: string;
+  target: string; // 'home' | 'specializations' | 'favourites' | 'gpa' | 'loans' | '#calculators' | '#sections' | '#official-links' | 'cat:<id>' | external URL
+  isActive?: boolean;
+}
+
 export interface SiteConfig {
   siteTitle: string;
   siteSubtitle: string;
@@ -221,6 +228,32 @@ export interface SiteConfig {
   tasharukLogoUrl?: string;
   footerText: string;
   footerNote?: string;
+  footerBgColor?: string;
+  footerNoticeBgColor?: string;
+  footerAccentColor?: string;
+  footerLogoMode?: 'colored_icon' | 'colored_full' | 'white' | 'custom';
+  footerLogoBadge?: boolean;
+  footerShowCommitteeLogo?: boolean;
+  footerShowTasharukLogo?: boolean;
+  footerCommitteeLogoUrl?: string;
+  footerTasharukLogoUrl?: string;
+  footerShowBrowse?: boolean;
+  footerBrowseTitle?: string;
+  footerBrowseLinks?: FooterLinkItem[];
+  footerShowCategories?: boolean;
+  footerCategoriesLimit?: number;
+  footerShowSocials?: boolean;
+  footerSocialTitle?: string;
+  footerSocialStyle?: 'circle' | 'rounded' | 'solid';
+  footerShowCopyright?: boolean;
+  footerCopyrightText?: string;
+  footerShowDomain?: boolean;
+  footerDomainText?: string;
+  fxEnableIntro?: boolean;
+  fxEnableBlueprintHero?: boolean;
+  fxEnableMobileDock?: boolean;
+  fxEnableSpotlight?: boolean;
+  fxEnableTiltCards?: boolean;
   primaryColor: string;
   accentColor?: string;
   heroTitleBefore?: string;

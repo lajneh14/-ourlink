@@ -25,11 +25,11 @@ export const LoansCalculatorModal: React.FC<LoansCalculatorModalProps> = ({ onCl
 
   return (
     <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fadeIn">
-      <div className="bg-[#FFF9EF] rounded-3xl max-w-lg w-full p-6 md:p-8 shadow-2xl border-4 border-[#FFA800] relative max-h-[90vh] overflow-y-auto">
+      <div className="bg-[#FFFCF6] rounded-3xl max-w-lg w-full p-6 md:p-8 shadow-2xl border-4 border-[#FFA800] relative max-h-[90vh] overflow-y-auto">
         
         <button
           onClick={onClose}
-          className="absolute top-5 left-5 p-2 bg-[#FBF2E3] hover:bg-[#FFA800] text-[#5E000B] rounded-full transition shadow"
+          className="absolute top-5 left-5 p-2 bg-[#FDF7ED] hover:bg-[#FFA800] text-[#5E000B] rounded-full transition shadow"
         >
           <X className="w-5 h-5" />
         </button>
@@ -91,7 +91,7 @@ export const LoansCalculatorModal: React.FC<LoansCalculatorModalProps> = ({ onCl
         <div className="bg-[#5E000B] text-white p-5 rounded-2xl text-center shadow-lg">
           <div className="text-xs text-[#FFA800] font-bold mb-1">مجموع النقاط التقديري</div>
           <div className="text-4xl font-black">{totalPoints} نقطة</div>
-          <div className="text-[11px] text-[#FFF9EF]/80 mt-2">هذا تقدير تقريبي للمساعدة في حساب فرصة المنافسة للمنح والقروض.</div>
+          <div className="text-[11px] text-[#FFFCF6]/80 mt-2">هذا تقدير تقريبي للمساعدة في حساب فرصة المنافسة للمنح والقروض.</div>
         </div>
 
       </div>

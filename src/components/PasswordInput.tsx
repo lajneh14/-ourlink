@@ -39,7 +39,7 @@ export function PasswordInput({
         onClick={() => setVisible((prev) => !prev)}
         aria-label={visible ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
         title={visible ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
-        className="absolute left-2 inline-flex h-7 w-7 items-center justify-center rounded-md text-[#5C3A3E] hover:text-[#960112] hover:bg-[#FDF5E6] cursor-pointer transition-colors"
+        className="absolute left-2 inline-flex h-7 w-7 items-center justify-center rounded-md text-[#5C3A3E] hover:text-[#960112] hover:bg-[#FEF9F0] cursor-pointer transition-colors"
       >
         {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
       </button>

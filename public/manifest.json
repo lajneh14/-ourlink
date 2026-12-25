@@ -8,7 +8,7 @@
   "display": "standalone",
   "orientation": "portrait-primary",
   "theme_color": "#960112",
-  "background_color": "#FFF9EF",
+  "background_color": "#FFFCF6",
   "dir": "rtl",
   "lang": "ar",
   "categories": ["education", "utilities"],

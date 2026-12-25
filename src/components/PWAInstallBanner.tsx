@@ -26,13 +26,13 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ onOpenOfflin
         {!isOnline && (
           <div
             role="status"
-            className="pointer-events-auto rounded-2xl bg-[#1F0A0C] text-[#FFF9EF] border border-[#960112] shadow-xl px-4 py-3 flex items-center justify-between gap-3 animate-fadeIn"
+            className="pointer-events-auto rounded-2xl bg-[#1F0A0C] text-[#FFFCF6] border border-[#960112] shadow-xl px-4 py-3 flex items-center justify-between gap-3 animate-fadeIn"
           >
             <div className="flex items-center gap-2.5 min-w-0">
               <WifiOff strokeWidth={1.75} className="w-4 h-4 text-[#FFA800] shrink-0" />
               <div className="min-w-0">
                 <p className="text-xs font-extrabold truncate">وضع عدم الاتصال مفعّل</p>
-                <p className="text-[11px] text-[#FFF9EF]/75 truncate">
+                <p className="text-[11px] text-[#FFFCF6]/75 truncate">
                   يتم تشغيل البوابة من النسخة المخزنة محلياً
                 </p>
               </div>
@@ -59,7 +59,7 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ onOpenOfflin
               <img
                 src="/pwa-192x192.png"
                 alt=""
-                className="w-11 h-11 rounded-xl border border-[#960112]/12 object-contain bg-[#FFF9EF] shrink-0"
+                className="w-11 h-11 rounded-xl border border-[#960112]/12 object-contain bg-[#FFFCF6] shrink-0"
               />
               <div className="min-w-0 space-y-0.5">
                 <h3 className="text-xs sm:text-[13px] font-black text-[#1F0A0C] truncate">
@@ -91,7 +91,7 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ onOpenOfflin
                 type="button"
                 onClick={dismissBanner}
                 aria-label="إخفاء إشعار التثبيت"
-                className="w-9 h-9 rounded-xl text-[#5C5253] hover:text-[#960112] hover:bg-[#FFF9EF] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                className="w-9 h-9 rounded-xl text-[#5C5253] hover:text-[#960112] hover:bg-[#FFFCF6] flex items-center justify-center transition-colors cursor-pointer shrink-0"
               >
                 <X strokeWidth={1.75} className="w-4 h-4" />
               </button>
@@ -120,20 +120,20 @@ export const PWAInstallBanner: React.FC<PWAInstallBannerProps> = ({ onOpenOfflin
                 type="button"
                 onClick={() => setShowIOSModal(false)}
                 aria-label="إغلاق"
-                className="w-9 h-9 rounded-xl hover:bg-[#FFF9EF] text-[#5C5253] flex items-center justify-center cursor-pointer"
+                className="w-9 h-9 rounded-xl hover:bg-[#FFFCF6] text-[#5C5253] flex items-center justify-center cursor-pointer"
               >
                 <X strokeWidth={1.75} className="w-4 h-4" />
               </button>
             </div>
 
             <ol className="space-y-3 text-xs sm:text-sm text-[#5C5253] leading-relaxed">
-              <li className="flex items-center gap-2.5 bg-[#FFF9EF] p-3 rounded-xl border border-[#960112]/10">
+              <li className="flex items-center gap-2.5 bg-[#FFFCF6] p-3 rounded-xl border border-[#960112]/10">
                 <Share strokeWidth={1.75} className="w-4 h-4 text-[#960112] shrink-0" />
                 <span>
                   اضغط على زر <strong className="text-[#1F0A0C]">المشاركة (Share)</strong> أسفل متصفح Safari.
                 </span>
               </li>
-              <li className="flex items-center gap-2.5 bg-[#FFF9EF] p-3 rounded-xl border border-[#960112]/10">
+              <li className="flex items-center gap-2.5 bg-[#FFFCF6] p-3 rounded-xl border border-[#960112]/10">
                 <PlusSquare strokeWidth={1.75} className="w-4 h-4 text-[#960112] shrink-0" />
                 <span>
                   اختر <strong className="text-[#1F0A0C]">إضافة إلى الشاشة الرئيسية</strong> ثم اضغط «إضافة».

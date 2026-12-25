@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'eng-portal-v28';
+const CACHE_VERSION = 'eng-portal-v29';
 const SHELL_CACHE = `shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 const FONTS_CACHE = `fonts-${CACHE_VERSION}`;
@@ -15,6 +15,7 @@ const CORE_PRECACHE_URLS = [
   '/assets/committee_logo.jpeg',
   '/assets/committee-full.png',
   '/assets/committee-icon.png',
+  '/assets/committee-white-icon.png',
   '/assets/committee-white-logo.png',
   '/assets/engineering-logo.png',
   '/assets/tasharak-logo.png',

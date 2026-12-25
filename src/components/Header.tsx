@@ -79,38 +79,37 @@ export const Header: React.FC<HeaderProps> = ({
       }`}
     >
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-[64px] sm:h-[72px] flex items-center justify-between gap-4 sm:gap-8">
-        {/* المنطقة 1: الشعار + اسم البوابة */}
+        {/* المنطقة 1: الشعار الأبيض بدون نص + خط عمودي صغير + اسم البوابة */}
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 md:flex-initial">
           <button
             type="button"
             onClick={onLogoSecretClick}
             aria-label="شعار لجنة كلية الهندسة"
-            className="w-11 h-11 sm:w-12 sm:h-12 shrink-0 p-1 cursor-pointer overflow-visible flex items-center justify-center"
+            className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 p-1 cursor-pointer overflow-visible flex items-center justify-center"
           >
-            {(!config.logoUrl || config.logoUrl === PORTAL_CONFIG.logoUrl || config.logoUrl === '/assets/committee-full.png') ? (
-              <>
-                <img
-                  src={PORTAL_CONFIG.committeeIconUrl}
-                  alt="شعار لجنة كلية الهندسة"
-                  referrerPolicy="no-referrer"
-                  className="md:hidden w-full h-full object-contain logo-white-outline-sm"
-                />
-                <img
-                  src="/assets/committee-full.png"
-                  alt="شعار لجنة كلية الهندسة"
-                  referrerPolicy="no-referrer"
-                  className="hidden md:block w-full h-full object-contain logo-white-outline-sm"
-                />
-              </>
+            {(!config.logoUrl ||
+              config.logoUrl === PORTAL_CONFIG.logoUrl ||
+              config.logoUrl === '/assets/committee-full.png' ||
+              config.logoUrl === '/assets/committee-icon.png') ? (
+              <img
+                src="/assets/committee-white-icon.png"
+                alt="شعار لجنة كلية الهندسة"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain drop-shadow-[0_2px_6px_rgba(0,0,0,0.22)]"
+              />
             ) : (
               <img
-                src={sanitizeImageUrl(config.logoUrl, '/assets/committee-full.png')}
+                src={sanitizeImageUrl(config.logoUrl, '/assets/committee-white-icon.png')}
                 alt="شعار لجنة كلية الهندسة"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-contain logo-white-outline-sm"
               />
             )}
           </button>
+          <span
+            aria-hidden="true"
+            className="h-6 sm:h-7 w-px bg-[#FFFCF6]/40 shrink-0 rounded-full"
+          />
           <button
             type="button"
             onClick={onBrandReset}

@@ -1423,7 +1423,7 @@ export default function App() {
               </section>
             )}
 
-            {/* 6) الروابط الرسمية */}
+            {/* 6) الصفحات والجروبات الرسمية بنفس طريقة عرض بطاقات التقويم الدراسي التفاعلي */}
             {showOfficialLinks && displayedSocialLinks.length > 0 && (
               <section id="official-links" className="relative z-10 w-full bg-transparent pt-6 pb-14 sm:pt-8 sm:pb-16 scroll-mt-24">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
@@ -1440,34 +1440,67 @@ export default function App() {
                     </div>
                   </Reveal>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 items-stretch">
-                    {displayedSocialLinks.map((soc, idx) => (
-                      <Reveal key={soc.id} variant={idx % 2 === 0 ? 'slide-right' : 'slide-left'} delayMs={idx * 65} disabled={hasExitedHomeOnce} className="h-full">
-                        <TiltCard enabled={tiltEnabled} maxTilt={2.6} glowColor="rgba(150, 1, 18, 0.10)" className="h-full rounded-[18px]">
-                          <a
-                            href={soc.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() => db.trackSocialClick(soc.id, soc.title)}
-                            className="portal-card h-full min-h-[76px] sm:min-h-[84px] p-4 sm:px-5 flex items-center justify-between gap-3 group"
-                          >
-                            <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
-                              <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#960112] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
-                                {renderPlatformBrandIcon(soc.icon, soc.title)}
-                              </span>
-                              <span className="text-[13.5px] sm:text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#960112] transition-colors truncate">
-                                {soc.title}
-                              </span>
-                            </div>
+                  <div className="bg-[#FFFCF6] border border-[#960112] rounded-[18px] p-4 sm:p-6 shadow-[0_8px_28px_-12px_rgba(31,10,12,0.07)]">
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 items-stretch">
+                      {displayedSocialLinks.map((soc, idx) => {
+                        const isGroup =
+                          soc.url.toLowerCase().includes('/groups/') ||
+                          soc.url.toLowerCase().includes('whatsapp') ||
+                          soc.title.includes('مجموعة') ||
+                          soc.title.includes('جروب') ||
+                          soc.icon === 'Users' ||
+                          soc.icon === 'MessageSquare' ||
+                          soc.icon === 'MessageCircle';
 
-                            <ArrowLeft
-                              strokeWidth={1.75}
-                              className="w-4 h-4 sm:w-5 sm:h-5 text-[#960112] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
-                            />
-                          </a>
-                        </TiltCard>
-                      </Reveal>
-                    ))}
+                        return (
+                          <Reveal
+                            key={soc.id}
+                            variant={idx % 2 === 0 ? 'slide-right' : 'slide-left'}
+                            delayMs={idx * 65}
+                            disabled={hasExitedHomeOnce}
+                            className="h-full"
+                          >
+                            <TiltCard enabled={tiltEnabled} maxTilt={2.6} glowColor="rgba(150, 1, 18, 0.10)" className="h-full rounded-2xl">
+                              <a
+                                href={soc.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={() => db.trackSocialClick(soc.id, soc.title)}
+                                className="h-full flex flex-col justify-between gap-3.5 p-4 sm:p-5 rounded-2xl border bg-[#F9F1E2] hover:bg-[#F3E6D1] border-[#960112] shadow-[0_6px_20px_-10px_rgba(150,1,18,0.12)] transition-colors group"
+                              >
+                                <div className="space-y-2.5 flex-1">
+                                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
+                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-[#FFFCF6] border-[#960112]/70 text-[#960112]">
+                                      <span className="w-4 h-4 flex items-center justify-center shrink-0">
+                                        {renderPlatformBrandIcon(soc.icon, soc.title)}
+                                      </span>
+                                      <span>{isGroup ? 'مجموعة طلابية' : 'حساب رسمي'}</span>
+                                    </span>
+                                  </div>
+
+                                  <h3 className="text-[15px] sm:text-base font-black leading-snug text-[#1F0A0C] group-hover:text-[#960112] transition-colors min-h-[2.6rem] line-clamp-2">
+                                    {soc.title}
+                                  </h3>
+                                </div>
+
+                                <div className="mt-auto pt-3 border-t border-[#960112]/20 w-full">
+                                  <div className="w-full min-h-[48px] px-3.5 py-2 rounded-xl border border-[#960112] bg-[#FFFCF6] group-hover:bg-[#960112] text-[#960112] group-hover:text-[#FFFCF6] flex items-center justify-between gap-2 text-xs sm:text-[13px] font-black transition-colors shadow-[0_2px_8px_-4px_rgba(150,1,18,0.16)]">
+                                    <span className="inline-flex items-center gap-1.5">
+                                      <ExternalLink strokeWidth={1.85} className="w-3.5 h-3.5 shrink-0" />
+                                      <span>{isGroup ? 'الدخول للمجموعة' : 'فتح الصفحة'}</span>
+                                    </span>
+                                    <ArrowLeft
+                                      strokeWidth={2}
+                                      className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-1"
+                                    />
+                                  </div>
+                                </div>
+                              </a>
+                            </TiltCard>
+                          </Reveal>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               </section>

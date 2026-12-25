@@ -7,20 +7,23 @@ interface RevealProps {
   className?: string;
   delayMs?: number;
   variant?: RevealVariant;
+  bidirectional?: boolean;
 }
 
 /**
  * ظهور سينمائي سلس للعناصر عند التمرير (rise / scale / slide / blur)
- * مستوحى من حركة Immersive Garden و NEOM مع احترام كامل لـ prefers-reduced-motion.
+ * يدعم الحركة ثنائية الاتجاه (ظهور ورجوع عند التمرير للأعلى والأسفل) مع احترام prefers-reduced-motion.
  */
 export const Reveal: React.FC<RevealProps> = ({
   children,
   className = '',
   delayMs = 0,
   variant = 'rise',
+  bidirectional,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
+  const isBidirectional = bidirectional ?? variant === 'blur';
 
   useEffect(() => {
     const el = ref.current;
@@ -33,17 +36,26 @@ export const Reveal: React.FC<RevealProps> = ({
 
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          setVisible(true);
-          observer.disconnect();
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setVisible(true);
+            if (!isBidirectional) {
+              observer.disconnect();
+            }
+          } else if (isBidirectional) {
+            setVisible(false);
+          }
         }
       },
-      { threshold: 0.06, rootMargin: '0px 0px -36px 0px' }
+      {
+        threshold: isBidirectional ? 0.02 : 0.06,
+        rootMargin: isBidirectional ? '24px 0px -18px 0px' : '0px 0px -36px 0px',
+      }
     );
 
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [isBidirectional]);
 
   const variantClass =
     variant === 'scale'

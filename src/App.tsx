@@ -105,6 +105,20 @@ export default function App() {
   const curtainSwapTimerRef = useRef<number | null>(null);
   const curtainEndTimerRef = useRef<number | null>(null);
   const heroContentRef = useRef<HTMLDivElement | null>(null);
+  const heroTitleBeforeRef = useRef<HTMLSpanElement | null>(null);
+  const heroTitleHighlightRef = useRef<HTMLSpanElement | null>(null);
+  const heroDividerRef = useRef<HTMLDivElement | null>(null);
+  const heroSubtitleRef = useRef<HTMLParagraphElement | null>(null);
+  const [heroMotionDelayMs] = useState<number>(() => {
+    if (typeof window === 'undefined') return 0;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return 0;
+    if (config.fxEnableIntro === false) return 0;
+    try {
+      return sessionStorage.getItem('eng_portal_intro_seen_v2') === '1' ? 0 : 920;
+    } catch {
+      return 0;
+    }
+  });
 
   // حالات الدخول الإداري (محفوظة بالكامل)
   const [adminAuth, setAdminAuth] = useState<{
@@ -165,33 +179,88 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [adminAuth, config.fxEnableSpotlight]);
 
-  // حركة عمق سينمائية لمحتوى الواجهة الرئيسية (Hero) أثناء التمرير
+  const isHomeHeroVisible =
+    !adminAuth &&
+    !searchQuery.trim() &&
+    !showFavouritesView &&
+    !selectedDepartment &&
+    !showSpecializationsHub &&
+    !selectedCategory;
+
+  // حركة تمرير حية ذهاباً وإياباً (مستوحاة من Lusion) لعنوان الهيدر والوصف
   useEffect(() => {
-    if (adminAuth || typeof window === 'undefined') return;
+    if (!isHomeHeroVisible || typeof window === 'undefined') return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
     let rafId = 0;
+    let currentY = Math.min(window.scrollY || 0, 320);
+    let targetY = currentY;
 
-    const updateHero = () => {
+    const applyHeroScroll = (yVal: number, vel: number) => {
+      const p = Math.max(0, Math.min(1, yVal / 260));
+      const skew = Math.max(-3.6, Math.min(3.6, vel * 0.045));
+
+      const contentEl = heroContentRef.current;
+      if (contentEl) {
+        contentEl.style.transform = `translate3d(0, ${(yVal * 0.14).toFixed(1)}px, 0)`;
+      }
+
+      const beforeEl = heroTitleBeforeRef.current;
+      if (beforeEl) {
+        beforeEl.style.transform = `translate3d(${(p * 30).toFixed(1)}px, ${(-p * 28).toFixed(1)}px, 0) skewY(${(skew * 0.55).toFixed(2)}deg)`;
+        beforeEl.style.opacity = String(Math.max(0.08, 1 - p * 0.92).toFixed(3));
+      }
+
+      const highlightEl = heroTitleHighlightRef.current;
+      if (highlightEl) {
+        highlightEl.style.transform = `translate3d(${(-p * 30).toFixed(1)}px, ${(-p * 40).toFixed(1)}px, 0) scale(${(1 + p * 0.07).toFixed(3)}) skewY(${(-skew * 0.65).toFixed(2)}deg)`;
+        highlightEl.style.opacity = String(Math.max(0.1, 1 - p * 0.85).toFixed(3));
+      }
+
+      const dividerEl = heroDividerRef.current;
+      if (dividerEl) {
+        dividerEl.style.transform = `translate3d(0, ${(-p * 22).toFixed(1)}px, 0) scaleX(${(1 + p * 1.65).toFixed(3)})`;
+        dividerEl.style.opacity = String(Math.max(0, 1 - p * 1.05).toFixed(3));
+      }
+
+      const subEl = heroSubtitleRef.current;
+      if (subEl) {
+        const clipBottom = (p * 52).toFixed(1);
+        subEl.style.transform = `translate3d(0, ${(-p * 22).toFixed(1)}px, 0) scale(${(1 - p * 0.03).toFixed(3)}) skewY(${(skew * 0.35).toFixed(2)}deg)`;
+        subEl.style.opacity = String(Math.max(0.06, 1 - p * 0.94).toFixed(3));
+        subEl.style.clipPath = `inset(0 -8px ${clipBottom}% -8px)`;
+        subEl.style.filter = p > 0.02 ? `blur(${(p * 2.2).toFixed(2)}px)` : 'none';
+      }
+    };
+
+    const tick = () => {
       rafId = 0;
-      const el = heroContentRef.current;
-      if (!el) return;
-      const y = Math.min(window.scrollY || 0, 420);
-      const ratio = y / 420;
-      el.style.transform = `translate3d(0, ${(y * 0.22).toFixed(1)}px, 0) scale(${(1 - ratio * 0.04).toFixed(3)})`;
-      el.style.opacity = String(Math.max(0.28, 1 - ratio * 0.85).toFixed(3));
+      const diff = targetY - currentY;
+      currentY += diff * 0.14;
+      applyHeroScroll(currentY, diff);
+
+      if (Math.abs(diff) > 0.2) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        currentY = targetY;
+        applyHeroScroll(currentY, 0);
+      }
     };
 
-    const schedule = () => {
-      if (!rafId) rafId = requestAnimationFrame(updateHero);
+    const onScroll = () => {
+      targetY = Math.min(window.scrollY || 0, 320);
+      if (!rafId) {
+        rafId = requestAnimationFrame(tick);
+      }
     };
 
-    updateHero();
-    window.addEventListener('scroll', schedule, { passive: true });
+    applyHeroScroll(currentY, 0);
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
-      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('scroll', onScroll);
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [adminAuth]);
+  }, [isHomeHeroVisible]);
 
   // تسجيل الخروج التلقائي من لوحة الإدارة بعد 30 دقيقة من عدم النشاط
   useEffect(() => {
@@ -987,18 +1056,73 @@ export default function App() {
                 ref={heroContentRef}
                 className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-13 will-change-transform"
               >
-                <div className="max-w-3xl mx-auto text-center space-y-3.5 animate-fadeIn">
-                  <h1 className="text-[clamp(1.22rem,4.9vw,2.7rem)] font-black text-white leading-[1.3] whitespace-nowrap">
-                    <span>{config.heroTitleBefore ?? PORTAL_CONFIG.hero.titleBefore}</span>{' '}
-                    <span className="text-[#FFA800]">
-                      {config.heroTitleHighlight ?? PORTAL_CONFIG.hero.titleHighlight}
-                    </span>
-                  </h1>
+                {(() => {
+                  const heroBeforeText = (config.heroTitleBefore ?? PORTAL_CONFIG.hero.titleBefore).trim();
+                  const heroHighlightText = (config.heroTitleHighlight ?? PORTAL_CONFIG.hero.titleHighlight).trim();
+                  const heroSubtitleText = (config.heroSubtitle ?? config.introText ?? PORTAL_CONFIG.hero.subtitle).trim();
+                  const heroBeforeWords = heroBeforeText ? heroBeforeText.split(/\s+/) : [];
+                  const heroSubtitleWords = heroSubtitleText ? heroSubtitleText.split(/\s+/) : [];
+                  const highlightDelayMs = heroMotionDelayMs + heroBeforeWords.length * 75 + 90;
 
-                  <p className="text-xs sm:text-[15px] font-medium text-[#FFFCF6]/90 leading-[1.85] max-w-3xl mx-auto">
-                    {config.heroSubtitle ?? config.introText ?? PORTAL_CONFIG.hero.subtitle}
-                  </p>
-                </div>
+                  return (
+                    <div className="max-w-3xl mx-auto text-center space-y-3.5">
+                      <h1 className="text-[clamp(1.22rem,4.9vw,2.7rem)] font-black text-white leading-[1.3] whitespace-nowrap">
+                        <span ref={heroTitleBeforeRef} className="inline-block will-change-transform">
+                          {heroBeforeWords.map((word, idx) => (
+                            <React.Fragment key={`${word}-${idx}`}>
+                              <span
+                                className="inline-block hero-word-reveal"
+                                style={{ animationDelay: `${heroMotionDelayMs + idx * 75}ms` }}
+                              >
+                                {word}
+                              </span>{' '}
+                            </React.Fragment>
+                          ))}
+                        </span>
+                        {heroHighlightText && (
+                          <span ref={heroTitleHighlightRef} className="inline-block will-change-transform">
+                            <span
+                              className="inline-block hero-highlight-reveal"
+                              style={{ animationDelay: `${highlightDelayMs}ms, ${highlightDelayMs + 700}ms` }}
+                            >
+                              {heroHighlightText}
+                            </span>
+                          </span>
+                        )}
+                      </h1>
+
+                      <div
+                        ref={heroDividerRef}
+                        aria-hidden="true"
+                        className="will-change-transform"
+                      >
+                        <div
+                          className="mx-auto w-24 sm:w-32 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#FFA800] to-transparent hero-divider-expand"
+                          style={{ animationDelay: `${highlightDelayMs + 140}ms` }}
+                        />
+                      </div>
+
+                      {heroSubtitleWords.length > 0 && (
+                        <p
+                          ref={heroSubtitleRef}
+                          className="text-xs sm:text-[15px] font-medium text-[#FFFCF6]/90 leading-[1.85] max-w-3xl mx-auto will-change-transform"
+                        >
+                          {heroSubtitleWords.map((word, idx) => (
+                            <React.Fragment key={`sub-${idx}`}>
+                              <span
+                                className="inline-block hero-desc-word-reveal"
+                                style={{ animationDelay: `${highlightDelayMs + 180 + Math.min(idx, 36) * 20}ms` }}
+                              >
+                                {word}
+                              </span>
+                              {idx < heroSubtitleWords.length - 1 ? ' ' : ''}
+                            </React.Fragment>
+                          ))}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* صف الإحصائيات الاختياري في حال تفعيله من لوحة التحكم */}
                 {showHeroStats && (

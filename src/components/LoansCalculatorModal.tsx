@@ -29,24 +29,24 @@ export const LoansCalculatorModal: React.FC<LoansCalculatorModalProps> = ({ onCl
         
         <button
           onClick={onClose}
-          className="absolute top-5 left-5 p-2 bg-[#FDF7ED] hover:bg-[#FFA800] text-[#5E000B] rounded-full transition shadow"
+          className="absolute top-5 left-5 p-2 bg-[#FDF7ED] hover:bg-[#FFA800] text-[#3F0007] rounded-full transition shadow"
         >
           <X className="w-5 h-5" />
         </button>
 
         <div className="flex items-center gap-3 mb-6">
-          <div className="w-12 h-12 bg-[#5E000B] text-[#FFA800] rounded-2xl flex items-center justify-center shadow">
+          <div className="w-12 h-12 bg-[#3F0007] text-[#FFA800] rounded-2xl flex items-center justify-center shadow">
             <Award className="w-6 h-6" />
           </div>
           <div>
-            <h2 className="text-xl font-black text-[#5E000B]">حاسبة نقاط القروض والمنح</h2>
+            <h2 className="text-xl font-black text-[#3F0007]">حاسبة نقاط القروض والمنح</h2>
             <p className="text-xs text-gray-600">لجميع الكليات والجامعات الحكومية الأردنية</p>
           </div>
         </div>
 
         <div className="space-y-4 mb-6">
           <div>
-            <label className="block text-xs font-bold text-[#5E000B] mb-1">دخل الأسرة الشهري (دينار):</label>
+            <label className="block text-xs font-bold text-[#3F0007] mb-1">دخل الأسرة الشهري (دينار):</label>
             <input
               type="number"
               value={income}
@@ -56,7 +56,7 @@ export const LoansCalculatorModal: React.FC<LoansCalculatorModalProps> = ({ onCl
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#5E000B] mb-1">عدد الإخوة الدارسين في الجامعات:</label>
+            <label className="block text-xs font-bold text-[#3F0007] mb-1">عدد الإخوة الدارسين في الجامعات:</label>
             <input
               type="number"
               value={siblingsInUni}
@@ -66,7 +66,7 @@ export const LoansCalculatorModal: React.FC<LoansCalculatorModalProps> = ({ onCl
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#5E000B] mb-1">المعدل التراكمي (من 4.0):</label>
+            <label className="block text-xs font-bold text-[#3F0007] mb-1">المعدل التراكمي (من 4.0):</label>
             <input
               type="number"
               step="0.01"
@@ -78,7 +78,7 @@ export const LoansCalculatorModal: React.FC<LoansCalculatorModalProps> = ({ onCl
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#5E000B] mb-1">البعد عن الجامعة (كم):</label>
+            <label className="block text-xs font-bold text-[#3F0007] mb-1">البعد عن الجامعة (كم):</label>
             <input
               type="number"
               value={distance}
@@ -88,7 +88,7 @@ export const LoansCalculatorModal: React.FC<LoansCalculatorModalProps> = ({ onCl
           </div>
         </div>
 
-        <div className="bg-[#5E000B] text-white p-5 rounded-2xl text-center shadow-lg">
+        <div className="bg-[#3F0007] text-white p-5 rounded-2xl text-center shadow-lg">
           <div className="text-xs text-[#FFA800] font-bold mb-1">مجموع النقاط التقديري</div>
           <div className="text-4xl font-black">{totalPoints} نقطة</div>
           <div className="text-[11px] text-[#FFFCF6]/80 mt-2">هذا تقدير تقريبي للمساعدة في حساب فرصة المنافسة للمنح والقروض.</div>

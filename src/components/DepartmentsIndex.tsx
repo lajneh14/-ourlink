@@ -251,7 +251,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
               <button
                 type="button"
                 onClick={onOpenHub}
-                className="self-start sm:self-auto text-xs sm:text-sm font-bold text-[#960112] hover:text-[#74000D] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+                className="self-start sm:self-auto text-xs sm:text-sm font-bold text-[#6A000C] hover:text-[#480008] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
               >
                 <span>{compassAllLabel}</span>
                 <ArrowLeft strokeWidth={1.75} className="w-4 h-4" />
@@ -279,17 +279,17 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
             >
               <defs>
                 <linearGradient id="dialActiveSectorGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#960112" />
-                  <stop offset="100%" stopColor="#74000D" />
+                  <stop offset="0%" stopColor="#6A000C" />
+                  <stop offset="100%" stopColor="#480008" />
                 </linearGradient>
                 <radialGradient id="dialCenterHubGrad" cx="40%" cy="35%" r="70%">
-                  <stop offset="0%" stopColor="#960112" />
-                  <stop offset="100%" stopColor="#6D000D" />
+                  <stop offset="0%" stopColor="#6A000C" />
+                  <stop offset="100%" stopColor="#440007" />
                 </radialGradient>
                 <linearGradient id="dialSweepGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stopColor="#960112" stopOpacity="0" />
-                  <stop offset="65%" stopColor="#960112" stopOpacity="0.65" />
-                  <stop offset="100%" stopColor="#74000D" stopOpacity="0.95" />
+                  <stop offset="0%" stopColor="#6A000C" stopOpacity="0" />
+                  <stop offset="65%" stopColor="#6A000C" stopOpacity="0.65" />
+                  <stop offset="100%" stopColor="#480008" stopOpacity="0.95" />
                 </linearGradient>
                 <filter id="dialSoftShadow" x="-12%" y="-12%" width="124%" height="124%">
                   <feDropShadow
@@ -317,7 +317,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                 cy={cy}
                 r={254}
                 fill="none"
-                stroke="#960112"
+                stroke="#6A000C"
                 strokeOpacity="0.62"
                 strokeWidth="1.25"
               />
@@ -331,7 +331,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                   strokeWidth="2.8"
                   strokeLinecap="round"
                 />
-                <circle cx={polarToCartesian(cx, cy, 254, 56).x} cy={polarToCartesian(cx, cy, 254, 56).y} r="3" fill="#960112" />
+                <circle cx={polarToCartesian(cx, cy, 254, 56).x} cy={polarToCartesian(cx, cy, 254, 56).y} r="3" fill="#6A000C" />
               </g>
 
               {/* حلقة التقطيع الخارجية تدور ببطء شديد لإحساس أداة القياس الحية */}
@@ -340,7 +340,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                 cy={cy}
                 r={241}
                 fill="none"
-                stroke="rgba(150, 1, 18, 0.42)"
+                stroke="rgba(90, 0, 10, 0.42)"
                 strokeWidth="1.2"
                 strokeDasharray="3 6"
                 className="compass-ring-slow"
@@ -360,10 +360,10 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                     y2={p2.y}
                     stroke={
                       t.sectorEdge
-                        ? 'rgba(150, 1, 18, 0.78)'
+                        ? 'rgba(90, 0, 10, 0.78)'
                         : t.major
-                        ? 'rgba(150, 1, 18, 0.48)'
-                        : 'rgba(150, 1, 18, 0.28)'
+                        ? 'rgba(90, 0, 10, 0.48)'
+                        : 'rgba(90, 0, 10, 0.28)'
                     }
                     strokeWidth={t.sectorEdge ? 1.6 : 1}
                   />
@@ -458,7 +458,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                       <path
                         d={pathD}
                         fill={isActive ? 'url(#dialActiveSectorGrad)' : '#F9F1E2'}
-                        stroke="#960112"
+                        stroke="#6A000C"
                         strokeOpacity={isActive ? 1 : 0.62}
                         strokeWidth={isActive ? 1.8 : 1.1}
                         className="transition-[fill,stroke] duration-300 ease-out"
@@ -469,7 +469,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                           key={`rim-${dept.id}-${activeIndex}`}
                           d={outerRimD}
                           fill="none"
-                          stroke="#5E000B"
+                          stroke="#3F0007"
                           strokeWidth="3.5"
                           strokeLinecap="round"
                           className="compass-rim-active"
@@ -482,7 +482,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                         y={numPos.y}
                         textAnchor="middle"
                         dominantBaseline="central"
-                        fill={isActive ? '#FFA800' : 'rgba(150, 1, 18, 0.85)'}
+                        fill={isActive ? '#FFA800' : 'rgba(90, 0, 10, 0.85)'}
                         fontSize="14"
                         fontWeight="900"
                         className="transition-colors duration-300"
@@ -524,7 +524,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                 cy={cy}
                 r={83}
                 fill="none"
-                stroke="#960112"
+                stroke="#6A000C"
                 strokeWidth="1.5"
                 className="compass-hub-halo"
                 aria-hidden="true"
@@ -540,7 +540,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
               >
                 <polygon
                   points={`${cx},${cy - 93} ${cx - 8},${cy - 76} ${cx + 8},${cy - 76}`}
-                  fill="#74000D"
+                  fill="#480008"
                 />
                 <circle cx={cx} cy={cy - 82} r="2" fill="#FFFCF6" />
               </g>
@@ -552,7 +552,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                 cy={cy}
                 r={73}
                 fill="url(#dialCenterHubGrad)"
-                stroke="#5E000B"
+                stroke="#3F0007"
                 strokeWidth="2.5"
               />
               <circle
@@ -560,7 +560,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                 cy={cy}
                 r={64}
                 fill="none"
-                stroke="rgba(116, 0, 13, 0.55)"
+                stroke="rgba(60, 0, 7, 0.55)"
                 strokeWidth="1.15"
                 strokeDasharray="3 5"
                 className="compass-ring-reverse"
@@ -594,17 +594,17 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                 type="button"
                 key={activeDept.id}
                 onClick={() => onSelectDepartment(activeDept)}
-                className="compass-center-text group w-full max-w-lg min-h-[52px] inline-flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-4 sm:px-5 py-2.5 text-right rounded-2xl bg-[#F9F1E2]/75 hover:bg-[#F9F1E2] border border-[#960112]/30 hover:border-[#960112] transition-all cursor-pointer touch-manipulation"
+                className="compass-center-text group w-full max-w-lg min-h-[52px] inline-flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-4 sm:px-5 py-2.5 text-right rounded-2xl bg-[#F9F1E2]/75 hover:bg-[#F9F1E2] border border-[#6A000C]/30 hover:border-[#6A000C] transition-all cursor-pointer touch-manipulation"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <span
                     dir="ltr"
-                    className="text-[11px] font-black font-mono text-[#960112] tabular-nums shrink-0"
+                    className="text-[11px] font-black font-mono text-[#6A000C] tabular-nums shrink-0"
                   >
                     {idxLabel}
                   </span>
-                  <span aria-hidden="true" className="h-4 w-px bg-[#960112]/25 shrink-0" />
-                  <span className="text-sm sm:text-[15px] font-black text-[#1F0A0C] group-hover:text-[#960112] transition-colors truncate">
+                  <span aria-hidden="true" className="h-4 w-px bg-[#6A000C]/25 shrink-0" />
+                  <span className="text-sm sm:text-[15px] font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors truncate">
                     {activeDept.name}
                   </span>
                   {activeSubsCount > 0 && (
@@ -613,7 +613,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                     </span>
                   )}
                 </div>
-                <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[#960112] group-hover:text-[#74000D] shrink-0">
+                <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[#6A000C] group-hover:text-[#480008] shrink-0">
                   <span>استكشاف</span>
                   <ArrowLeft strokeWidth={2.1} className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
                 </span>

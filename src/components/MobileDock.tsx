@@ -38,7 +38,7 @@ export const MobileDock: React.FC<MobileDockProps> = ({
       aria-label="شريط التنقل السريع للهاتف"
       className="md:hidden fixed bottom-0 inset-x-0 z-40 px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))] pointer-events-none"
     >
-      <div className="pointer-events-auto mx-auto max-w-md rounded-2xl bg-[#5C000B]/92 backdrop-blur-xl border border-white/15 shadow-[0_12px_36px_-6px_rgba(31,10,12,0.5)] px-1.5 py-1 flex items-center justify-between gap-1">
+      <div className="pointer-events-auto mx-auto max-w-md rounded-2xl bg-[#420007]/92 backdrop-blur-xl border border-white/15 shadow-[0_12px_36px_-6px_rgba(31,10,12,0.5)] px-1.5 py-1 flex items-center justify-between gap-1">
         <button type="button" onClick={onHome} className={itemClass(activeView === 'home')} aria-label="الرئيسية">
           <Home className="w-[18px] h-[18px]" strokeWidth={activeView === 'home' ? 2.25 : 1.75} />
           <span className="truncate">الرئيسية</span>

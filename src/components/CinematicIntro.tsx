@@ -56,7 +56,7 @@ export const CinematicIntro: React.FC<CinematicIntroProps> = ({ logoUrl, enabled
     <div
       role="presentation"
       onClick={() => setPhase('done')}
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#5C000B] text-[#FFFCF6] select-none cursor-pointer transition-all duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] ${
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#420007] text-[#FFFCF6] select-none cursor-pointer transition-all duration-500 ease-[cubic-bezier(0.76,0,0.24,1)] ${
         phase === 'leaving' ? '-translate-y-full opacity-95' : 'translate-y-0 opacity-100'
       }`}
     >

@@ -202,7 +202,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
       {/* Toast Notification */}
       {toast && (
-        <div className="fixed bottom-6 left-6 z-50 bg-[#5E000B] text-[#FFA800] px-6 py-3 rounded-2xl shadow-2xl border-2 border-[#FFA800] font-bold flex items-center gap-2 animate-bounce">
+        <div className="fixed bottom-6 left-6 z-50 bg-[#3F0007] text-[#FFA800] px-6 py-3 rounded-2xl shadow-2xl border-2 border-[#FFA800] font-bold flex items-center gap-2 animate-bounce">
           <Check className="w-5 h-5" />
           <span>{toast}</span>
         </div>
@@ -233,15 +233,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
       )}
 
       {/* Top Banner */}
-      <div className="bg-[#5E000B] text-white rounded-3xl p-6 md:p-8 mb-6 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4 border-2 border-[#FFA800]">
+      <div className="bg-[#3F0007] text-white rounded-3xl p-6 md:p-8 mb-6 shadow-xl flex flex-col md:flex-row items-center justify-between gap-4 border-2 border-[#FFA800]">
         <div className="flex items-center gap-4">
-          <div className="w-16 h-16 bg-[#FFA800] text-[#5E000B] rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg">
+          <div className="w-16 h-16 bg-[#FFA800] text-[#3F0007] rounded-2xl flex items-center justify-center font-black text-2xl shadow-lg">
             <Shield className="w-8 h-8" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-black">لوحة تحكم المسؤولين</h1>
-              <span className="bg-[#960112] text-[#FFA800] text-xs px-3 py-1 rounded-full border border-[#FFA800]/40 font-bold">
+              <span className="bg-[#6A000C] text-[#FFA800] text-xs px-3 py-1 rounded-full border border-[#FFA800]/40 font-bold">
                 {isMaster
                   ? 'الأدمن المخفي (المالك الرئيسي - صلاحيات مطلقة)'
                   : isSuper
@@ -274,7 +274,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               setUserBackups(db.getUserBackups());
               showToast(synced ? 'تم تحديث ومزامنة البيانات مع السحابة بنجاح' : 'تم تحديث البيانات المحلية (تأكد من الاتصال للمزامنة السحابية)');
             }}
-            className="px-4 py-2.5 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition border border-[#FFA800]/30 shadow"
+            className="px-4 py-2.5 bg-[#6A000C] hover:bg-[#480008] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition border border-[#FFA800]/30 shadow"
           >
             <RefreshCw className="w-4 h-4 text-[#FFA800]" />
             <span>تحديث</span>
@@ -293,7 +293,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
       {!isMaster && canEditContent && isDraftPending && (
         <div className="mb-6 bg-amber-50 border-2 border-[#FFA800] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md animate-fadeIn">
           <div>
-            <div className="font-black text-sm text-[#5E000B]">يوجد تعديلات محفوظة كمسودة (غير منشورة بعد)</div>
+            <div className="font-black text-sm text-[#3F0007]">يوجد تعديلات محفوظة كمسودة (غير منشورة بعد)</div>
             <p className="text-xs text-gray-700 mt-0.5">
               تعديلاتك تُحفظ مؤقتاً في المسودة ولن تظهر للطلاب حتى تضغط على "رفع على الموقع وتعميمه".
             </p>
@@ -343,21 +343,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
         <div
           className={`mb-6 rounded-2xl p-4 sm:p-5 border-2 transition-colors shadow-sm ${
             config.maintenanceMode
-              ? 'bg-red-50 border-[#960112]'
+              ? 'bg-red-50 border-[#6A000C]'
               : 'bg-[#FFFCF6] border-[#ECDBC0]'
           }`}
         >
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <Wrench className="w-4 h-4 text-[#960112] shrink-0" />
-                <span className="text-sm font-black text-[#5E000B]">
+                <Wrench className="w-4 h-4 text-[#6A000C] shrink-0" />
+                <span className="text-sm font-black text-[#3F0007]">
                   حالة الموقع ووضع الصيانة (للسوبر أدمن والمخفي)
                 </span>
                 <span
                   className={`text-[11px] font-black px-2.5 py-0.5 rounded-full ${
                     config.maintenanceMode
-                      ? 'bg-[#960112] text-white'
+                      ? 'bg-[#6A000C] text-white'
                       : 'bg-emerald-100 text-emerald-800'
                   }`}
                 >
@@ -413,7 +413,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                 className={`px-4 py-2.5 rounded-xl text-xs font-black transition shadow cursor-pointer shrink-0 ${
                   config.maintenanceMode
                     ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                    : 'bg-[#960112] hover:bg-[#74000E] text-white'
+                    : 'bg-[#6A000C] hover:bg-[#480008] text-white'
                 }`}
               >
                 {config.maintenanceMode ? 'إلغاء الصيانة وتشغيل الموقع' : 'تعطيل الموقع (تحت الصيانة)'}
@@ -434,7 +434,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     syncAfterSave(false);
                     showToast('تم حفظ نص رسالة الصيانة');
                   }}
-                  className="px-3.5 py-2.5 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] rounded-xl text-xs font-black cursor-pointer shrink-0"
+                  className="px-3.5 py-2.5 bg-[#FFA800] hover:bg-[#e69800] text-[#3F0007] rounded-xl text-xs font-black cursor-pointer shrink-0"
                 >
                   حفظ النص
                 </button>
@@ -451,7 +451,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             <button
               onClick={() => setActiveTab('categories')}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
-                activeTab === 'categories' ? 'bg-[#960112] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+                activeTab === 'categories' ? 'bg-[#6A000C] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
               }`}
             >
               <Layers className="w-4 h-4 text-[#FFA800]" />
@@ -461,7 +461,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             <button
               onClick={() => setActiveTab('calendar')}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
-                activeTab === 'calendar' ? 'bg-[#960112] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+                activeTab === 'calendar' ? 'bg-[#6A000C] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
               }`}
             >
               <Calendar className="w-4 h-4 text-[#FFA800]" />
@@ -471,7 +471,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             <button
               onClick={() => setActiveTab('departments')}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
-                activeTab === 'departments' ? 'bg-[#960112] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+                activeTab === 'departments' ? 'bg-[#6A000C] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
               }`}
             >
               <Settings className="w-4 h-4 text-[#FFA800]" />
@@ -481,7 +481,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             <button
               onClick={() => setActiveTab('social')}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
-                activeTab === 'social' ? 'bg-[#960112] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+                activeTab === 'social' ? 'bg-[#6A000C] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
               }`}
             >
               <Share2 className="w-4 h-4 text-[#FFA800]" />
@@ -491,7 +491,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             <button
               onClick={() => setActiveTab('layout')}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
-                activeTab === 'layout' ? 'bg-[#960112] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+                activeTab === 'layout' ? 'bg-[#6A000C] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
               }`}
             >
               <Palette className="w-4 h-4 text-[#FFA800]" />
@@ -501,7 +501,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             <button
               onClick={() => setActiveTab('texts')}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
-                activeTab === 'texts' ? 'bg-[#960112] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+                activeTab === 'texts' ? 'bg-[#6A000C] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
               }`}
             >
               <Settings className="w-4 h-4 text-[#FFA800]" />
@@ -513,7 +513,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
         <button
           onClick={() => setActiveTab('analytics')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
-            activeTab === 'analytics' ? 'bg-[#960112] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+            activeTab === 'analytics' ? 'bg-[#6A000C] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
           }`}
         >
           <BarChart3 className="w-4 h-4 text-[#FFA800]" />
@@ -525,7 +525,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             <button
               onClick={() => setActiveTab('footer')}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
-                activeTab === 'footer' ? 'bg-[#5E000B] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+                activeTab === 'footer' ? 'bg-[#3F0007] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
               }`}
             >
               <Palette className="w-4 h-4 text-[#FFA800]" />
@@ -535,7 +535,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             <button
               onClick={() => setActiveTab('backups')}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
-                activeTab === 'backups' ? 'bg-[#960112] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+                activeTab === 'backups' ? 'bg-[#6A000C] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
               }`}
             >
               <RotateCcw className="w-4 h-4 text-[#FFA800]" />
@@ -545,7 +545,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             <button
               onClick={() => setActiveTab('users')}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
-                activeTab === 'users' ? 'bg-[#5E000B] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+                activeTab === 'users' ? 'bg-[#3F0007] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
               }`}
             >
               <Users className="w-4 h-4 text-[#FFA800]" />
@@ -556,7 +556,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               <button
                 onClick={() => setActiveTab('master_tools')}
                 className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
-                  activeTab === 'master_tools' ? 'bg-[#5E000B] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+                  activeTab === 'master_tools' ? 'bg-[#3F0007] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
                 }`}
               >
                 <Database className="w-4 h-4 text-[#FFA800]" />
@@ -567,7 +567,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             <button
               onClick={() => setActiveTab('logs')}
               className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
-                activeTab === 'logs' ? 'bg-[#960112] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
+                activeTab === 'logs' ? 'bg-[#6A000C] text-white shadow' : 'text-gray-700 hover:bg-gray-100'
               }`}
             >
               <History className="w-4 h-4 text-[#FFA800]" />
@@ -582,7 +582,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
         <div className="space-y-6 animate-fadeIn">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h2 className="text-xl font-black text-[#5E000B]">إحصائيات الزيارات والاستخدام الفعلي</h2>
+              <h2 className="text-xl font-black text-[#3F0007]">إحصائيات الزيارات والاستخدام الفعلي</h2>
               <p className="text-xs text-gray-600">تُحسب هذه الأرقام بشكل حقيقي عند دخول الطلاب واستخدام أدوات الموقع.</p>
             </div>
             {isMaster && (
@@ -609,14 +609,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
               <div className="text-gray-500 text-xs font-bold mb-1">عدد الزوار (من دخل الموقع)</div>
-              <div className="text-3xl font-black text-[#960112]">{analytics.totalVisits}</div>
+              <div className="text-3xl font-black text-[#6A000C]">{analytics.totalVisits}</div>
             </div>
 
             <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
               <div className="text-gray-500 text-xs font-bold mb-1">استخدام الحاسبات</div>
               <div className="text-xs space-y-1 mt-2 text-gray-700 font-bold">
-                <div>حاسبة المعدل: <span className="text-[#960112]">{analytics.calculatorUsage?.gpa || 0}</span></div>
-                <div>حاسبة المنح والقروض: <span className="text-[#960112]">{analytics.calculatorUsage?.loans || 0}</span></div>
+                <div>حاسبة المعدل: <span className="text-[#6A000C]">{analytics.calculatorUsage?.gpa || 0}</span></div>
+                <div>حاسبة المنح والقروض: <span className="text-[#6A000C]">{analytics.calculatorUsage?.loans || 0}</span></div>
               </div>
             </div>
 
@@ -628,9 +628,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
               <div className="text-gray-500 text-xs font-bold mb-1">الأجهزة المستخدمة</div>
               <div className="text-xs space-y-1 mt-2 text-gray-700 font-bold">
-                <div>هاتف: <span className="text-[#960112]">{analytics.deviceStats.mobile}</span></div>
-                <div>كمبيوتر: <span className="text-[#960112]">{analytics.deviceStats.desktop}</span></div>
-                <div>تابلت: <span className="text-[#960112]">{analytics.deviceStats.tablet}</span></div>
+                <div>هاتف: <span className="text-[#6A000C]">{analytics.deviceStats.mobile}</span></div>
+                <div>كمبيوتر: <span className="text-[#6A000C]">{analytics.deviceStats.desktop}</span></div>
+                <div>تابلت: <span className="text-[#6A000C]">{analytics.deviceStats.tablet}</span></div>
               </div>
             </div>
           </div>
@@ -638,7 +638,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             {/* Category visits */}
             <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
-              <h3 className="text-sm font-black text-[#5E000B] mb-3">الأقسام التي تم فتحها</h3>
+              <h3 className="text-sm font-black text-[#3F0007] mb-3">الأقسام التي تم فتحها</h3>
               {analytics.categoryVisits.length === 0 ? (
                 <p className="text-xs text-gray-400 py-4 text-center">لا توجد بيانات استخدام بعد</p>
               ) : (
@@ -649,8 +649,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       const catName = categories.find(c => c.id === cv.categoryId)?.name || cv.categoryId;
                       return (
                         <div key={cv.categoryId} className="flex items-center justify-between text-xs bg-[#FFFCF6] px-3 py-2 rounded-xl border border-[#F6EBDA]">
-                          <span className="font-bold text-[#5E000B] truncate">{catName}</span>
-                          <span className="font-black text-[#960112] shrink-0">{cv.count}</span>
+                          <span className="font-bold text-[#3F0007] truncate">{catName}</span>
+                          <span className="font-black text-[#6A000C] shrink-0">{cv.count}</span>
                         </div>
                       );
                     })}
@@ -660,7 +660,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
             {/* Social clicks */}
             <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
-              <h3 className="text-sm font-black text-[#5E000B] mb-3">نقرات الصفحات والجروبات</h3>
+              <h3 className="text-sm font-black text-[#3F0007] mb-3">نقرات الصفحات والجروبات</h3>
               {!analytics.socialClicks || analytics.socialClicks.length === 0 ? (
                 <p className="text-xs text-gray-400 py-4 text-center">لا توجد نقرات مسجلة بعد</p>
               ) : (
@@ -669,8 +669,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     .sort((a, b) => b.count - a.count)
                     .map(sc => (
                       <div key={sc.id} className="flex items-center justify-between text-xs bg-[#FFFCF6] px-3 py-2 rounded-xl border border-[#F6EBDA]">
-                        <span className="font-bold text-[#5E000B] truncate">{sc.title}</span>
-                        <span className="font-black text-[#960112] shrink-0">{sc.count}</span>
+                        <span className="font-bold text-[#3F0007] truncate">{sc.title}</span>
+                        <span className="font-black text-[#6A000C] shrink-0">{sc.count}</span>
                       </div>
                     ))}
                 </div>
@@ -679,7 +679,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
             {/* Popular resources */}
             <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
-              <h3 className="text-sm font-black text-[#5E000B] mb-3">أفرع الأقسام الأكثر فتحاً</h3>
+              <h3 className="text-sm font-black text-[#3F0007] mb-3">أفرع الأقسام الأكثر فتحاً</h3>
               {analytics.popularItems.length === 0 ? (
                 <p className="text-xs text-gray-400 py-4 text-center">لا توجد عناصر مفتوحة بعد</p>
               ) : (
@@ -688,8 +688,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     .sort((a, b) => b.count - a.count)
                     .map(pi => (
                       <div key={pi.itemId} className="flex items-center justify-between text-xs bg-[#FFFCF6] px-3 py-2 rounded-xl border border-[#F6EBDA]">
-                        <span className="font-bold text-[#5E000B] truncate">{pi.title}</span>
-                        <span className="font-black text-[#960112] shrink-0">{pi.count}</span>
+                        <span className="font-bold text-[#3F0007] truncate">{pi.title}</span>
+                        <span className="font-black text-[#6A000C] shrink-0">{pi.count}</span>
                       </div>
                     ))}
                 </div>
@@ -704,7 +704,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-black text-[#5E000B]">إدارة الأقسام والخطط الدراسية والمحتويات</h2>
+              <h2 className="text-xl font-black text-[#3F0007]">إدارة الأقسام والخطط الدراسية والمحتويات</h2>
               <p className="text-xs text-gray-600">يمكنك إظهار أو إخفاء قائمة "الأقسام والخطط الدراسية" بالكامل، أو التحكم بظهور كل قسم وكل خطة دراسية ومحتوى بشكل مستقل.</p>
             </div>
 
@@ -719,7 +719,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       name: 'قسم جديد',
                       description: 'وصف القسم الجديد',
                       iconName: 'Layers',
-                      color: '#5E000B',
+                      color: '#3F0007',
                       order: categories.length + 1,
                       isActive: true
                     };
@@ -732,7 +732,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   }
                 });
               }}
-              className="px-4 py-2 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow shrink-0"
+              className="px-4 py-2 bg-[#6A000C] hover:bg-[#480008] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow shrink-0"
             >
               <Plus className="w-4 h-4 text-[#FFA800]" />
               <span>إضافة قسم جديد</span>
@@ -748,7 +748,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                 {config.showSidebar !== false ? <Eye className="w-5 h-5" /> : <EyeOff className="w-5 h-5" />}
               </div>
               <div>
-                <div className="text-xs sm:text-sm font-black text-[#5E000B]">
+                <div className="text-xs sm:text-sm font-black text-[#3F0007]">
                   ظهور قائمة "الأقسام والخطط الدراسية" في الصفحة الرئيسية:
                   <span className={`mr-2 inline-block px-2.5 py-0.5 rounded-full text-[11px] font-black ${
                     config.showSidebar !== false ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-700'
@@ -901,7 +901,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       <button
                         onClick={() => setExpandedCatAdmin(isCatExpanded ? null : cat.id)}
                         className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1 border transition ${
-                          isCatExpanded ? 'bg-[#5E000B] text-[#FFA800] border-[#FFA800]' : 'bg-white text-[#5E000B] border-gray-300 hover:bg-gray-50'
+                          isCatExpanded ? 'bg-[#3F0007] text-[#FFA800] border-[#FFA800]' : 'bg-white text-[#3F0007] border-gray-300 hover:bg-gray-50'
                         }`}
                       >
                         <FileText className="w-3.5 h-3.5" />
@@ -922,7 +922,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             }
                           });
                         }}
-                        className="px-3 py-1.5 bg-[#960112] text-white rounded-xl text-xs font-bold hover:bg-[#74000E]"
+                        className="px-3 py-1.5 bg-[#6A000C] text-white rounded-xl text-xs font-bold hover:bg-[#480008]"
                       >
                         حفظ
                       </button>
@@ -981,7 +981,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       {/* التحكم بطريقة عرض المعلومات في هذا القسم */}
                       <div className="p-4 rounded-xl bg-white border border-[#ECDBC0] space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="text-xs font-black text-[#5E000B]">
+                          <span className="text-xs font-black text-[#3F0007]">
                             طريقة عرض المعلومات في قسم "{cat.name}"
                           </span>
                           <button
@@ -992,7 +992,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                               syncAfterSave(draftOnly);
                               showToast(draftOnly ? 'تم حفظ إعدادات العرض في المسودة' : 'تم حفظ إعدادات العرض على الموقع');
                             }}
-                            className="px-3 py-1 bg-[#960112] text-white rounded-lg text-[11px] font-bold hover:bg-[#74000E]"
+                            className="px-3 py-1 bg-[#6A000C] text-white rounded-lg text-[11px] font-bold hover:bg-[#480008]"
                           >
                             حفظ إعدادات العرض
                           </button>
@@ -1000,7 +1000,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                           <div>
-                            <label className="block text-[11px] font-bold text-[#5E000B] mb-1">
+                            <label className="block text-[11px] font-bold text-[#3F0007] mb-1">
                               أسلوب العرض في واجهة الطلاب:
                             </label>
                             <select
@@ -1020,7 +1020,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           </div>
 
                           <div>
-                            <label className="block text-[11px] font-bold text-[#5E000B] mb-1">
+                            <label className="block text-[11px] font-bold text-[#3F0007] mb-1">
                               طريقة تقديم المحتوى (نصوص / ملفات / روابط):
                             </label>
                             <select
@@ -1042,7 +1042,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           </div>
                         </div>
 
-                        <label className="flex items-center gap-2 text-xs font-bold text-[#5E000B] cursor-pointer">
+                        <label className="flex items-center gap-2 text-xs font-bold text-[#3F0007] cursor-pointer">
                           <input
                             type="checkbox"
                             checked={Boolean(cat.allowViewerModeSwitch)}
@@ -1050,13 +1050,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                               const checked = e.target.checked;
                               setCategories(categories.map((c) => (c.id === cat.id ? { ...c, allowViewerModeSwitch: checked } : c)));
                             }}
-                            className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                            className="w-3.5 h-3.5 text-[#3F0007] rounded"
                           />
                           <span>السماح للطالب بتبديل طريقة العرض ونوع المحتوى داخل هذا القسم</span>
                         </label>
 
                         <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-gray-100">
-                          <label className="flex items-center gap-2 text-xs font-bold text-[#5E000B] cursor-pointer">
+                          <label className="flex items-center gap-2 text-xs font-bold text-[#3F0007] cursor-pointer">
                             <input
                               type="checkbox"
                               checked={isCalendarCategory(cat)}
@@ -1064,21 +1064,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                 const checked = e.target.checked;
                                 setCategories(categories.map((c) => (c.id === cat.id ? { ...c, showAcademicCalendar: checked } : c)));
                               }}
-                              className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                              className="w-3.5 h-3.5 text-[#3F0007] rounded"
                             />
                             <span>تضمين لوحة التقويم الجامعي والعدّادات التنازلية داخل هذا القسم</span>
                           </label>
                           <button
                             type="button"
                             onClick={() => setActiveTab('calendar')}
-                            className="text-[11px] font-bold text-[#960112] hover:underline"
+                            className="text-[11px] font-bold text-[#6A000C] hover:underline"
                           >
                             تعديل مواعيد التقويم الجامعي ←
                           </button>
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-bold text-[#5E000B] mb-1">
+                          <label className="block text-[11px] font-bold text-[#3F0007] mb-1">
                             نص تعريفي أو ملاحظات حرة تظهر أعلى القسم (اختياري):
                           </label>
                           <textarea
@@ -1096,7 +1096,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         {/* مرفقات وملفات وروابط عامة على مستوى القسم نفسه */}
                         <div className="space-y-2 pt-1 border-t border-gray-200">
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-[11px] font-black text-[#5E000B]">
+                            <span className="text-[11px] font-black text-[#3F0007]">
                               ملفات وروابط ونصوص عامة للقسم ({(cat.attachments || []).length}):
                             </span>
                             <button
@@ -1115,7 +1115,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                   )
                                 );
                               }}
-                              className="px-2.5 py-1 bg-[#5E000B] text-[#FFA800] rounded-lg text-[11px] font-bold flex items-center gap-1"
+                              className="px-2.5 py-1 bg-[#3F0007] text-[#FFA800] rounded-lg text-[11px] font-bold flex items-center gap-1"
                             >
                               <Plus className="w-3 h-3" />
                               <span>إضافة مرفق عام للقسم (نص / ملف / رابط)</span>
@@ -1172,7 +1172,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                     className="md:col-span-4 px-2 py-1 bg-white rounded text-xs border border-gray-300 font-mono"
                                   />
                                   <div className="md:col-span-3 flex items-center justify-end gap-1">
-                                    <label className="cursor-pointer px-2 py-1 bg-white border border-gray-300 text-[#5E000B] rounded text-[10px] font-bold">
+                                    <label className="cursor-pointer px-2 py-1 bg-white border border-gray-300 text-[#3F0007] rounded text-[10px] font-bold">
                                       <span>{att.fileName ? 'تغيير ملف' : 'رفع ملف'}</span>
                                       <input
                                         type="file"
@@ -1236,7 +1236,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       </div>
 
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <span className="text-xs font-black text-[#5E000B]">الأفرع والخطط والمحتويات التابعة لقسم "{cat.name}"</span>
+                        <span className="text-xs font-black text-[#3F0007]">الأفرع والخطط والمحتويات التابعة لقسم "{cat.name}"</span>
                         <div className="flex flex-wrap items-center gap-2">
                           {catResources.length > 0 && (
                             <>
@@ -1309,7 +1309,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                 }
                               });
                             }}
-                            className="px-3 py-1.5 bg-[#5E000B] hover:bg-[#74000E] text-[#FFA800] rounded-xl text-[11px] font-bold flex items-center gap-1"
+                            className="px-3 py-1.5 bg-[#3F0007] hover:bg-[#480008] text-[#FFA800] rounded-xl text-[11px] font-bold flex items-center gap-1"
                           >
                             <Plus className="w-3.5 h-3.5" />
                             <span>إضافة عنصر لهذا القسم</span>
@@ -1318,7 +1318,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       </div>
 
                       {catResources.length === 0 ? (
-                        <p className="text-xs text-[#5E000B]/70 text-center py-3">لا توجد عناصر داخل هذا القسم حتى الآن.</p>
+                        <p className="text-xs text-[#3F0007]/70 text-center py-3">لا توجد عناصر داخل هذا القسم حتى الآن.</p>
                       ) : (
                         <div className="space-y-3">
                           {catResources.map((res) => {
@@ -1398,7 +1398,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                       type="button"
                                       onClick={() => setExpandedResAttach({ ...expandedResAttach, [res.id]: !showAttach })}
                                       className={`px-2 py-1.5 rounded-lg text-[11px] font-bold flex items-center gap-1 border ${
-                                        showAttach ? 'bg-[#5E000B] text-[#FFA800] border-[#FFA800]' : 'bg-[#FFFCF6] text-[#5E000B] border-gray-300'
+                                        showAttach ? 'bg-[#3F0007] text-[#FFA800] border-[#FFA800]' : 'bg-[#FFFCF6] text-[#3F0007] border-gray-300'
                                       }`}
                                       title="تحرير النص والملف والمرفقات المتعددة"
                                     >
@@ -1447,7 +1447,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                           }
                                         });
                                       }}
-                                      className="px-2.5 py-1.5 bg-[#960112] text-white rounded-lg text-[11px] font-bold"
+                                      className="px-2.5 py-1.5 bg-[#6A000C] text-white rounded-lg text-[11px] font-bold"
                                     >
                                       حفظ
                                     </button>
@@ -1478,7 +1478,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                 {showAttach && (
                                   <div className="p-3 bg-[#FFFCF6] rounded-xl border border-[#F6EBDA] space-y-3">
                                     <div>
-                                      <label className="block text-[11px] font-bold text-[#5E000B] mb-1">نص أو محتوى مكتوب مباشر (اختياري):</label>
+                                      <label className="block text-[11px] font-bold text-[#3F0007] mb-1">نص أو محتوى مكتوب مباشر (اختياري):</label>
                                       <textarea
                                         rows={2}
                                         value={res.textContent || ''}
@@ -1493,7 +1493,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                         {res.fileName ? `ملف مرفق: ${res.fileName} (${res.fileSize || ''})` : 'إرفاق ملف مباشر (PDF, Word, Excel, صور - حد أقصى 250KB، وللملفات الأكبر استخدم رابط Drive):'}
                                       </div>
                                       <div className="flex items-center gap-2">
-                                        <label className="cursor-pointer px-3 py-1 bg-[#5E000B] text-[#FFA800] rounded-lg text-[11px] font-bold flex items-center gap-1">
+                                        <label className="cursor-pointer px-3 py-1 bg-[#3F0007] text-[#FFA800] rounded-lg text-[11px] font-bold flex items-center gap-1">
                                           <Upload className="w-3 h-3" />
                                           <span>اختيار ملف</span>
                                           <input
@@ -1542,7 +1542,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                     {/* Sub-attachments list */}
                                     <div className="space-y-2 pt-1">
                                       <div className="flex items-center justify-between">
-                                        <span className="text-[11px] font-black text-[#5E000B]">مرفقات متعددة داخل هذا العنصر ({atts.length}):</span>
+                                        <span className="text-[11px] font-black text-[#3F0007]">مرفقات متعددة داخل هذا العنصر ({atts.length}):</span>
                                         <button
                                           type="button"
                                           onClick={() => {
@@ -1554,7 +1554,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                             };
                                             setResources(resources.map(r => r.id === res.id ? { ...r, attachments: [...atts, newAtt] } : r));
                                           }}
-                                          className="px-2.5 py-1 bg-[#960112] text-white rounded-lg text-[11px] font-bold flex items-center gap-1"
+                                          className="px-2.5 py-1 bg-[#6A000C] text-white rounded-lg text-[11px] font-bold flex items-center gap-1"
                                         >
                                           <Plus className="w-3 h-3 text-[#FFA800]" />
                                           <span>إضافة مرفق (نص / ملف / رابط)</span>
@@ -1604,7 +1604,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                               className="md:col-span-4 px-2 py-1 bg-[#FFFCF6] rounded text-xs border border-gray-300 font-mono"
                                             />
                                             <div className="md:col-span-3 flex items-center justify-end gap-1">
-                                              <label className="cursor-pointer px-2 py-1 bg-[#F9F1E2] text-[#5E000B] rounded text-[10px] font-bold">
+                                              <label className="cursor-pointer px-2 py-1 bg-[#F9F1E2] text-[#3F0007] rounded text-[10px] font-bold">
                                                 <span>{att.fileName ? 'تغيير ملف' : 'رفع ملف'}</span>
                                                 <input
                                                   type="file"
@@ -1680,7 +1680,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-black text-[#5E000B]">إدارة الصفحات والجروبات الرسمية</h2>
+              <h2 className="text-xl font-black text-[#3F0007]">إدارة الصفحات والجروبات الرسمية</h2>
               <p className="text-xs text-gray-600">يمكنك إضافة روابط صفحات أو مجموعات جديدة، إخفائها أو إعادة ترتيبها.</p>
             </div>
 
@@ -1709,7 +1709,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   }
                 });
               }}
-              className="px-4 py-2 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
+              className="px-4 py-2 bg-[#6A000C] hover:bg-[#480008] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
             >
               <Plus className="w-4 h-4 text-[#FFA800]" />
               <span>إضافة رابط جديد</span>
@@ -1749,10 +1749,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       <button
                         type="button"
                         onClick={() => setOpenIconPickerId(isIconPickerOpen ? null : soc.id)}
-                        className="px-2.5 py-1.5 bg-[#5E000B] hover:bg-[#74000E] text-white rounded-xl text-[11px] font-bold flex items-center gap-1.5 border border-[#FFA800]/60 shadow-xs shrink-0"
+                        className="px-2.5 py-1.5 bg-[#3F0007] hover:bg-[#480008] text-white rounded-xl text-[11px] font-bold flex items-center gap-1.5 border border-[#FFA800]/60 shadow-xs shrink-0"
                         title="اختيار أيقونة المنصة"
                       >
-                        <span className="w-5 h-5 rounded-md bg-[#960112] flex items-center justify-center">
+                        <span className="w-5 h-5 rounded-md bg-[#6A000C] flex items-center justify-center">
                           {renderSocialIcon(soc.icon, 'w-3.5 h-3.5 text-[#FFA800]')}
                         </span>
                         <span className="hidden sm:inline">{getSocialIconLabel(soc.icon)}</span>
@@ -1797,7 +1797,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             }
                           });
                         }}
-                        className="px-3 py-1.5 bg-[#960112] text-white rounded-xl text-xs font-bold hover:bg-[#74000E]"
+                        className="px-3 py-1.5 bg-[#6A000C] text-white rounded-xl text-xs font-bold hover:bg-[#480008]"
                       >
                         حفظ
                       </button>
@@ -1850,7 +1850,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   {/* Expanded Visual Icon Picker Grid */}
                   {isIconPickerOpen && (
                     <div className="p-3 bg-white rounded-xl border border-[#ECDBC0] space-y-2 animate-fadeIn">
-                      <div className="text-[11px] font-black text-[#5E000B]">اختر أيقونة المنصة (اضغط "حفظ" بعد الاختيار لتثبيتها):</div>
+                      <div className="text-[11px] font-black text-[#3F0007]">اختر أيقونة المنصة (اضغط "حفظ" بعد الاختيار لتثبيتها):</div>
                       <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2">
                         {SOCIAL_ICON_OPTIONS.map((opt) => {
                           const isSelected =
@@ -1869,13 +1869,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                               }}
                               className={`p-2 rounded-xl border text-[11px] font-bold flex flex-col items-center gap-1.5 transition ${
                                 isSelected
-                                  ? 'bg-[#5E000B] text-[#FFA800] border-[#FFA800] shadow-sm'
+                                  ? 'bg-[#3F0007] text-[#FFA800] border-[#FFA800] shadow-sm'
                                   : 'bg-[#FFFCF6] text-[#2D1517] border-[#F6EBDA] hover:bg-[#EDE1CE]/60'
                               }`}
                             >
                               <span
                                 className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-                                  isSelected ? 'bg-[#960112]' : 'bg-[#5E000B]'
+                                  isSelected ? 'bg-[#6A000C]' : 'bg-[#3F0007]'
                                 }`}
                               >
                                 {renderSocialIcon(opt.key, 'w-4 h-4 text-white')}
@@ -1945,27 +1945,27 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
           <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4">
               <div>
-                <h2 className="text-xl font-black text-[#5E000B]">إدارة البوصلة والأقسام الهندسية وتخصصاتها</h2>
+                <h2 className="text-xl font-black text-[#3F0007]">إدارة البوصلة والأقسام الهندسية وتخصصاتها</h2>
                 <p className="text-xs text-gray-600 mt-1">
                   يمكن للأدمن المخفي والسوبر أدمن تعديل أسماء الأقسام وكل نصوصها وإضافة تخصصات فرعية تابعة لكل قسم، والتحكم في إظهار أو إخفاء الوصف.
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <label className="flex items-center gap-2 px-3.5 py-2 bg-[#FFFCF6] rounded-xl border border-[#ECDBC0] text-xs font-bold text-[#5E000B] cursor-pointer">
+                <label className="flex items-center gap-2 px-3.5 py-2 bg-[#FFFCF6] rounded-xl border border-[#ECDBC0] text-xs font-bold text-[#3F0007] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={config.showDeptDescription === true}
                     onChange={(e) => setConfig({ ...config, showDeptDescription: e.target.checked })}
-                    className="w-4 h-4 text-[#5E000B] rounded"
+                    className="w-4 h-4 text-[#3F0007] rounded"
                   />
                   <span>إظهار وصف الأقسام للطلاب</span>
                 </label>
-                <label className="flex items-center gap-2 px-3.5 py-2 bg-[#FFFCF6] rounded-xl border border-[#ECDBC0] text-xs font-bold text-[#5E000B] cursor-pointer">
+                <label className="flex items-center gap-2 px-3.5 py-2 bg-[#FFFCF6] rounded-xl border border-[#ECDBC0] text-xs font-bold text-[#3F0007] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={config.showDepartments !== false}
                     onChange={(e) => setConfig({ ...config, showDepartments: e.target.checked })}
-                    className="w-4 h-4 text-[#5E000B] rounded"
+                    className="w-4 h-4 text-[#3F0007] rounded"
                   />
                   <span>إظهار بوصلة الأقسام</span>
                 </label>
@@ -1974,11 +1974,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
             {/* Editable Compass, Hub & Detail Headings & Button Labels */}
             <div className="bg-[#FFFCF6] p-5 rounded-2xl border border-[#F6EBDA] space-y-4">
-              <h3 className="text-sm font-black text-[#5E000B]">نصوص وعناوين بوصلة الأقسام وصفحات الأقسام</h3>
+              <h3 className="text-sm font-black text-[#3F0007]">نصوص وعناوين بوصلة الأقسام وصفحات الأقسام</h3>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان بوصلة الأقسام</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">عنوان بوصلة الأقسام</label>
                   <input
                     type="text"
                     value={config.deptCompassTitle ?? 'بوصلة الأقسام الهندسية'}
@@ -1987,7 +1987,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">الوصف أسفل عنوان البوصلة</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">الوصف أسفل عنوان البوصلة</label>
                   <input
                     type="text"
                     value={config.deptCompassSubtitle ?? initialConfig.deptCompassSubtitle ?? ''}
@@ -1996,7 +1996,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">نص زر عرض جميع الأقسام</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">نص زر عرض جميع الأقسام</label>
                   <input
                     type="text"
                     value={config.deptCompassAllLabel ?? 'عرض جميع الأقسام'}
@@ -2005,7 +2005,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان منتصف الدائرة الهندسية</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">عنوان منتصف الدائرة الهندسية</label>
                   <input
                     type="text"
                     value={config.deptCompassDialTitle ?? 'اختر القسم'}
@@ -2014,7 +2014,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">تلميح منتصف الدائرة الهندسية</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">تلميح منتصف الدائرة الهندسية</label>
                   <input
                     type="text"
                     value={config.deptCompassDialHint ?? 'انقر للدخول'}
@@ -2023,7 +2023,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">نص عدم وجود تخصصات تابعة</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">نص عدم وجود تخصصات تابعة</label>
                   <input
                     type="text"
                     value={config.deptNoSubsText ?? 'لا يوجد تخصصات'}
@@ -2035,7 +2035,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان صفحة الأقسام الرئيسية</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">عنوان صفحة الأقسام الرئيسية</label>
                   <input
                     type="text"
                     value={config.deptHubTitle ?? 'أقسام كلية الهندسة'}
@@ -2044,7 +2044,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">الوصف أسفل عنوان صفحة الأقسام</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">الوصف أسفل عنوان صفحة الأقسام</label>
                   <input
                     type="text"
                     value={config.deptHubSubtitle ?? initialConfig.deptHubSubtitle ?? ''}
@@ -2053,7 +2053,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان التخصصات التابعة للقسم</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">عنوان التخصصات التابعة للقسم</label>
                   <input
                     type="text"
                     value={config.deptSubsHeading ?? 'التخصصات التابعة للقسم'}
@@ -2062,7 +2062,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">زر الدخول للتخصص الفرعي</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">زر الدخول للتخصص الفرعي</label>
                   <input
                     type="text"
                     value={config.deptSubCtaLabel ?? 'التعريف بالتخصص'}
@@ -2074,7 +2074,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان العمود الأول</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">عنوان العمود الأول</label>
                   <input
                     type="text"
                     value={config.deptStudiesHeading ?? 'ماذا ستدرس'}
@@ -2083,7 +2083,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان العمود الثاني</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">عنوان العمود الثاني</label>
                   <input
                     type="text"
                     value={config.deptCareersHeading ?? 'مجالات العمل'}
@@ -2092,7 +2092,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">زر الخطة الدراسية</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">زر الخطة الدراسية</label>
                   <input
                     type="text"
                     value={config.deptStudyPlanLabel ?? 'الخطة الدراسية'}
@@ -2101,7 +2101,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">زر المصادر</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">زر المصادر</label>
                   <input
                     type="text"
                     value={config.deptResourcesLabel ?? 'المصادر والمذكرات'}
@@ -2110,7 +2110,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">زر جروب القسم</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">زر جروب القسم</label>
                   <input
                     type="text"
                     value={config.deptGroupLabel ?? 'جروب القسم'}
@@ -2122,7 +2122,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان خانة نبذة عن التخصص</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">عنوان خانة نبذة عن التخصص</label>
                   <input
                     type="text"
                     value={config.deptDescriptionHeading ?? 'نبذة عن التخصص'}
@@ -2131,7 +2131,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان خانة الخطة الشجرية</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">عنوان خانة الخطة الشجرية</label>
                   <input
                     type="text"
                     value={config.deptTreePlanHeading ?? 'الخطة الشجرية'}
@@ -2143,7 +2143,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان صندوق الملاحظات والإرشادات</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">عنوان صندوق الملاحظات والإرشادات</label>
                   <input
                     type="text"
                     value={config.deptNotesHeading ?? 'ملاحظات وإرشادات مهمة'}
@@ -2152,7 +2152,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان قسم مرفقات وملفات القسم</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">عنوان قسم مرفقات وملفات القسم</label>
                   <input
                     type="text"
                     value={config.deptAttachmentsHeading ?? 'ملفات ومرفقات وروابط القسم'}
@@ -2175,11 +2175,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         onClick={() => setExpandedDeptAdmin(isExpanded ? null : dept.id)}
                         className="flex items-center gap-3 text-right flex-1 min-w-0"
                       >
-                        <span className="w-7 h-7 rounded-lg bg-[#8F0012] text-[#E8A800] text-xs font-black flex items-center justify-center shrink-0">
+                        <span className="w-7 h-7 rounded-lg bg-[#64000B] text-[#E8A800] text-xs font-black flex items-center justify-center shrink-0">
                           {idx + 1}
                         </span>
-                        <span className="text-sm font-black text-[#5E000B] truncate">{dept.name}</span>
-                        <ChevronDown className={`w-4 h-4 text-[#5E000B] shrink-0 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
+                        <span className="text-sm font-black text-[#3F0007] truncate">{dept.name}</span>
+                        <ChevronDown className={`w-4 h-4 text-[#3F0007] shrink-0 transition-transform ${isExpanded ? 'rotate-180' : ''}`} />
                       </button>
 
                       <label className="flex items-center gap-1.5 text-[11px] font-bold text-gray-700 cursor-pointer shrink-0">
@@ -2187,7 +2187,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           type="checkbox"
                           checked={dept.isActive !== false}
                           onChange={(e) => updateDepartment(dept.id, { isActive: e.target.checked })}
-                          className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                          className="w-3.5 h-3.5 text-[#3F0007] rounded"
                         />
                         <span>{dept.isActive !== false ? 'ظاهر' : 'مخفي'}</span>
                       </label>
@@ -2197,7 +2197,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       <div className="p-4 sm:p-5 space-y-4 border-t border-gray-200 bg-white">
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div>
-                            <label className="block text-[11px] font-bold text-[#5E000B] mb-1">اسم القسم</label>
+                            <label className="block text-[11px] font-bold text-[#3F0007] mb-1">اسم القسم</label>
                             <input
                               type="text"
                               value={dept.name}
@@ -2206,7 +2206,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-bold text-[#5E000B] mb-1">نبذة عن القسم</label>
+                            <label className="block text-[11px] font-bold text-[#3F0007] mb-1">نبذة عن القسم</label>
                             <input
                               type="text"
                               value={dept.description}
@@ -2218,7 +2218,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           <div>
-                            <label className="block text-[11px] font-bold text-[#5E000B] mb-1">ماذا ستدرس (سطر لكل بند)</label>
+                            <label className="block text-[11px] font-bold text-[#3F0007] mb-1">ماذا ستدرس (سطر لكل بند)</label>
                             <textarea
                               rows={4}
                               value={(dept.studies || []).join('\n')}
@@ -2231,7 +2231,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-bold text-[#5E000B] mb-1">مجالات العمل (سطر لكل بند)</label>
+                            <label className="block text-[11px] font-bold text-[#3F0007] mb-1">مجالات العمل (سطر لكل بند)</label>
                             <textarea
                               rows={4}
                               value={(dept.careers || []).join('\n')}
@@ -2247,7 +2247,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                           <div>
-                            <label className="block text-[11px] font-bold text-[#5E000B] mb-1">رابط الخطة الدراسية</label>
+                            <label className="block text-[11px] font-bold text-[#3F0007] mb-1">رابط الخطة الدراسية</label>
                             <input
                               type="text"
                               dir="ltr"
@@ -2262,7 +2262,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-bold text-[#5E000B] mb-1">رابط المصادر والمذكرات</label>
+                            <label className="block text-[11px] font-bold text-[#3F0007] mb-1">رابط المصادر والمذكرات</label>
                             <input
                               type="text"
                               dir="ltr"
@@ -2277,7 +2277,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             />
                           </div>
                           <div>
-                            <label className="block text-[11px] font-bold text-[#5E000B] mb-1">رابط جروب القسم</label>
+                            <label className="block text-[11px] font-bold text-[#3F0007] mb-1">رابط جروب القسم</label>
                             <input
                               type="text"
                               dir="ltr"
@@ -2297,7 +2297,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         <div className="p-3.5 rounded-xl bg-[#FFFCF6] border border-[#F6EBDA] space-y-3">
                           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                             <div>
-                              <label className="block text-[11px] font-bold text-[#5E000B] mb-1">طريقة عرض القسم الهندسي للطلاب:</label>
+                              <label className="block text-[11px] font-bold text-[#3F0007] mb-1">طريقة عرض القسم الهندسي للطلاب:</label>
                               <select
                                 value={dept.displayMode || 'cards'}
                                 onChange={(e) =>
@@ -2314,7 +2314,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                               </select>
                             </div>
                             <div>
-                              <label className="block text-[11px] font-bold text-[#5E000B] mb-1">نوع المعلومات المعروضة في القسم:</label>
+                              <label className="block text-[11px] font-bold text-[#3F0007] mb-1">نوع المعلومات المعروضة في القسم:</label>
                               <select
                                 value={dept.contentFormat || 'all'}
                                 onChange={(e) =>
@@ -2336,7 +2336,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           </div>
 
                           <div>
-                            <label className="block text-[11px] font-bold text-[#5E000B] mb-1">نص حر أو ملاحظات إضافية للقسم (اختياري):</label>
+                            <label className="block text-[11px] font-bold text-[#3F0007] mb-1">نص حر أو ملاحظات إضافية للقسم (اختياري):</label>
                             <textarea
                               rows={2}
                               value={dept.extraNotes || ''}
@@ -2348,7 +2348,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
                           <div className="space-y-2">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                              <span className="text-[11px] font-black text-[#5E000B]">
+                              <span className="text-[11px] font-black text-[#3F0007]">
                                 ملفات وروابط ونصوص إضافية للقسم ({(dept.attachments || []).length}):
                               </span>
                               <button
@@ -2363,7 +2363,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                   };
                                   updateDepartment(dept.id, { attachments: [...existingAtts, newAtt] });
                                 }}
-                                className="px-2.5 py-1 bg-[#5E000B] text-[#FFA800] rounded-lg text-[11px] font-bold flex items-center gap-1"
+                                className="px-2.5 py-1 bg-[#3F0007] text-[#FFA800] rounded-lg text-[11px] font-bold flex items-center gap-1"
                               >
                                 <Plus className="w-3 h-3" />
                                 <span>إضافة ملف / رابط / نص</span>
@@ -2414,7 +2414,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                       className="md:col-span-4 px-2 py-1 bg-[#FFFCF6] rounded text-xs border border-gray-300 font-mono"
                                     />
                                     <div className="md:col-span-3 flex items-center justify-end gap-1">
-                                      <label className="cursor-pointer px-2 py-1 bg-[#F9F1E2] text-[#5E000B] rounded text-[10px] font-bold">
+                                      <label className="cursor-pointer px-2 py-1 bg-[#F9F1E2] text-[#3F0007] rounded text-[10px] font-bold">
                                         <span>{att.fileName ? 'تغيير ملف' : 'رفع ملف'}</span>
                                         <input
                                           type="file"
@@ -2480,7 +2480,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         <div className="mt-4 pt-4 border-t border-dashed border-[#ECDBC0] space-y-3">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div>
-                              <h4 className="text-xs font-black text-[#5E000B]">
+                              <h4 className="text-xs font-black text-[#3F0007]">
                                 التخصصات الفرعية التابعة للقسم ({(dept.subSpecializations || []).length})
                               </h4>
                               <p className="text-[11px] text-gray-600 mt-0.5">
@@ -2490,7 +2490,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             <button
                               type="button"
                               onClick={() => addSubSpec(dept)}
-                              className="px-3 py-1.5 bg-[#8F0012] hover:bg-[#6B0010] text-[#FFFBF5] text-[11px] font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer shrink-0"
+                              className="px-3 py-1.5 bg-[#64000B] hover:bg-[#440007] text-[#FFFBF5] text-[11px] font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer shrink-0"
                             >
                               <Plus className="w-3.5 h-3.5" />
                               <span>إضافة تخصص</span>
@@ -2507,10 +2507,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                 <div key={sub.id} className="bg-[#FFFCF6] border border-[#F6EBDA] rounded-xl p-3.5 space-y-3">
                                   <div className="flex flex-wrap items-center justify-between gap-2">
                                     <div className="flex items-center gap-2">
-                                      <span className="w-5 h-5 rounded bg-[#6B0010] text-[#E8A800] text-[10px] font-black flex items-center justify-center">
+                                      <span className="w-5 h-5 rounded bg-[#440007] text-[#E8A800] text-[10px] font-black flex items-center justify-center">
                                         {subIdx + 1}
                                       </span>
-                                      <span className="text-xs font-black text-[#5E000B]">{sub.name || 'تخصص فرعي'}</span>
+                                      <span className="text-xs font-black text-[#3F0007]">{sub.name || 'تخصص فرعي'}</span>
                                     </div>
                                     <div className="flex items-center gap-3">
                                       <label className="flex items-center gap-1 text-[11px] font-bold text-gray-700 cursor-pointer">
@@ -2518,7 +2518,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                           type="checkbox"
                                           checked={sub.isActive !== false}
                                           onChange={(e) => updateSubSpec(dept, sub.id, { isActive: e.target.checked })}
-                                          className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                                          className="w-3.5 h-3.5 text-[#3F0007] rounded"
                                         />
                                         <span>{sub.isActive !== false ? 'ظاهر' : 'مخفي'}</span>
                                       </label>
@@ -2535,7 +2535,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                     <div>
-                                      <label className="block text-[10px] font-bold text-[#5E000B] mb-1">اسم التخصص الفرعي</label>
+                                      <label className="block text-[10px] font-bold text-[#3F0007] mb-1">اسم التخصص الفرعي</label>
                                       <input
                                         type="text"
                                         value={sub.name}
@@ -2544,7 +2544,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                       />
                                     </div>
                                     <div>
-                                      <label className="block text-[10px] font-bold text-[#5E000B] mb-1">
+                                      <label className="block text-[10px] font-bold text-[#3F0007] mb-1">
                                         {config.deptDescriptionHeading || 'نبذة عن التخصص'}
                                       </label>
                                       <textarea
@@ -2560,12 +2560,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                   {/* خانة الخطة الشجرية */}
                                   <div className="p-3 bg-white rounded-xl border border-[#ECDBC0] space-y-2.5">
                                     <div className="flex flex-wrap items-center justify-between gap-2">
-                                      <div className="flex items-center gap-1.5 text-[11px] font-black text-[#5E000B]">
-                                        <GitBranch className="w-3.5 h-3.5 text-[#960112]" />
+                                      <div className="flex items-center gap-1.5 text-[11px] font-black text-[#3F0007]">
+                                        <GitBranch className="w-3.5 h-3.5 text-[#6A000C]" />
                                         <span>{config.deptTreePlanHeading || 'الخطة الشجرية'}</span>
                                       </div>
                                       <div className="flex items-center gap-1.5">
-                                        <label className="cursor-pointer px-2.5 py-1 bg-[#8F0012] hover:bg-[#6B0010] text-[#FFFBF5] rounded-lg text-[10px] font-bold inline-flex items-center gap-1">
+                                        <label className="cursor-pointer px-2.5 py-1 bg-[#64000B] hover:bg-[#440007] text-[#FFFBF5] rounded-lg text-[10px] font-bold inline-flex items-center gap-1">
                                           <Upload className="w-3 h-3" />
                                           <span>{sub.treePlan?.fileName ? 'تغيير الملف / الصورة' : 'رفع صورة أو PDF'}</span>
                                           <input
@@ -2619,7 +2619,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                     </div>
                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                                       <div>
-                                        <label className="block text-[10px] font-bold text-[#5E000B] mb-1">عنوان الخانة (اختياري)</label>
+                                        <label className="block text-[10px] font-bold text-[#3F0007] mb-1">عنوان الخانة (اختياري)</label>
                                         <input
                                           type="text"
                                           value={sub.treePlan?.title || ''}
@@ -2633,7 +2633,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                         />
                                       </div>
                                       <div className="md:col-span-2">
-                                        <label className="block text-[10px] font-bold text-[#5E000B] mb-1">رابط الخطة الشجرية (Drive / PDF / صورة)</label>
+                                        <label className="block text-[10px] font-bold text-[#3F0007] mb-1">رابط الخطة الشجرية (Drive / PDF / صورة)</label>
                                         <input
                                           type="text"
                                           dir="ltr"
@@ -2649,7 +2649,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                       </div>
                                     </div>
                                     {sub.treePlan?.fileName && (
-                                      <p className="text-[10px] font-bold text-[#6B0010]">
+                                      <p className="text-[10px] font-bold text-[#440007]">
                                         الملف المرفوع: {sub.treePlan.fileName}
                                       </p>
                                     )}
@@ -2668,7 +2668,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                     <div>
-                                      <label className="block text-[10px] font-bold text-[#5E000B] mb-1">ماذا ستدرس (سطر لكل بند)</label>
+                                      <label className="block text-[10px] font-bold text-[#3F0007] mb-1">ماذا ستدرس (سطر لكل بند)</label>
                                       <textarea
                                         rows={3}
                                         value={(sub.studies || []).join('\n')}
@@ -2681,7 +2681,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                       />
                                     </div>
                                     <div>
-                                      <label className="block text-[10px] font-bold text-[#5E000B] mb-1">مجالات العمل (سطر لكل بند)</label>
+                                      <label className="block text-[10px] font-bold text-[#3F0007] mb-1">مجالات العمل (سطر لكل بند)</label>
                                       <textarea
                                         rows={3}
                                         value={(sub.careers || []).join('\n')}
@@ -2697,7 +2697,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
                                   <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                                     <div>
-                                      <label className="block text-[10px] font-bold text-[#5E000B] mb-1">رابط الخطة الدراسية</label>
+                                      <label className="block text-[10px] font-bold text-[#3F0007] mb-1">رابط الخطة الدراسية</label>
                                       <input
                                         type="text"
                                         dir="ltr"
@@ -2712,7 +2712,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                       />
                                     </div>
                                     <div>
-                                      <label className="block text-[10px] font-bold text-[#5E000B] mb-1">رابط المصادر والمذكرات</label>
+                                      <label className="block text-[10px] font-bold text-[#3F0007] mb-1">رابط المصادر والمذكرات</label>
                                       <input
                                         type="text"
                                         dir="ltr"
@@ -2727,7 +2727,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                       />
                                     </div>
                                     <div>
-                                      <label className="block text-[10px] font-bold text-[#5E000B] mb-1">رابط جروب التخصص</label>
+                                      <label className="block text-[10px] font-bold text-[#3F0007] mb-1">رابط جروب التخصص</label>
                                       <input
                                         type="text"
                                         dir="ltr"
@@ -2749,7 +2749,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                       <>
                                         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
                                           <div>
-                                            <label className="block text-[10px] font-bold text-[#5E000B] mb-1">شكل طرح تفاصيل التخصص:</label>
+                                            <label className="block text-[10px] font-bold text-[#3F0007] mb-1">شكل طرح تفاصيل التخصص:</label>
                                             <select
                                               value={sub.displayMode || 'cards'}
                                               onChange={(e) =>
@@ -2769,7 +2769,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                             </select>
                                           </div>
                                           <div>
-                                            <label className="block text-[10px] font-bold text-[#5E000B] mb-1">نوع المعلومات المعروضة:</label>
+                                            <label className="block text-[10px] font-bold text-[#3F0007] mb-1">نوع المعلومات المعروضة:</label>
                                             <select
                                               value={sub.contentFormat || 'all'}
                                               onChange={(e) =>
@@ -2792,7 +2792,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
                                         {/* إظهار أو إخفاء الخانات الأساسية */}
                                         <div className="p-2.5 bg-[#FFFCF6] rounded-lg border border-[#F6EBDA] space-y-2">
-                                          <span className="block text-[10px] font-black text-[#5E000B]">
+                                          <span className="block text-[10px] font-black text-[#3F0007]">
                                             التحكم في الخانات الأساسية (إظهار / إخفاء من صفحة التخصص):
                                           </span>
                                           <div className="flex flex-wrap gap-2">
@@ -2819,7 +2819,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                                   key={item.key}
                                                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[10px] font-bold cursor-pointer transition-colors ${
                                                     checked
-                                                      ? 'bg-[#960112] text-[#FFFBF5] border-[#960112]'
+                                                      ? 'bg-[#6A000C] text-[#FFFBF5] border-[#6A000C]'
                                                       : 'bg-white text-gray-600 border-gray-300'
                                                   }`}
                                                 >
@@ -2845,9 +2845,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                         </div>
 
                                         {/* الخانات المخصصة (إضافة / حذف / ترتيب / تعديل الشكل) */}
-                                        <div className="p-2.5 bg-[#FFFCF6] rounded-lg border border-dashed border-[#960112]/45 space-y-2.5">
+                                        <div className="p-2.5 bg-[#FFFCF6] rounded-lg border border-dashed border-[#6A000C]/45 space-y-2.5">
                                           <div className="flex flex-wrap items-center justify-between gap-2">
-                                            <span className="text-[11px] font-black text-[#5E000B]">
+                                            <span className="text-[11px] font-black text-[#3F0007]">
                                               خانات إضافية مخصصة ({(sub.customFields || []).length}):
                                             </span>
                                             <div className="flex flex-wrap items-center gap-1">
@@ -2881,7 +2881,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                                       customFields: [...currentFields, nextField],
                                                     });
                                                   }}
-                                                  className="px-2 py-1 bg-[#8F0012] hover:bg-[#6B0010] text-[#FFFBF5] rounded-md text-[10px] font-bold inline-flex items-center gap-0.5 cursor-pointer"
+                                                  className="px-2 py-1 bg-[#64000B] hover:bg-[#440007] text-[#FFFBF5] rounded-md text-[10px] font-bold inline-flex items-center gap-0.5 cursor-pointer"
                                                 >
                                                   <Plus className="w-2.5 h-2.5" />
                                                   <span>{tpl.label}</span>
@@ -2925,7 +2925,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                                     className="p-2.5 bg-white rounded-lg border border-[#ECDBC0] space-y-2"
                                                   >
                                                     <div className="flex flex-wrap items-center justify-between gap-2">
-                                                      <span className="text-[10px] font-black text-[#6B0010]">
+                                                      <span className="text-[10px] font-black text-[#440007]">
                                                         خانة #{fIdx + 1}: {field.title || 'خانة معلومات'}
                                                       </span>
                                                       <div className="flex items-center gap-1">
@@ -2936,7 +2936,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                                           aria-label="نقل الخانة للأعلى"
                                                           className="p-1 bg-[#FFFCF6] border border-gray-300 rounded disabled:opacity-40 cursor-pointer"
                                                         >
-                                                          <ArrowUp className="w-3 h-3 text-[#5E000B]" />
+                                                          <ArrowUp className="w-3 h-3 text-[#3F0007]" />
                                                         </button>
                                                         <button
                                                           type="button"
@@ -2945,7 +2945,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                                           aria-label="نقل الخانة للأسفل"
                                                           className="p-1 bg-[#FFFCF6] border border-gray-300 rounded disabled:opacity-40 cursor-pointer"
                                                         >
-                                                          <ArrowDown className="w-3 h-3 text-[#5E000B]" />
+                                                          <ArrowDown className="w-3 h-3 text-[#3F0007]" />
                                                         </button>
                                                         <button
                                                           type="button"
@@ -3049,7 +3049,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
                                                     {showFileInput && (
                                                       <div className="flex flex-wrap items-center gap-2">
-                                                        <label className="cursor-pointer px-2.5 py-1 bg-[#8F0012] text-[#FFFBF5] rounded text-[10px] font-bold inline-flex items-center gap-1">
+                                                        <label className="cursor-pointer px-2.5 py-1 bg-[#64000B] text-[#FFFBF5] rounded text-[10px] font-bold inline-flex items-center gap-1">
                                                           <Upload className="w-3 h-3" />
                                                           <span>{field.fileName ? 'تغيير الملف / الصورة' : 'رفع ملف أو صورة'}</span>
                                                           <input
@@ -3081,7 +3081,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                                         </label>
                                                         {field.fileName && (
                                                           <>
-                                                            <span className="text-[10px] font-bold text-[#6B0010]">
+                                                            <span className="text-[10px] font-bold text-[#440007]">
                                                               {field.fileName}
                                                             </span>
                                                             <button
@@ -3109,7 +3109,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                     )}
 
                                     <div>
-                                      <label className="block text-[10px] font-bold text-[#5E000B] mb-1">نصوص وملاحظات إضافية (اختياري):</label>
+                                      <label className="block text-[10px] font-bold text-[#3F0007] mb-1">نصوص وملاحظات إضافية (اختياري):</label>
                                       <textarea
                                         rows={2}
                                         value={sub.extraNotes || ''}
@@ -3119,7 +3119,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                       />
                                     </div>
                                     <div className="flex items-center justify-between">
-                                      <span className="text-[10px] font-bold text-[#5E000B]">
+                                      <span className="text-[10px] font-bold text-[#3F0007]">
                                         مرفقات التخصص الفرعي ({(sub.attachments || []).length}):
                                       </span>
                                       <button
@@ -3133,7 +3133,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                             ],
                                           });
                                         }}
-                                        className="px-2 py-1 bg-[#8F0012] text-[#FFFBF5] rounded text-[10px] font-bold inline-flex items-center gap-1"
+                                        className="px-2 py-1 bg-[#64000B] text-[#FFFBF5] rounded text-[10px] font-bold inline-flex items-center gap-1"
                                       >
                                         <Plus className="w-3 h-3" />
                                         <span>إضافة ملف / رابط / نص</span>
@@ -3182,7 +3182,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                               className="md:col-span-4 px-2 py-1 bg-white rounded text-[11px] border border-gray-300 font-mono"
                                             />
                                             <div className="md:col-span-3 flex items-center justify-end gap-1">
-                                              <label className="cursor-pointer px-2 py-1 bg-white border border-gray-300 text-[#5E000B] rounded text-[10px] font-bold">
+                                              <label className="cursor-pointer px-2 py-1 bg-white border border-gray-300 text-[#3F0007] rounded text-[10px] font-bold">
                                                 <span>{att.fileName ? 'تغيير ملف' : 'رفع ملف'}</span>
                                                 <input
                                                   type="file"
@@ -3297,7 +3297,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   },
                 });
               }}
-              className="px-6 py-3 bg-[#960112] hover:bg-[#74000E] text-white font-bold rounded-xl shadow transition"
+              className="px-6 py-3 bg-[#6A000C] hover:bg-[#480008] text-white font-bold rounded-xl shadow transition"
             >
               حفظ الأقسام والتخصصات
             </button>
@@ -3309,19 +3309,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
       {activeTab === 'layout' && canEditContent && (
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
           <div>
-            <h2 className="text-xl font-black text-[#5E000B]">التحكم في الهيكلة، التنسيق والألوان</h2>
+            <h2 className="text-xl font-black text-[#3F0007]">التحكم في الهيكلة، التنسيق والألوان</h2>
             <p className="text-xs text-gray-600">يمكنك إخفاء أو إظهار جميع أقسام الصفحة الرئيسية والتحكم في الألوان العامة.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-[#FFFCF6] p-6 rounded-2xl border border-gray-200">
             <div>
-              <h3 className="text-sm font-black text-[#5E000B] mb-3">🎨 ألوان الموقع الأساسية</h3>
+              <h3 className="text-sm font-black text-[#3F0007] mb-3">🎨 ألوان الموقع الأساسية</h3>
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-gray-700">اللون الأساسي (الهيدر والأزرار):</label>
                   <input
                     type="color"
-                    value={config.primaryColor || '#8F0012'}
+                    value={config.primaryColor || '#64000B'}
                     onChange={(e) => setConfig({ ...config, primaryColor: e.target.value })}
                     className="w-10 h-10 rounded-xl border border-gray-300 cursor-pointer"
                   />
@@ -3339,14 +3339,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             </div>
 
             <div>
-              <h3 className="text-sm font-black text-[#5E000B] mb-3">👁️ إظهار وإخفاء عناصر الصفحة الرئيسية</h3>
+              <h3 className="text-sm font-black text-[#3F0007] mb-3">👁️ إظهار وإخفاء عناصر الصفحة الرئيسية</h3>
               <div className="space-y-2.5">
                 <label className="flex items-center gap-3 p-3 bg-white rounded-xl border border-gray-200 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={config.showAnnouncement !== false}
                     onChange={(e) => setConfig({ ...config, showAnnouncement: e.target.checked })}
-                    className="w-4 h-4 text-[#5E000B] rounded"
+                    className="w-4 h-4 text-[#3F0007] rounded"
                   />
                   <span className="text-xs font-bold text-gray-800">إظهار شريط التنويه أسفل الهيدر</span>
                 </label>
@@ -3356,7 +3356,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     type="checkbox"
                     checked={config.showMenuDrawer !== false}
                     onChange={(e) => setConfig({ ...config, showMenuDrawer: e.target.checked })}
-                    className="w-4 h-4 text-[#5E000B] rounded"
+                    className="w-4 h-4 text-[#3F0007] rounded"
                   />
                   <span className="text-xs font-bold text-gray-800">إظهار دليل الموقع الجانبي (زر الثلاث شحطات)</span>
                 </label>
@@ -3366,7 +3366,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     type="checkbox"
                     checked={Boolean(config.heroShowStats)}
                     onChange={(e) => setConfig({ ...config, heroShowStats: e.target.checked })}
-                    className="w-4 h-4 text-[#5E000B] rounded"
+                    className="w-4 h-4 text-[#3F0007] rounded"
                   />
                   <span className="text-xs font-bold text-gray-800">إظهار عدّادات الإحصائيات داخل الواجهة (Hero)</span>
                 </label>
@@ -3376,7 +3376,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     type="checkbox"
                     checked={config.showDepartments !== false}
                     onChange={(e) => setConfig({ ...config, showDepartments: e.target.checked })}
-                    className="w-4 h-4 text-[#5E000B] rounded"
+                    className="w-4 h-4 text-[#3F0007] rounded"
                   />
                   <span className="text-xs font-bold text-gray-800">إظهار بوصلة الأقسام الهندسية</span>
                 </label>
@@ -3386,7 +3386,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     type="checkbox"
                     checked={config.showGpaCalculator !== false}
                     onChange={(e) => setConfig({ ...config, showGpaCalculator: e.target.checked })}
-                    className="w-4 h-4 text-[#5E000B] rounded"
+                    className="w-4 h-4 text-[#3F0007] rounded"
                   />
                   <span className="text-xs font-bold text-gray-800">إظهار حاسبة المعدل الجامعي</span>
                 </label>
@@ -3396,7 +3396,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     type="checkbox"
                     checked={config.showLoansCalculator !== false}
                     onChange={(e) => setConfig({ ...config, showLoansCalculator: e.target.checked })}
-                    className="w-4 h-4 text-[#5E000B] rounded"
+                    className="w-4 h-4 text-[#3F0007] rounded"
                   />
                   <span className="text-xs font-bold text-gray-800">إظهار حاسبة المنح والقروض</span>
                 </label>
@@ -3406,7 +3406,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     type="checkbox"
                     checked={config.showSidebar !== false}
                     onChange={(e) => setConfig({ ...config, showSidebar: e.target.checked })}
-                    className="w-4 h-4 text-[#5E000B] rounded"
+                    className="w-4 h-4 text-[#3F0007] rounded"
                   />
                   <span className="text-xs font-bold text-gray-800">إظهار خانة الأقسام والمصادر في الصفحة الرئيسية</span>
                 </label>
@@ -3416,7 +3416,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     type="checkbox"
                     checked={config.showOfficialLinks !== false}
                     onChange={(e) => setConfig({ ...config, showOfficialLinks: e.target.checked })}
-                    className="w-4 h-4 text-[#5E000B] rounded"
+                    className="w-4 h-4 text-[#3F0007] rounded"
                   />
                   <span className="text-xs font-bold text-gray-800">إظهار قسم الروابط الرسمية</span>
                 </label>
@@ -3426,7 +3426,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     type="checkbox"
                     checked={config.showAcademicCalendar !== false}
                     onChange={(e) => setConfig({ ...config, showAcademicCalendar: e.target.checked })}
-                    className="w-4 h-4 text-[#5E000B] rounded"
+                    className="w-4 h-4 text-[#3F0007] rounded"
                   />
                   <span className="text-xs font-bold text-gray-800">تفعيل لوحة التقويم الجامعي والعدّادات داخل قسم التقويم</span>
                 </label>
@@ -3450,7 +3450,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                 }
               });
             }}
-            className="px-6 py-3 bg-[#960112] hover:bg-[#74000E] text-white font-bold rounded-xl shadow transition"
+            className="px-6 py-3 bg-[#6A000C] hover:bg-[#480008] text-white font-bold rounded-xl shadow transition"
           >
             حفظ الهيكلة والألوان
           </button>
@@ -3475,7 +3475,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
           <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b pb-4">
               <div>
-                <h2 className="text-xl font-black text-[#5E000B]">تعديل جميع النصوص والعناوين والشعارات</h2>
+                <h2 className="text-xl font-black text-[#3F0007]">تعديل جميع النصوص والعناوين والشعارات</h2>
                 <p className="text-xs text-gray-500 mt-1">
                   {isMaster
                     ? 'الأدمن المخفي: حرية كاملة لتعديل كل نص وعنصر ورابط في الموقع وتطبيقه فوراً.'
@@ -3483,7 +3483,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                 </p>
               </div>
               <span className={`text-xs px-3 py-1 rounded-full font-bold self-start sm:self-auto ${
-                isMaster ? 'bg-[#5E000B] text-[#FFA800] border border-[#FFA800]/40' : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                isMaster ? 'bg-[#3F0007] text-[#FFA800] border border-[#FFA800]/40' : 'bg-emerald-100 text-emerald-800 border border-emerald-300'
               }`}>
                 {isMaster ? '👑 صلاحيات مطلقة (أدمن مخفي)' : 'صلاحيات كاملة (سوبر أدمن)'}
               </span>
@@ -3492,39 +3492,39 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             <div className="space-y-6">
               {/* 1. Identity & Logos */}
               <div className="bg-[#FFFCF6] p-5 rounded-2xl border border-[#F6EBDA] space-y-4">
-                <h3 className="text-sm font-black text-[#5E000B]">🏛️ الهوية، التنويه، والشعارات</h3>
+                <h3 className="text-sm font-black text-[#3F0007]">🏛️ الهوية، التنويه، والشعارات</h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#5E000B] mb-1">اسم الموقع الرئيسي (الهيدر والفوتر)</label>
+                    <label className="block text-xs font-bold text-[#3F0007] mb-1">اسم الموقع الرئيسي (الهيدر والفوتر)</label>
                     <input
                       type="text"
                       value={config.siteTitle}
                       onChange={(e) => setConfig({ ...config, siteTitle: e.target.value })}
-                      className="w-full px-4 py-2.5 bg-white rounded-xl text-sm font-bold border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                      className="w-full px-4 py-2.5 bg-white rounded-xl text-sm font-bold border border-gray-300 focus:outline-none focus:border-[#3F0007]"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#5E000B] mb-1">الوصف الفرعي للموقع</label>
+                    <label className="block text-xs font-bold text-[#3F0007] mb-1">الوصف الفرعي للموقع</label>
                     <input
                       type="text"
                       value={config.siteSubtitle}
                       onChange={(e) => setConfig({ ...config, siteSubtitle: e.target.value })}
-                      className="w-full px-4 py-2.5 bg-white rounded-xl text-sm border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                      className="w-full px-4 py-2.5 bg-white rounded-xl text-sm border border-gray-300 focus:outline-none focus:border-[#3F0007]"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#5E000B] mb-1">نص شريط التنويه أسفل الهيدر</label>
+                  <label className="block text-xs font-bold text-[#3F0007] mb-1">نص شريط التنويه أسفل الهيدر</label>
                   <input
                     type="text"
                     value={config.announcementText || ''}
                     onChange={(e) => setConfig({ ...config, announcementText: e.target.value })}
-                    className="w-full px-4 py-2.5 bg-white rounded-xl text-xs font-medium border border-gray-300 focus:outline-none focus:border-[#5E000B]"
+                    className="w-full px-4 py-2.5 bg-white rounded-xl text-xs font-medium border border-gray-300 focus:outline-none focus:border-[#3F0007]"
                   />
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
                   <div>
-                    <label className="block text-xs font-bold text-[#5E000B] mb-1">اسم رابط الأقسام في الهيدر</label>
+                    <label className="block text-xs font-bold text-[#3F0007] mb-1">اسم رابط الأقسام في الهيدر</label>
                     <input
                       type="text"
                       value={config.navDepartmentsLabel ?? 'الأقسام'}
@@ -3533,7 +3533,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#5E000B] mb-1">اسم رابط الحاسبات في الهيدر</label>
+                    <label className="block text-xs font-bold text-[#3F0007] mb-1">اسم رابط الحاسبات في الهيدر</label>
                     <input
                       type="text"
                       value={config.navCalculatorsLabel ?? 'الحاسبات'}
@@ -3542,7 +3542,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#5E000B] mb-1">نص تلميح البحث العائم</label>
+                    <label className="block text-xs font-bold text-[#3F0007] mb-1">نص تلميح البحث العائم</label>
                     <input
                       type="text"
                       value={config.searchPlaceholder ?? 'اكتب للبحث في الأقسام، التخصصات، أو الملفات...'}
@@ -3553,7 +3553,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#5E000B] mb-1">رابط شعار اللجنة</label>
+                    <label className="block text-xs font-bold text-[#3F0007] mb-1">رابط شعار اللجنة</label>
                     <input
                       type="text"
                       dir="ltr"
@@ -3564,7 +3564,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#5E000B] mb-1">شعار الانتقال الأبيض (المفرغ)</label>
+                    <label className="block text-xs font-bold text-[#3F0007] mb-1">شعار الانتقال الأبيض (المفرغ)</label>
                     <input
                       type="text"
                       dir="ltr"
@@ -3575,7 +3575,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#5E000B] mb-1">رابط شعار تشارك / نشارك</label>
+                    <label className="block text-xs font-bold text-[#3F0007] mb-1">رابط شعار تشارك / نشارك</label>
                     <input
                       type="text"
                       dir="ltr"
@@ -3591,20 +3591,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               {/* 2. Hero Section & Stats */}
               <div className="bg-[#FFFCF6] p-5 rounded-2xl border border-[#F6EBDA] space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-black text-[#5E000B]">✨ نصوص الواجهة الرئيسية (Hero) والإحصائيات</h3>
-                  <label className="flex items-center gap-1.5 text-xs font-bold text-[#5E000B] cursor-pointer">
+                  <h3 className="text-sm font-black text-[#3F0007]">✨ نصوص الواجهة الرئيسية (Hero) والإحصائيات</h3>
+                  <label className="flex items-center gap-1.5 text-xs font-bold text-[#3F0007] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={Boolean(config.heroShowStats)}
                       onChange={(e) => setConfig({ ...config, heroShowStats: e.target.checked })}
-                      className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                      className="w-3.5 h-3.5 text-[#3F0007] rounded"
                     />
                     <span>إظهار الإحصائيات</span>
                   </label>
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs font-bold text-[#5E000B] mb-1">الجزء الأول من العنوان الرئيسي (كريمي)</label>
+                    <label className="block text-xs font-bold text-[#3F0007] mb-1">الجزء الأول من العنوان الرئيسي (كريمي)</label>
                     <input
                       type="text"
                       value={config.heroTitleBefore ?? PORTAL_CONFIG.hero.titleBefore}
@@ -3613,7 +3613,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-bold text-[#5E000B] mb-1">الكلمة المميزة في العنوان (ذهبي)</label>
+                    <label className="block text-xs font-bold text-[#3F0007] mb-1">الكلمة المميزة في العنوان (ذهبي)</label>
                     <input
                       type="text"
                       value={config.heroTitleHighlight ?? PORTAL_CONFIG.hero.titleHighlight}
@@ -3623,7 +3623,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#5E000B] mb-1">النص التعريفي أسفل العنوان</label>
+                  <label className="block text-xs font-bold text-[#3F0007] mb-1">النص التعريفي أسفل العنوان</label>
                   <textarea
                     rows={2}
                     value={config.heroSubtitle ?? config.introText ?? PORTAL_CONFIG.hero.subtitle}
@@ -3634,7 +3634,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-1">
                   {heroStatsList.map((stat, idx) => (
                     <div key={stat.id} className="bg-white p-3 rounded-xl border border-[#F6EBDA] space-y-2">
-                      <span className="text-[11px] font-black text-[#5E000B]">عدّاد {idx + 1}</span>
+                      <span className="text-[11px] font-black text-[#3F0007]">عدّاد {idx + 1}</span>
                       <input
                         type="text"
                         value={stat.label}
@@ -3666,7 +3666,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               {/* 3. Calculators Section & Cards */}
               <div className="bg-[#FFFCF6] p-5 rounded-2xl border-2 border-[#ECDBC0] space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-black text-[#5E000B]">🧮 قسم الحاسبات الأكاديمية</h3>
+                  <h3 className="text-sm font-black text-[#3F0007]">🧮 قسم الحاسبات الأكاديمية</h3>
                   <span className="text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-md font-bold">
                     تحكم كامل
                   </span>
@@ -3674,7 +3674,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان قسم الحاسبات:</label>
+                    <label className="block text-[11px] font-bold text-[#3F0007] mb-1">عنوان قسم الحاسبات:</label>
                     <input
                       type="text"
                       value={config.calculatorsSectionTitle ?? PORTAL_CONFIG.calculators.sectionTitle}
@@ -3683,7 +3683,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-bold text-[#5E000B] mb-1">السطر التعريفي تحت عنوان الحاسبات:</label>
+                    <label className="block text-[11px] font-bold text-[#3F0007] mb-1">السطر التعريفي تحت عنوان الحاسبات:</label>
                     <input
                       type="text"
                       value={config.calculatorsSectionSubtitle ?? PORTAL_CONFIG.calculators.sectionSubtitle}
@@ -3697,24 +3697,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   {/* GPA Calculator Config Card */}
                   <div className="bg-white p-4 rounded-2xl border border-[#F6EBDA] space-y-3">
                     <div className="flex items-center justify-between border-b border-gray-100 pb-2">
-                      <span className="text-xs font-black text-[#5E000B]">1️⃣ حاسبة المعدل الجامعي</span>
+                      <span className="text-xs font-black text-[#3F0007]">1️⃣ حاسبة المعدل الجامعي</span>
                       <label className="flex items-center gap-1.5 text-[11px] font-bold text-gray-700 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={config.showGpaCalculator !== false}
                           onChange={(e) => setConfig({ ...config, showGpaCalculator: e.target.checked })}
-                          className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                          className="w-3.5 h-3.5 text-[#3F0007] rounded"
                         />
                         <span>ظاهرة</span>
                       </label>
                     </div>
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-bold text-[#5E000B]">رابط الحاسبة:</label>
+                        <label className="text-[11px] font-bold text-[#3F0007]">رابط الحاسبة:</label>
                         <button
                           type="button"
                           onClick={() => setConfig({ ...config, gpaCalculatorUrl: 'https://gpacalculator-blond.vercel.app/' })}
-                          className="text-[10px] font-bold text-[#960112] hover:underline"
+                          className="text-[10px] font-bold text-[#6A000C] hover:underline"
                         >
                           استعادة الافتراضي
                         </button>
@@ -3729,7 +3729,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان البطاقة:</label>
+                      <label className="block text-[11px] font-bold text-[#3F0007] mb-1">عنوان البطاقة:</label>
                       <input
                         type="text"
                         value={config.gpaCalculatorTitle || ''}
@@ -3738,7 +3738,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-[#5E000B] mb-1">وصف البطاقة:</label>
+                      <label className="block text-[11px] font-bold text-[#3F0007] mb-1">وصف البطاقة:</label>
                       <input
                         type="text"
                         value={config.gpaCalculatorDesc || ''}
@@ -3747,7 +3747,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-[#5E000B] mb-1">نص الزر:</label>
+                      <label className="block text-[11px] font-bold text-[#3F0007] mb-1">نص الزر:</label>
                       <input
                         type="text"
                         value={config.gpaCalculatorCta && config.gpaCalculatorCta !== 'افتح الحاسبة' ? config.gpaCalculatorCta : 'دخول'}
@@ -3760,24 +3760,24 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   {/* Loans & Grants Calculator Config Card */}
                   <div className="bg-white p-4 rounded-2xl border border-[#F6EBDA] space-y-3">
                     <div className="flex items-center justify-between border-b border-gray-100 pb-2">
-                      <span className="text-xs font-black text-[#5E000B]">2️⃣ حاسبة نقاط القروض والمنح</span>
+                      <span className="text-xs font-black text-[#3F0007]">2️⃣ حاسبة نقاط القروض والمنح</span>
                       <label className="flex items-center gap-1.5 text-[11px] font-bold text-gray-700 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={config.showLoansCalculator !== false}
                           onChange={(e) => setConfig({ ...config, showLoansCalculator: e.target.checked })}
-                          className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                          className="w-3.5 h-3.5 text-[#3F0007] rounded"
                         />
                         <span>ظاهرة</span>
                       </label>
                     </div>
                     <div>
                       <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-bold text-[#5E000B]">رابط الحاسبة:</label>
+                        <label className="text-[11px] font-bold text-[#3F0007]">رابط الحاسبة:</label>
                         <button
                           type="button"
                           onClick={() => setConfig({ ...config, loansCalculatorUrl: 'https://2-lajneh2.vercel.app/' })}
-                          className="text-[10px] font-bold text-[#960112] hover:underline"
+                          className="text-[10px] font-bold text-[#6A000C] hover:underline"
                         >
                           استعادة الافتراضي
                         </button>
@@ -3792,7 +3792,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان البطاقة:</label>
+                      <label className="block text-[11px] font-bold text-[#3F0007] mb-1">عنوان البطاقة:</label>
                       <input
                         type="text"
                         value={config.loansCalculatorTitle || ''}
@@ -3801,7 +3801,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-[#5E000B] mb-1">وصف البطاقة:</label>
+                      <label className="block text-[11px] font-bold text-[#3F0007] mb-1">وصف البطاقة:</label>
                       <input
                         type="text"
                         value={config.loansCalculatorDesc || ''}
@@ -3810,7 +3810,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-bold text-[#5E000B] mb-1">نص الزر:</label>
+                      <label className="block text-[11px] font-bold text-[#3F0007] mb-1">نص الزر:</label>
                       <input
                         type="text"
                         value={config.loansCalculatorCta && config.loansCalculatorCta !== 'افتح الحاسبة' ? config.loansCalculatorCta : 'دخول'}
@@ -3825,19 +3825,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               {/* 4. Sections Box & Official Links Headings */}
               <div className="bg-[#FFFCF6] p-5 rounded-2xl border border-[#F6EBDA] space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-black text-[#5E000B]">📌 عناوين ونصوص خانة الأقسام والروابط الرسمية</h3>
+                  <h3 className="text-sm font-black text-[#3F0007]">📌 عناوين ونصوص خانة الأقسام والروابط الرسمية</h3>
                   <div className="flex flex-wrap items-center gap-3">
                     <button
                       type="button"
                       onClick={() => setActiveTab('departments')}
-                      className="text-[11px] font-bold text-[#960112] hover:underline"
+                      className="text-[11px] font-bold text-[#6A000C] hover:underline"
                     >
                       تحرير البوصلة والأقسام والتخصصات ←
                     </button>
                     <button
                       type="button"
                       onClick={() => setActiveTab('calendar')}
-                      className="text-[11px] font-bold text-[#960112] hover:underline"
+                      className="text-[11px] font-bold text-[#6A000C] hover:underline"
                     >
                       تحرير التقويم الجامعي ←
                     </button>
@@ -3846,13 +3846,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2.5 bg-white p-4 rounded-xl border border-[#F6EBDA]">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-[#5E000B]">عنوان خانة الأقسام والمصادر</label>
+                      <label className="text-xs font-bold text-[#3F0007]">عنوان خانة الأقسام والمصادر</label>
                       <label className="flex items-center gap-1.5 text-[11px] font-bold text-gray-700 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={config.showSidebar !== false}
                           onChange={(e) => setConfig({ ...config, showSidebar: e.target.checked })}
-                          className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                          className="w-3.5 h-3.5 text-[#3F0007] rounded"
                         />
                         <span>ظاهرة</span>
                       </label>
@@ -3889,7 +3889,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     <button
                       type="button"
                       onClick={() => setActiveTab('categories')}
-                      className="text-[11px] font-bold text-[#960112] hover:underline"
+                      className="text-[11px] font-bold text-[#6A000C] hover:underline"
                     >
                       إدارة محتوى الأقسام والمصادر ←
                     </button>
@@ -3897,13 +3897,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
                   <div className="space-y-2.5 bg-white p-4 rounded-xl border border-[#F6EBDA]">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-[#5E000B]">عنوان قسم الروابط الرسمية</label>
+                      <label className="text-xs font-bold text-[#3F0007]">عنوان قسم الروابط الرسمية</label>
                       <label className="flex items-center gap-1.5 text-[11px] font-bold text-gray-700 cursor-pointer">
                         <input
                           type="checkbox"
                           checked={config.showOfficialLinks !== false}
                           onChange={(e) => setConfig({ ...config, showOfficialLinks: e.target.checked })}
-                          className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                          className="w-3.5 h-3.5 text-[#3F0007] rounded"
                         />
                         <span>ظاهر</span>
                       </label>
@@ -3924,7 +3924,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     <button
                       type="button"
                       onClick={() => setActiveTab('social')}
-                      className="text-[11px] font-bold text-[#960112] hover:underline"
+                      className="text-[11px] font-bold text-[#6A000C] hover:underline"
                     >
                       إدارة الروابط الرسمية ←
                     </button>
@@ -3978,17 +3978,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   <div className="bg-[#FFFCF6] p-5 rounded-2xl border-2 border-[#ECDBC0] space-y-5">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F6EBDA] pb-3">
                       <div>
-                        <h3 className="text-sm font-black text-[#5E000B]">☰ التحكم الكامل في الدليل الجانبي على اليسار</h3>
+                        <h3 className="text-sm font-black text-[#3F0007]">☰ التحكم الكامل في الدليل الجانبي على اليسار</h3>
                         <p className="text-[11px] text-gray-600 mt-0.5">
                           الترتيب داخل الدليل: الحاسبات أولاً، ثم الأقسام والمصادر وكل ما يتبعها، ثم الروابط الخاصة باللجنة، وأخيراً المفضلة.
                         </p>
                       </div>
-                      <label className="flex items-center gap-1.5 text-xs font-bold text-[#5E000B] bg-white px-3 py-1.5 rounded-xl border border-[#ECDBC0] cursor-pointer">
+                      <label className="flex items-center gap-1.5 text-xs font-bold text-[#3F0007] bg-white px-3 py-1.5 rounded-xl border border-[#ECDBC0] cursor-pointer">
                         <input
                           type="checkbox"
                           checked={config.showMenuDrawer !== false}
                           onChange={(e) => setConfig({ ...config, showMenuDrawer: e.target.checked })}
-                          className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                          className="w-3.5 h-3.5 text-[#3F0007] rounded"
                         />
                         <span>تفعيل زر الدليل (☰)</span>
                       </label>
@@ -3997,7 +3997,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     {/* Drawer Header Titles */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-bold text-[#5E000B] mb-1">العنوان الرئيسي للدليل</label>
+                        <label className="block text-xs font-bold text-[#3F0007] mb-1">العنوان الرئيسي للدليل</label>
                         <input
                           type="text"
                           value={config.menuTitle ?? 'دليل الموقع'}
@@ -4006,7 +4006,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-[#5E000B] mb-1">العنوان الفرعي للدليل (تحت العنوان)</label>
+                        <label className="block text-xs font-bold text-[#3F0007] mb-1">العنوان الفرعي للدليل (تحت العنوان)</label>
                         <input
                           type="text"
                           value={config.menuSubtitle ?? config.siteTitle}
@@ -4020,13 +4020,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       {/* 1. Calculators in Drawer */}
                       <div className="bg-white p-3.5 rounded-xl border border-[#F6EBDA] space-y-2">
-                        <label className="flex items-center justify-between text-xs font-black text-[#5E000B] cursor-pointer">
+                        <label className="flex items-center justify-between text-xs font-black text-[#3F0007] cursor-pointer">
                           <span>1. قسم الحاسبات (أولاً في الدليل)</span>
                           <input
                             type="checkbox"
                             checked={config.menuShowCalculators !== false}
                             onChange={(e) => setConfig({ ...config, menuShowCalculators: e.target.checked })}
-                            className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                            className="w-3.5 h-3.5 text-[#3F0007] rounded"
                           />
                         </label>
                         <input
@@ -4040,13 +4040,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
                       {/* 2. Categories & Resources in Drawer */}
                       <div className="bg-white p-3.5 rounded-xl border border-[#F6EBDA] space-y-2">
-                        <label className="flex items-center justify-between text-xs font-black text-[#5E000B] cursor-pointer">
+                        <label className="flex items-center justify-between text-xs font-black text-[#3F0007] cursor-pointer">
                           <span>2. الأقسام والمصادر التابعة لها</span>
                           <input
                             type="checkbox"
                             checked={config.menuShowCategories !== false}
                             onChange={(e) => setConfig({ ...config, menuShowCategories: e.target.checked })}
-                            className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                            className="w-3.5 h-3.5 text-[#3F0007] rounded"
                           />
                         </label>
                         <input
@@ -4061,7 +4061,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             type="checkbox"
                             checked={config.menuShowCategoryResources !== false}
                             onChange={(e) => setConfig({ ...config, menuShowCategoryResources: e.target.checked })}
-                            className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                            className="w-3.5 h-3.5 text-[#3F0007] rounded"
                           />
                           <span>إظهار المصادر المرفقة والتخصصات داخل كل قسم</span>
                         </label>
@@ -4069,13 +4069,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
                       {/* 3. Committee Links in Drawer */}
                       <div className="bg-white p-3.5 rounded-xl border border-[#F6EBDA] space-y-2">
-                        <label className="flex items-center justify-between text-xs font-black text-[#5E000B] cursor-pointer">
+                        <label className="flex items-center justify-between text-xs font-black text-[#3F0007] cursor-pointer">
                           <span>3. الروابط الخاصة باللجنة</span>
                           <input
                             type="checkbox"
                             checked={config.menuShowSocialLinks !== false}
                             onChange={(e) => setConfig({ ...config, menuShowSocialLinks: e.target.checked })}
-                            className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                            className="w-3.5 h-3.5 text-[#3F0007] rounded"
                           />
                         </label>
                         <input
@@ -4089,13 +4089,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
                       {/* 4. Favourites (at the end) */}
                       <div className="bg-white p-3.5 rounded-xl border border-[#F6EBDA] space-y-2">
-                        <label className="flex items-center justify-between text-xs font-black text-[#5E000B] cursor-pointer">
+                        <label className="flex items-center justify-between text-xs font-black text-[#3F0007] cursor-pointer">
                           <span>4. قسم المفضلة (في الأخير)</span>
                           <input
                             type="checkbox"
                             checked={config.menuShowFavourites !== false}
                             onChange={(e) => setConfig({ ...config, menuShowFavourites: e.target.checked })}
-                            className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                            className="w-3.5 h-3.5 text-[#3F0007] rounded"
                           />
                         </label>
                         <input
@@ -4111,19 +4111,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     {/* 3. Custom Menu Items */}
                     <div className="bg-white p-4 rounded-xl border border-[#F6EBDA] space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <label className="flex items-center gap-1.5 text-xs font-black text-[#5E000B] cursor-pointer">
+                        <label className="flex items-center gap-1.5 text-xs font-black text-[#3F0007] cursor-pointer">
                           <input
                             type="checkbox"
                             checked={config.menuShowCustomItems !== false}
                             onChange={(e) => setConfig({ ...config, menuShowCustomItems: e.target.checked })}
-                            className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                            className="w-3.5 h-3.5 text-[#3F0007] rounded"
                           />
                           <span>قسم الروابط المخصصة الإضافية</span>
                         </label>
                         <button
                           type="button"
                           onClick={addMenuItem}
-                          className="px-3 py-1.5 bg-[#8F0012] hover:bg-[#6B0010] text-[#FFFBF5] text-[11px] font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                          className="px-3 py-1.5 bg-[#64000B] hover:bg-[#440007] text-[#FFFBF5] text-[11px] font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>إضافة رابط</span>
@@ -4131,7 +4131,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان قسم الروابط المخصصة</label>
+                        <label className="block text-[11px] font-bold text-[#3F0007] mb-1">عنوان قسم الروابط المخصصة</label>
                         <input
                           type="text"
                           value={config.menuCustomTitle ?? 'روابط سريعة إضافية'}
@@ -4171,7 +4171,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                   type="button"
                                   disabled={idx === 0}
                                   onClick={() => moveMenuItem(idx, 'up')}
-                                  className="p-1 text-[#5E000B] hover:bg-[#FFF6E7] rounded disabled:opacity-30 cursor-pointer"
+                                  className="p-1 text-[#3F0007] hover:bg-[#FFF6E7] rounded disabled:opacity-30 cursor-pointer"
                                   title="تحريك للأعلى"
                                 >
                                   <ArrowUp className="w-3.5 h-3.5" />
@@ -4180,7 +4180,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                   type="button"
                                   disabled={idx === customMenuItems.length - 1}
                                   onClick={() => moveMenuItem(idx, 'down')}
-                                  className="p-1 text-[#5E000B] hover:bg-[#FFF6E7] rounded disabled:opacity-30 cursor-pointer"
+                                  className="p-1 text-[#3F0007] hover:bg-[#FFF6E7] rounded disabled:opacity-30 cursor-pointer"
                                   title="تحريك للأسفل"
                                 >
                                   <ArrowDown className="w-3.5 h-3.5" />
@@ -4190,7 +4190,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                     type="checkbox"
                                     checked={item.isActive !== false}
                                     onChange={(e) => updateMenuItem(item.id, { isActive: e.target.checked })}
-                                    className="w-3.5 h-3.5 text-[#5E000B] rounded"
+                                    className="w-3.5 h-3.5 text-[#3F0007] rounded"
                                   />
                                   <span>ظاهر</span>
                                 </label>
@@ -4214,9 +4214,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
               {/* 5. Footer Texts */}
               <div className="bg-[#FFFCF6] p-5 rounded-2xl border border-[#F6EBDA] space-y-4">
-                <h3 className="text-sm font-black text-[#5E000B]">🧾 نصوص التذييل (الفوتر)</h3>
+                <h3 className="text-sm font-black text-[#3F0007]">🧾 نصوص التذييل (الفوتر)</h3>
                 <div>
-                  <label className="block text-xs font-bold text-[#5E000B] mb-1">النص التعريفي في التذييل</label>
+                  <label className="block text-xs font-bold text-[#3F0007] mb-1">النص التعريفي في التذييل</label>
                   <textarea
                     rows={3}
                     value={config.footerText || ''}
@@ -4225,7 +4225,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-[#5E000B] mb-1">نص الهوية أسفل التذييل (مع الشعارين)</label>
+                  <label className="block text-xs font-bold text-[#3F0007] mb-1">نص الهوية أسفل التذييل (مع الشعارين)</label>
                   <input
                     type="text"
                     value={config.footerNote || ''}
@@ -4238,7 +4238,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   <button
                     type="button"
                     onClick={() => setActiveTab('footer')}
-                    className="px-4 py-2 bg-[#5E000B] hover:bg-[#74000E] text-[#FFA800] rounded-xl text-xs font-black flex items-center gap-2 cursor-pointer"
+                    className="px-4 py-2 bg-[#3F0007] hover:bg-[#480008] text-[#FFA800] rounded-xl text-xs font-black flex items-center gap-2 cursor-pointer"
                   >
                     <Palette className="w-4 h-4" />
                     <span>فتح التحكم الكامل بالفوتر (الشعارات، الألوان، الروابط، الحقوق، النطاق)</span>
@@ -4262,7 +4262,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     }
                   });
                 }}
-                className="px-6 py-3 bg-[#960112] hover:bg-[#74000E] text-white font-bold rounded-xl shadow transition"
+                className="px-6 py-3 bg-[#6A000C] hover:bg-[#480008] text-white font-bold rounded-xl shadow transition"
               >
                 حفظ جميع التعديلات
               </button>
@@ -4305,7 +4305,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-black text-[#5E000B]">سجل النسخ السابقة والنسخ المعتمدة</h2>
+              <h2 className="text-xl font-black text-[#3F0007]">سجل النسخ السابقة والنسخ المعتمدة</h2>
               <p className="text-xs text-gray-600">
                 تُحفظ النسخ العادية لمدة 24 ساعة وتُحذف تلقائياً، بينما النسخ ذات "الاعتماد الدائم" تبقى محفوظة للأبد ولا تُحذف.
               </p>
@@ -4323,7 +4323,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   }
                 });
               }}
-              className="px-4 py-2 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold flex items-center gap-2 shrink-0"
+              className="px-4 py-2 bg-[#6A000C] hover:bg-[#480008] text-white rounded-xl text-xs font-bold flex items-center gap-2 shrink-0"
             >
               <Save className="w-4 h-4 text-[#FFA800]" />
               <span>أخذ نسخة احتياطية الآن</span>
@@ -4343,7 +4343,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-bold text-sm text-[#5E000B]">{snap.label}</span>
+                      <span className="font-bold text-sm text-[#3F0007]">{snap.label}</span>
                       {snap.isPermanent ? (
                         <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-700 text-white font-bold">
                           معتمدة دائماً - لا تُحذف
@@ -4399,7 +4399,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           }
                         });
                       }}
-                      className="px-4 py-2 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] rounded-xl text-xs font-black shadow flex items-center gap-1.5"
+                      className="px-4 py-2 bg-[#FFA800] hover:bg-[#e69800] text-[#3F0007] rounded-xl text-xs font-black shadow flex items-center gap-1.5"
                     >
                       <RotateCcw className="w-4 h-4" />
                       <span>استعادة</span>
@@ -4436,7 +4436,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
       {activeTab === 'users' && isSuper && (
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
           <div>
-            <h2 className="text-xl font-black text-[#5E000B]">
+            <h2 className="text-xl font-black text-[#3F0007]">
               {isMaster ? 'إدارة حسابات الأدمنز وأسماء المستخدمين وكلمات السر' : 'قائمة المشرفين والمسؤولين (عرض فقط)'}
             </h2>
             <p className="text-xs text-gray-600 mt-1">
@@ -4454,10 +4454,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                 .map((usr) => (
                   <div key={usr.id || usr.username} className="p-4 bg-[#FFFCF6] rounded-2xl border border-gray-200 flex items-center justify-between gap-4">
                     <div>
-                      <div className="font-bold text-sm text-[#5E000B]">{usr.fullName}</div>
+                      <div className="font-bold text-sm text-[#3F0007]">{usr.fullName}</div>
                       <div className="text-xs text-gray-600 mt-0.5">اسم المستخدم: <span className="font-mono font-bold">{usr.username}</span></div>
                     </div>
-                    <span className="bg-[#960112] text-[#FFA800] text-[11px] font-black px-3 py-1 rounded-full">
+                    <span className="bg-[#6A000C] text-[#FFA800] text-[11px] font-black px-3 py-1 rounded-full">
                       {roleLabel(usr.role)}
                     </span>
                   </div>
@@ -4468,7 +4468,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             <>
               {hasUnsavedUserEdits && (
                 <div className="p-4 bg-amber-50 border-2 border-[#FFA800] rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                  <div className="text-xs font-black text-[#5E000B]">
+                  <div className="text-xs font-black text-[#3F0007]">
                     يوجد تعديلات غير محفوظة على حسابات الأدمنز — اضغط حفظ لاعتمادها في الموقع والسحابة.
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
@@ -4543,7 +4543,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           }
                         });
                       }}
-                      className="px-4 py-2 bg-[#5E000B] hover:bg-[#74000E] text-[#FFA800] rounded-xl text-xs font-black flex items-center gap-1.5 shadow"
+                      className="px-4 py-2 bg-[#3F0007] hover:bg-[#480008] text-[#FFA800] rounded-xl text-xs font-black flex items-center gap-1.5 shadow"
                     >
                       <Save className="w-3.5 h-3.5" />
                       <span>حفظ جميع التعديلات</span>
@@ -4581,7 +4581,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     <div key={key} className="p-4 bg-[#FFFCF6] rounded-2xl border border-[#F6EBDA] space-y-3">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="inline-block bg-[#5E000B] text-[#FFA800] text-[11px] font-black px-3 py-1 rounded-full">
+                          <span className="inline-block bg-[#3F0007] text-[#FFA800] text-[11px] font-black px-3 py-1 rounded-full">
                             {roleLabel(usr.role)}
                           </span>
                           {isCurrentSelf && (
@@ -4589,7 +4589,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                               حسابك الحالي
                             </span>
                           )}
-                          <span className="inline-block bg-[#5E000B]/8 text-[#5E000B] text-[10px] font-bold px-2.5 py-0.5 rounded-full">
+                          <span className="inline-block bg-[#3F0007]/8 text-[#3F0007] text-[10px] font-bold px-2.5 py-0.5 rounded-full">
                             {usr.passwordHash ? 'كلمة مرور مشفرة ✓' : 'بانتظار تعيين كلمة مرور'}
                           </span>
                         </div>
@@ -4637,7 +4637,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             <button
                               type="button"
                               onClick={generateStrongPass}
-                              className="text-[10px] font-bold text-[#960112] hover:underline flex items-center gap-0.5"
+                              className="text-[10px] font-bold text-[#6A000C] hover:underline flex items-center gap-0.5"
                             >
                               <KeyRound className="w-3 h-3" />
                               <span>توليد آمنة</span>
@@ -4663,7 +4663,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             <button
                               type="button"
                               onClick={() => setShowPasswordMap({ ...showPasswordMap, [key]: !isVis })}
-                              className="absolute inset-y-0 left-0 pl-2.5 flex items-center text-gray-500 hover:text-[#5E000B]"
+                              className="absolute inset-y-0 left-0 pl-2.5 flex items-center text-gray-500 hover:text-[#3F0007]"
                             >
                               {isVis ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                             </button>
@@ -4717,7 +4717,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                 }
                               });
                             }}
-                            className="flex-1 px-4 py-2 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1"
+                            className="flex-1 px-4 py-2 bg-[#6A000C] hover:bg-[#480008] text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1"
                           >
                             <Save className="w-3.5 h-3.5" />
                             <span>حفظ التعديل</span>
@@ -4814,9 +4814,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                   }
                                 });
                               }}
-                              className="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-[#5E000B] border border-amber-300 rounded-xl text-[11px] font-bold flex items-center gap-1.5"
+                              className="px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-[#3F0007] border border-amber-300 rounded-xl text-[11px] font-bold flex items-center gap-1.5"
                             >
-                              <ArrowDownCircle className="w-3.5 h-3.5 text-[#960112]" />
+                              <ArrowDownCircle className="w-3.5 h-3.5 text-[#6A000C]" />
                               <span>خفض إلى {nextDemoteRole === 'admin' ? 'أدمن تحليلات' : 'سوبر أدمن'}</span>
                             </button>
                           )}
@@ -4835,7 +4835,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
               {/* Add New Admin Form */}
               <div className="p-5 bg-[#FFFDF8] rounded-2xl border-2 border-dashed border-[#ECDBC0] space-y-4">
-                <h3 className="text-sm font-black text-[#5E000B] flex items-center gap-2">
+                <h3 className="text-sm font-black text-[#3F0007] flex items-center gap-2">
                   <Plus className="w-4 h-4 text-[#FFA800]" />
                   <span>إضافة حساب أدمن جديد</span>
                 </h3>
@@ -4934,7 +4934,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           }
                         });
                       }}
-                      className="px-4 py-2 bg-[#5E000B] hover:bg-[#74000E] text-[#FFA800] rounded-xl text-xs font-black shrink-0"
+                      className="px-4 py-2 bg-[#3F0007] hover:bg-[#480008] text-[#FFA800] rounded-xl text-xs font-black shrink-0"
                     >
                       إضافة
                     </button>
@@ -4946,7 +4946,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               <div className="p-5 bg-[#FFFCF6] rounded-2xl border-2 border-[#F6EBDA] space-y-4">
                 <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
                   <div>
-                    <h3 className="text-sm font-black text-[#5E000B] flex items-center gap-2">
+                    <h3 className="text-sm font-black text-[#3F0007] flex items-center gap-2">
                       <Database className="w-4 h-4 text-[#FFA800]" />
                       <span>النسخ الاحتياطية لحسابات الأدمنز</span>
                     </h3>
@@ -4981,7 +4981,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         }
                       });
                     }}
-                    className="px-4 py-2 bg-[#5E000B] hover:bg-[#74000E] text-[#FFA800] rounded-xl text-xs font-black flex items-center justify-center gap-1.5 shadow-xs"
+                    className="px-4 py-2 bg-[#3F0007] hover:bg-[#480008] text-[#FFA800] rounded-xl text-xs font-black flex items-center justify-center gap-1.5 shadow-xs"
                   >
                     <Save className="w-3.5 h-3.5" />
                     <span>أخذ نسخة احتياطية الآن</span>
@@ -5000,14 +5000,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       URL.revokeObjectURL(url);
                       showToast('تم تنزيل ملف النسخة الاحتياطية للحسابات');
                     }}
-                    className="px-3.5 py-2 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] rounded-xl text-xs font-black flex items-center justify-center gap-1.5"
+                    className="px-3.5 py-2 bg-[#FFA800] hover:bg-[#e69800] text-[#3F0007] rounded-xl text-xs font-black flex items-center justify-center gap-1.5"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>تصدير (JSON)</span>
                   </button>
 
-                  <label className="cursor-pointer px-3.5 py-2 bg-white hover:bg-gray-50 text-[#5E000B] border border-[#ECDBC0] rounded-xl text-xs font-black flex items-center justify-center gap-1.5">
-                    <Upload className="w-3.5 h-3.5 text-[#960112]" />
+                  <label className="cursor-pointer px-3.5 py-2 bg-white hover:bg-gray-50 text-[#3F0007] border border-[#ECDBC0] rounded-xl text-xs font-black flex items-center justify-center gap-1.5">
+                    <Upload className="w-3.5 h-3.5 text-[#6A000C]" />
                     <span>استيراد (JSON)</span>
                     <input
                       type="file"
@@ -5069,9 +5069,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           className="p-3 bg-white rounded-xl border border-[#F6EBDA] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3"
                         >
                           <div className="space-y-0.5">
-                            <div className="text-xs font-black text-[#5E000B]">{bkp.label}</div>
+                            <div className="text-xs font-black text-[#3F0007]">{bkp.label}</div>
                             <div className="text-[11px] text-gray-500 font-mono">{bkp.timestamp}</div>
-                            <div className="text-[11px] font-bold text-[#960112]">
+                            <div className="text-[11px] font-bold text-[#6A000C]">
                               إجمالي الحسابات: {bkp.users.length} ({mCount} رئيسي • {sCount} سوبر أدمن • {aCount} تحليلات)
                             </div>
                           </div>
@@ -5096,7 +5096,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                                   }
                                 });
                               }}
-                              className="px-3 py-1.5 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] rounded-xl text-xs font-black flex items-center gap-1 shadow-xs"
+                              className="px-3 py-1.5 bg-[#FFA800] hover:bg-[#e69800] text-[#3F0007] rounded-xl text-xs font-black flex items-center gap-1 shadow-xs"
                             >
                               <RotateCcw className="w-3.5 h-3.5" />
                               <span>استعادة</span>
@@ -5136,14 +5136,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
       {activeTab === 'master_tools' && isMaster && (
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
           <div>
-            <h2 className="text-xl font-black text-[#5E000B]">أدوات المالك السيادية</h2>
+            <h2 className="text-xl font-black text-[#3F0007]">أدوات المالك السيادية</h2>
             <p className="text-xs text-gray-600">تصدير كامل لقاعدة البيانات أو استعادة ضبط المصنع الشامل.</p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="bg-[#FFFCF6] p-6 rounded-2xl border border-gray-200 flex flex-col justify-between">
               <div>
-                <h3 className="font-bold text-sm text-[#5E000B] mb-2">تصدير قاعدة البيانات الشاملة (JSON)</h3>
+                <h3 className="font-bold text-sm text-[#3F0007] mb-2">تصدير قاعدة البيانات الشاملة (JSON)</h3>
                 <p className="text-xs text-gray-600 mb-4">
                   تنزيل ملف نسخة احتياطية شامل لكافة الإعدادات والروابط والتصنيفات وحسابات المشرفين.
                 </p>
@@ -5160,7 +5160,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   URL.revokeObjectURL(url);
                   showToast('تم تنزيل النسخة الاحتياطية');
                 }}
-                className="w-full py-3 bg-[#FFA800] hover:bg-[#e69800] text-[#5E000B] font-black rounded-xl text-xs flex items-center justify-center gap-2"
+                className="w-full py-3 bg-[#FFA800] hover:bg-[#e69800] text-[#3F0007] font-black rounded-xl text-xs flex items-center justify-center gap-2"
               >
                 <Download className="w-4 h-4" />
                 <span>تنزيل النسخة الشاملة</span>
@@ -5259,7 +5259,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
           <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
               <div>
-                <h2 className="text-xl font-black text-[#5E000B]">إدارة التقويم الجامعي والعدّادات التنازلية</h2>
+                <h2 className="text-xl font-black text-[#3F0007]">إدارة التقويم الجامعي والعدّادات التنازلية</h2>
                 <p className="text-xs text-gray-600 mt-1">
                   تحكم كامل في المواعيد الأكاديمية الظاهرة داخل قسم «التقويم الجامعي»، مع تحديث تلقائي للعدّاد (أيام، ساعات، دقائق فقط).
                 </p>
@@ -5285,7 +5285,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       },
                     });
                   }}
-                  className="px-3.5 py-2 bg-[#FFFCF6] hover:bg-[#F9F1E2] text-[#5E000B] border border-[#ECDBC0] rounded-xl text-xs font-bold flex items-center gap-1.5"
+                  className="px-3.5 py-2 bg-[#FFFCF6] hover:bg-[#F9F1E2] text-[#3F0007] border border-[#ECDBC0] rounded-xl text-xs font-bold flex items-center gap-1.5"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>استعادة الافتراضي 2026/2027</span>
@@ -5294,7 +5294,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                 <button
                   type="button"
                   onClick={addNewEvent}
-                  className="px-4 py-2 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
+                  className="px-4 py-2 bg-[#6A000C] hover:bg-[#480008] text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow"
                 >
                   <Plus className="w-4 h-4 text-[#FFA800]" />
                   <span>إضافة موعد أكاديمي</span>
@@ -5305,34 +5305,34 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             {/* الإعدادات العامة للتقويم الجامعي */}
             <div className="bg-[#FFFCF6] p-5 rounded-2xl border-2 border-[#ECDBC0] space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h3 className="text-sm font-black text-[#5E000B]">⚙️ إعدادات عرض التقويم الجامعي</h3>
+                <h3 className="text-sm font-black text-[#3F0007]">⚙️ إعدادات عرض التقويم الجامعي</h3>
                 <div className="flex flex-wrap items-center gap-4">
-                  <label className="flex items-center gap-2 text-xs font-bold text-[#5E000B] cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs font-bold text-[#3F0007] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={config.showAcademicCalendar !== false}
                       onChange={(e) => setConfig({ ...config, showAcademicCalendar: e.target.checked })}
-                      className="w-4 h-4 text-[#5E000B] rounded"
+                      className="w-4 h-4 text-[#3F0007] rounded"
                     />
                     <span>تفعيل لوحة التقويم والعدّادات</span>
                   </label>
 
-                  <label className="flex items-center gap-2 text-xs font-bold text-[#5E000B] cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs font-bold text-[#3F0007] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={Boolean(config.calendarHideEnded)}
                       onChange={(e) => setConfig({ ...config, calendarHideEnded: e.target.checked })}
-                      className="w-4 h-4 text-[#5E000B] rounded"
+                      className="w-4 h-4 text-[#3F0007] rounded"
                     />
                     <span>إخفاء المواعيد المنتهية تلقائياً</span>
                   </label>
 
-                  <label className="flex items-center gap-2 text-xs font-bold text-[#5E000B] cursor-pointer">
+                  <label className="flex items-center gap-2 text-xs font-bold text-[#3F0007] cursor-pointer">
                     <input
                       type="checkbox"
                       checked={config.showTopCalendarReminders !== false}
                       onChange={(e) => setConfig({ ...config, showTopCalendarReminders: e.target.checked })}
-                      className="w-4 h-4 text-[#5E000B] rounded"
+                      className="w-4 h-4 text-[#3F0007] rounded"
                     />
                     <span>إظهار شريط تذكير أهم الأحداث قبل البوصلة</span>
                   </label>
@@ -5341,7 +5341,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">الشريط التعريفي الصغير أعلى العنوان</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">الشريط التعريفي الصغير أعلى العنوان</label>
                   <input
                     type="text"
                     value={config.calendarEyebrow ?? 'التقويم الأكاديمي التفاعلي'}
@@ -5350,7 +5350,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">عنوان لوحة التقويم</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">عنوان لوحة التقويم</label>
                   <input
                     type="text"
                     value={config.calendarSectionTitle ?? 'المواعيد والتقويم الجامعي'}
@@ -5359,7 +5359,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">نص شارة الموعد المنتهي</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">نص شارة الموعد المنتهي</label>
                   <input
                     type="text"
                     value={config.calendarEndedBadgeText ?? 'انتهى الموعد'}
@@ -5369,7 +5369,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">الوصف التعريفي للتقويم</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">الوصف التعريفي للتقويم</label>
                   <input
                     type="text"
                     value={config.calendarSectionSubtitle ?? ''}
@@ -5378,7 +5378,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-bold text-[#5E000B] mb-1">نص حالة عدم وجود مواعيد</label>
+                  <label className="block text-[11px] font-bold text-[#3F0007] mb-1">نص حالة عدم وجود مواعيد</label>
                   <input
                     type="text"
                     value={config.calendarEmptyText ?? 'لا توجد مواعيد مضافة حالياً'}
@@ -5393,14 +5393,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             <div className="bg-[#FFFCF6] p-4 sm:p-5 rounded-2xl border-2 border-[#ECDBC0] space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-xs sm:text-sm font-black text-[#5E000B]">
+                  <h3 className="text-xs sm:text-sm font-black text-[#3F0007]">
                     أحداث التذكير أسفل الهيدر وقبل البوصلة (من 1 إلى 3 أحداث)
                   </h3>
                   <p className="text-[11px] text-gray-600 mt-0.5">
                     اختر حدثاً أو حدثين أو ثلاثة من أحداث التقويم ليظهر كل منها مع مربع سهم يوجّه الطالب مباشرة للتقويم الجامعي.
                   </p>
                 </div>
-                <span className="px-2.5 py-1 rounded-lg bg-[#960112] text-white text-[11px] font-black shrink-0">
+                <span className="px-2.5 py-1 rounded-lg bg-[#6A000C] text-white text-[11px] font-black shrink-0">
                   مختار {pinnedTopIds.size} / 3
                 </span>
               </div>
@@ -5420,8 +5420,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           onClick={() => togglePinToTop(ev.id)}
                           className={`p-3 rounded-xl border text-right flex items-center justify-between gap-2 transition-colors cursor-pointer ${
                             isPinned
-                              ? 'bg-[#960112] border-[#74000D] text-white shadow-sm'
-                              : 'bg-white border-[#ECDBC0] text-[#1F0A0C] hover:border-[#960112]'
+                              ? 'bg-[#6A000C] border-[#480008] text-white shadow-sm'
+                              : 'bg-white border-[#ECDBC0] text-[#1F0A0C] hover:border-[#6A000C]'
                           }`}
                         >
                           <div className="min-w-0">
@@ -5432,7 +5432,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           </div>
                           <span
                             className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
-                              isPinned ? 'bg-[#FFA800] text-[#1F0A0C]' : 'bg-[#F9F1E2] text-[#960112]'
+                              isPinned ? 'bg-[#FFA800] text-[#1F0A0C]' : 'bg-[#F9F1E2] text-[#6A000C]'
                             }`}
                           >
                             {isPinned ? <Check className="w-3.5 h-3.5" strokeWidth={2.5} /> : <Plus className="w-3.5 h-3.5" />}
@@ -5463,7 +5463,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F6EBDA] pb-2.5">
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-black text-[#5E000B]">موعد #{idx + 1}</span>
+                          <span className="text-xs font-black text-[#3F0007]">موعد #{idx + 1}</span>
                           <span
                             className={`inline-flex items-center gap-1 text-[11px] font-bold px-2.5 py-0.5 rounded-lg border ${
                               parts.isEnded
@@ -5506,7 +5506,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                             className={`px-2.5 py-1 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer ${
                               isPinnedTop
                                 ? 'bg-[#FFA800] text-[#1F0A0C]'
-                                : 'bg-white border border-gray-300 text-gray-700 hover:border-[#960112]'
+                                : 'bg-white border border-gray-300 text-gray-700 hover:border-[#6A000C]'
                             }`}
                             title="تثبيت الحدث أسفل الهيرو وقبل البوصلة (حتى 3 أحداث)"
                           >
@@ -5552,7 +5552,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-[11px] font-bold text-[#5E000B] mb-1">اسم الموعد الأكاديمي</label>
+                          <label className="block text-[11px] font-bold text-[#3F0007] mb-1">اسم الموعد الأكاديمي</label>
                           <input
                             type="text"
                             value={ev.title}
@@ -5562,7 +5562,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-bold text-[#5E000B] mb-1">التاريخ والوقت (بصيغة محلية)</label>
+                          <label className="block text-[11px] font-bold text-[#3F0007] mb-1">التاريخ والوقت (بصيغة محلية)</label>
                           <input
                             type="datetime-local"
                             dir="ltr"
@@ -5578,7 +5578,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-bold text-[#5E000B] mb-1">وصف مختصر للموعد (اختياري)</label>
+                        <label className="block text-[11px] font-bold text-[#3F0007] mb-1">وصف مختصر للموعد (اختياري)</label>
                         <input
                           type="text"
                           value={ev.description || ''}
@@ -5590,7 +5590,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
 
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>
-                          <label className="block text-[11px] font-bold text-[#5E000B] mb-1">نص زر رابط إضافي (اختياري)</label>
+                          <label className="block text-[11px] font-bold text-[#3F0007] mb-1">نص زر رابط إضافي (اختياري)</label>
                           <input
                             type="text"
                             value={ev.actionLabel || ''}
@@ -5600,7 +5600,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                           />
                         </div>
                         <div>
-                          <label className="block text-[11px] font-bold text-[#5E000B] mb-1">رابط خارجي مرفق بالموعد (اختياري)</label>
+                          <label className="block text-[11px] font-bold text-[#3F0007] mb-1">رابط خارجي مرفق بالموعد (اختياري)</label>
                           <input
                             type="url"
                             dir="ltr"
@@ -5634,7 +5634,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   },
                 });
               }}
-              className="px-6 py-3 bg-[#960112] hover:bg-[#74000E] text-white font-bold rounded-xl shadow transition flex items-center gap-2"
+              className="px-6 py-3 bg-[#6A000C] hover:bg-[#480008] text-white font-bold rounded-xl shadow transition flex items-center gap-2"
             >
               <Save className="w-4 h-4 text-[#FFA800]" />
               <span>حفظ مواعيد وإعدادات التقويم الجامعي</span>
@@ -5646,7 +5646,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
       {/* TAB 9: LOGS (Super Admin & Master only) */}
       {activeTab === 'logs' && isSuper && (
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
-          <h2 className="text-xl font-black text-[#5E000B]">سجل العمليات والنشاطات</h2>
+          <h2 className="text-xl font-black text-[#3F0007]">سجل العمليات والنشاطات</h2>
           <div className="space-y-3">
             {db.getAuditLogs().length === 0 ? (
               <p className="text-xs text-gray-500 text-center py-6">لا توجد عمليات مسجلة بعد.</p>
@@ -5655,7 +5655,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                 <div key={log.id} className="p-3 bg-[#FFFCF6] rounded-xl border border-gray-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-bold text-xs text-[#960112]">{log.username}</span>
+                      <span className="font-bold text-xs text-[#6A000C]">{log.username}</span>
                       <span className="text-xs text-gray-400 font-mono">{log.timestamp}</span>
                     </div>
                     <div className="text-sm font-bold text-[#2D1517] mt-0.5">{log.action}</div>

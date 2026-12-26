@@ -113,7 +113,7 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
         onClick={onClose}
         aria-label="إغلاق الدليل"
         tabIndex={isOpen ? 0 : -1}
-        className="absolute inset-0 bg-[#6B0010]/45 backdrop-blur-[1px] cursor-pointer"
+        className="absolute inset-0 bg-[#440007]/45 backdrop-blur-[1px] cursor-pointer"
       />
 
       {/* اللوحة الجانبية على اليسار */}
@@ -122,12 +122,12 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={config.menuTitle || 'دليل الموقع'}
-        className={`absolute top-0 left-0 h-full w-[min(86vw,350px)] bg-[#FCFBF7] text-[#1F0A0C] border-r border-[#8F0012]/30 shadow-2xl flex flex-col transition-transform duration-300 ease-out ${
+        className={`absolute top-0 left-0 h-full w-[min(86vw,350px)] bg-[#FCFBF7] text-[#1F0A0C] border-r border-[#64000B]/30 shadow-2xl flex flex-col transition-transform duration-300 ease-out ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
         {/* رأس الدليل */}
-        <div className="bg-[#960112] text-[#FFFBF5] px-4 py-4 flex items-center justify-between gap-3 shrink-0">
+        <div className="bg-[#6A000C] text-[#FFFBF5] px-4 py-4 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
               src={sanitizeImageUrl(config.logoUrl, PORTAL_CONFIG.logoUrl)}
@@ -149,7 +149,7 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
             type="button"
             onClick={onClose}
             aria-label="إغلاق القائمة"
-            className="w-10 h-10 rounded-[10px] bg-[#6B0010] text-[#FFFBF5] hover:text-[#FFA800] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+            className="w-10 h-10 rounded-[10px] bg-[#440007] text-[#FFFBF5] hover:text-[#FFA800] flex items-center justify-center shrink-0 transition-colors cursor-pointer"
           >
             <X strokeWidth={2} className="w-5 h-5" />
           </button>
@@ -159,12 +159,12 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
         <div className="flex-1 overflow-y-auto px-4 py-4 space-y-2.5">
           {/* 1. الحاسبات الأكاديمية */}
           {showCalculators && (
-            <div className="rounded-2xl border-[1.5px] border-[#8F0012] bg-[#FCFBF7] overflow-hidden">
+            <div className="rounded-2xl border-[1.5px] border-[#64000B] bg-[#FCFBF7] overflow-hidden">
               <button
                 type="button"
                 onClick={() => toggleSection('calculators')}
                 aria-expanded={expandedSection === 'calculators'}
-                className="w-full min-h-[48px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-right font-black text-sm text-[#1F0A0C] hover:bg-[#960112]/6 transition-colors cursor-pointer"
+                className="w-full min-h-[48px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-right font-black text-sm text-[#1F0A0C] hover:bg-[#6A000C]/6 transition-colors cursor-pointer"
               >
                 <span className="truncate">
                   {config.menuCalculatorsTitle ||
@@ -173,14 +173,14 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
                 </span>
                 <ChevronDown
                   strokeWidth={2.2}
-                  className={`w-4 h-4 text-[#960112] shrink-0 transition-transform duration-200 ${
+                  className={`w-4 h-4 text-[#6A000C] shrink-0 transition-transform duration-200 ${
                     expandedSection === 'calculators' ? 'rotate-180' : ''
                   }`}
                 />
               </button>
 
               {expandedSection === 'calculators' && (
-                <div className="border-t border-[#8F0012]/25 p-2 space-y-1 bg-white/60">
+                <div className="border-t border-[#64000B]/25 p-2 space-y-1 bg-white/60">
                   {config.showGpaCalculator !== false && (
                     <a
                       href={sanitizeExternalUrl(gpaUrl) || '#'}
@@ -191,12 +191,12 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
                         db.trackCalculatorUsage('gpa');
                         onClose();
                       }}
-                      className="w-full min-h-[42px] px-3 rounded-[9px] flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#1F0A0C] hover:bg-[#960112] hover:text-[#FFFBF5] transition-colors group"
+                      className="w-full min-h-[42px] px-3 rounded-[9px] flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#1F0A0C] hover:bg-[#6A000C] hover:text-[#FFFBF5] transition-colors group"
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         <Calculator
                           strokeWidth={1.8}
-                          className="w-4 h-4 text-[#960112] group-hover:text-[#FFA800] shrink-0"
+                          className="w-4 h-4 text-[#6A000C] group-hover:text-[#FFA800] shrink-0"
                         />
                         <span className="truncate">
                           {config.gpaCalculatorTitle || PORTAL_CONFIG.calculators.gpa.title}
@@ -204,7 +204,7 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
                       </span>
                       <ExternalLink
                         strokeWidth={1.7}
-                        className="w-3.5 h-3.5 text-[#960112] group-hover:text-[#FFA800] shrink-0"
+                        className="w-3.5 h-3.5 text-[#6A000C] group-hover:text-[#FFA800] shrink-0"
                       />
                     </a>
                   )}
@@ -219,12 +219,12 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
                         db.trackCalculatorUsage('loans');
                         onClose();
                       }}
-                      className="w-full min-h-[42px] px-3 rounded-[9px] flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#1F0A0C] hover:bg-[#960112] hover:text-[#FFFBF5] transition-colors group"
+                      className="w-full min-h-[42px] px-3 rounded-[9px] flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#1F0A0C] hover:bg-[#6A000C] hover:text-[#FFFBF5] transition-colors group"
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         <Calculator
                           strokeWidth={1.8}
-                          className="w-4 h-4 text-[#960112] group-hover:text-[#FFA800] shrink-0"
+                          className="w-4 h-4 text-[#6A000C] group-hover:text-[#FFA800] shrink-0"
                         />
                         <span className="truncate">
                           {config.loansCalculatorTitle || PORTAL_CONFIG.calculators.loans.title}
@@ -232,7 +232,7 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
                       </span>
                       <ExternalLink
                         strokeWidth={1.7}
-                        className="w-3.5 h-3.5 text-[#960112] group-hover:text-[#FFA800] shrink-0"
+                        className="w-3.5 h-3.5 text-[#6A000C] group-hover:text-[#FFA800] shrink-0"
                       />
                     </a>
                   )}
@@ -243,26 +243,26 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
 
           {/* 2. الأقسام والمصادر وكل ما هو مرفق فيها */}
           {showCategories && (
-            <div className="rounded-2xl border-[1.5px] border-[#8F0012] bg-[#FCFBF7] overflow-hidden">
+            <div className="rounded-2xl border-[1.5px] border-[#64000B] bg-[#FCFBF7] overflow-hidden">
               <button
                 type="button"
                 onClick={() => toggleSection('categories')}
                 aria-expanded={expandedSection === 'categories'}
-                className="w-full min-h-[48px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-right font-black text-sm text-[#1F0A0C] hover:bg-[#960112]/6 transition-colors cursor-pointer"
+                className="w-full min-h-[48px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-right font-black text-sm text-[#1F0A0C] hover:bg-[#6A000C]/6 transition-colors cursor-pointer"
               >
                 <span className="truncate">
                   {config.menuCategoriesTitle || config.sectionsTitle || PORTAL_CONFIG.sectionsTitle}
                 </span>
                 <ChevronDown
                   strokeWidth={2.2}
-                  className={`w-4 h-4 text-[#960112] shrink-0 transition-transform duration-200 ${
+                  className={`w-4 h-4 text-[#6A000C] shrink-0 transition-transform duration-200 ${
                     expandedSection === 'categories' ? 'rotate-180' : ''
                   }`}
                 />
               </button>
 
               {expandedSection === 'categories' && (
-                <div className="border-t border-[#8F0012]/25 p-2 space-y-1.5 bg-white/60">
+                <div className="border-t border-[#64000B]/25 p-2 space-y-1.5 bg-white/60">
                   {categories.map((cat) => {
                     const isSpecsCat =
                       cat.id === 'specializations' || cat.name.includes('التخصصات') || cat.name.includes('الأقسام الهندسية');
@@ -286,7 +286,7 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
                     return (
                       <div
                         key={cat.id}
-                        className="rounded-[10px] border border-[#8F0012]/25 bg-[#FCFBF7] overflow-hidden"
+                        className="rounded-[10px] border border-[#64000B]/25 bg-[#FCFBF7] overflow-hidden"
                       >
                         <div className="flex items-stretch">
                           <button
@@ -295,11 +295,11 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
                               onSelectCategory(cat);
                               onClose();
                             }}
-                            className="flex-1 min-h-[42px] px-3 py-2 text-right flex items-center justify-between gap-2 text-xs sm:text-[13px] font-extrabold text-[#1F0A0C] hover:bg-[#6B0010]/6 transition-colors cursor-pointer min-w-0"
+                            className="flex-1 min-h-[42px] px-3 py-2 text-right flex items-center justify-between gap-2 text-xs sm:text-[13px] font-extrabold text-[#1F0A0C] hover:bg-[#440007]/6 transition-colors cursor-pointer min-w-0"
                           >
                             <span className="truncate">{cat.name}</span>
                             {showCategoryResources && (
-                              <span className="text-[11px] font-bold text-[#960112]/80 shrink-0">
+                              <span className="text-[11px] font-bold text-[#6A000C]/80 shrink-0">
                                 {isSpecsCat
                                   ? activeDepartments.length
                                   : isCalCat
@@ -316,7 +316,7 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
                                 setExpandedCatId(isCatExpanded ? null : cat.id)
                               }
                               aria-label={isCatExpanded ? 'إخفاء محتويات القسم' : 'عرض محتويات القسم'}
-                              className="w-10 border-r border-[#8F0012]/20 flex items-center justify-center text-[#960112] hover:bg-[#6B0010]/6 transition-colors cursor-pointer shrink-0"
+                              className="w-10 border-r border-[#64000B]/20 flex items-center justify-center text-[#6A000C] hover:bg-[#440007]/6 transition-colors cursor-pointer shrink-0"
                             >
                               <ChevronDown
                                 strokeWidth={2}
@@ -329,7 +329,7 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
                         </div>
 
                         {isCatExpanded && hasNested && (
-                          <ul className="border-t border-[#8F0012]/20 bg-[#6B0010]/[0.03] divide-y divide-[#8F0012]/15">
+                          <ul className="border-t border-[#64000B]/20 bg-[#440007]/[0.03] divide-y divide-[#64000B]/15">
                             {isSpecsCat &&
                               activeDepartments.map((dept) => (
                                 <li key={dept.id}>
@@ -339,10 +339,10 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
                                       onSelectDepartment(dept);
                                       onClose();
                                     }}
-                                    className="w-full min-h-[38px] px-3 py-2 text-right flex items-center justify-between gap-2 text-xs font-bold text-[#1F0A0C] hover:text-[#960112] hover:bg-[#6B0010]/6 transition-colors cursor-pointer"
+                                    className="w-full min-h-[38px] px-3 py-2 text-right flex items-center justify-between gap-2 text-xs font-bold text-[#1F0A0C] hover:text-[#6A000C] hover:bg-[#440007]/6 transition-colors cursor-pointer"
                                   >
                                     <span className="truncate">{dept.name}</span>
-                                    <ArrowLeft strokeWidth={1.7} className="w-3.5 h-3.5 text-[#960112] shrink-0" />
+                                    <ArrowLeft strokeWidth={1.7} className="w-3.5 h-3.5 text-[#6A000C] shrink-0" />
                                   </button>
                                 </li>
                               ))}
@@ -355,9 +355,9 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
                                     onSelectResource(res);
                                     onClose();
                                   }}
-                                  className="w-full min-h-[38px] px-3 py-2 text-right flex items-center gap-2 text-xs font-medium text-[#1F0A0C] hover:text-[#960112] hover:bg-[#6B0010]/6 transition-colors cursor-pointer"
+                                  className="w-full min-h-[38px] px-3 py-2 text-right flex items-center gap-2 text-xs font-medium text-[#1F0A0C] hover:text-[#6A000C] hover:bg-[#440007]/6 transition-colors cursor-pointer"
                                 >
-                                  <FileText strokeWidth={1.6} className="w-3.5 h-3.5 text-[#960112] shrink-0" />
+                                  <FileText strokeWidth={1.6} className="w-3.5 h-3.5 text-[#6A000C] shrink-0" />
                                   <span className="truncate">{res.title}</span>
                                 </button>
                               </li>
@@ -374,26 +374,26 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
 
           {/* 3. الروابط الخاصة باللجنة */}
           {showSocial && (
-            <div className="rounded-2xl border-[1.5px] border-[#8F0012] bg-[#FCFBF7] overflow-hidden">
+            <div className="rounded-2xl border-[1.5px] border-[#64000B] bg-[#FCFBF7] overflow-hidden">
               <button
                 type="button"
                 onClick={() => toggleSection('social')}
                 aria-expanded={expandedSection === 'social'}
-                className="w-full min-h-[48px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-right font-black text-sm text-[#1F0A0C] hover:bg-[#960112]/6 transition-colors cursor-pointer"
+                className="w-full min-h-[48px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-right font-black text-sm text-[#1F0A0C] hover:bg-[#6A000C]/6 transition-colors cursor-pointer"
               >
                 <span className="truncate">
                   {config.menuSocialTitle || 'الروابط الخاصة باللجنة'}
                 </span>
                 <ChevronDown
                   strokeWidth={2.2}
-                  className={`w-4 h-4 text-[#960112] shrink-0 transition-transform duration-200 ${
+                  className={`w-4 h-4 text-[#6A000C] shrink-0 transition-transform duration-200 ${
                     expandedSection === 'social' ? 'rotate-180' : ''
                   }`}
                 />
               </button>
 
               {expandedSection === 'social' && (
-                <div className="border-t border-[#8F0012]/25 p-2 space-y-1 bg-white/60">
+                <div className="border-t border-[#64000B]/25 p-2 space-y-1 bg-white/60">
                   {activeSocial.map((soc) => {
                     const safeSocUrl = sanitizeExternalUrl(soc.url);
                     if (!safeSocUrl) return null;
@@ -404,10 +404,10 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={() => db.trackSocialClick(soc.id, soc.title)}
-                        className="w-full min-h-[40px] px-3 rounded-[9px] flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#1F0A0C] hover:bg-[#960112] hover:text-[#FFFBF5] transition-colors group"
+                        className="w-full min-h-[40px] px-3 rounded-[9px] flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#1F0A0C] hover:bg-[#6A000C] hover:text-[#FFFBF5] transition-colors group"
                       >
                         <span className="truncate">{soc.title}</span>
-                        <ExternalLink strokeWidth={1.7} className="w-3.5 h-3.5 text-[#960112] group-hover:text-[#FFA800] shrink-0" />
+                        <ExternalLink strokeWidth={1.7} className="w-3.5 h-3.5 text-[#6A000C] group-hover:text-[#FFA800] shrink-0" />
                       </a>
                     );
                   })}
@@ -418,26 +418,26 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
 
           {/* 4. روابط سريعة إضافية مخصصة (إن وجدت) */}
           {showCustom && (
-            <div className="rounded-2xl border-[1.5px] border-[#8F0012] bg-[#FCFBF7] overflow-hidden">
+            <div className="rounded-2xl border-[1.5px] border-[#64000B] bg-[#FCFBF7] overflow-hidden">
               <button
                 type="button"
                 onClick={() => toggleSection('custom')}
                 aria-expanded={expandedSection === 'custom'}
-                className="w-full min-h-[48px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-right font-black text-sm text-[#1F0A0C] hover:bg-[#960112]/6 transition-colors cursor-pointer"
+                className="w-full min-h-[48px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-right font-black text-sm text-[#1F0A0C] hover:bg-[#6A000C]/6 transition-colors cursor-pointer"
               >
                 <span className="truncate">
                   {config.menuCustomTitle || 'روابط سريعة إضافية'}
                 </span>
                 <ChevronDown
                   strokeWidth={2.2}
-                  className={`w-4 h-4 text-[#960112] shrink-0 transition-transform duration-200 ${
+                  className={`w-4 h-4 text-[#6A000C] shrink-0 transition-transform duration-200 ${
                     expandedSection === 'custom' ? 'rotate-180' : ''
                   }`}
                 />
               </button>
 
               {expandedSection === 'custom' && (
-                <div className="border-t border-[#8F0012]/25 p-2 space-y-1 bg-white/60">
+                <div className="border-t border-[#64000B]/25 p-2 space-y-1 bg-white/60">
                   {activeCustomItems.map((item) => {
                     const isHash = item.url.startsWith('#') && /^#[a-zA-Z0-9_-]+$/.test(item.url);
                     if (isHash) {
@@ -449,10 +449,10 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
                             onJumpToSection(item.url.slice(1));
                             onClose();
                           }}
-                          className="w-full min-h-[40px] px-3 rounded-[9px] text-right flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#1F0A0C] hover:bg-[#960112] hover:text-[#FFFBF5] transition-colors cursor-pointer group"
+                          className="w-full min-h-[40px] px-3 rounded-[9px] text-right flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#1F0A0C] hover:bg-[#6A000C] hover:text-[#FFFBF5] transition-colors cursor-pointer group"
                         >
                           <span className="truncate">{item.label}</span>
-                          <ArrowLeft strokeWidth={1.7} className="w-3.5 h-3.5 text-[#960112] group-hover:text-[#FFA800] shrink-0" />
+                          <ArrowLeft strokeWidth={1.7} className="w-3.5 h-3.5 text-[#6A000C] group-hover:text-[#FFA800] shrink-0" />
                         </button>
                       );
                     }
@@ -464,10 +464,10 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
                         href={safeCustomUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="w-full min-h-[40px] px-3 rounded-[9px] flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#1F0A0C] hover:bg-[#960112] hover:text-[#FFFBF5] transition-colors group"
+                        className="w-full min-h-[40px] px-3 rounded-[9px] flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#1F0A0C] hover:bg-[#6A000C] hover:text-[#FFFBF5] transition-colors group"
                       >
                         <span className="truncate">{item.label}</span>
-                        <ExternalLink strokeWidth={1.7} className="w-3.5 h-3.5 text-[#960112] group-hover:text-[#FFA800] shrink-0" />
+                        <ExternalLink strokeWidth={1.7} className="w-3.5 h-3.5 text-[#6A000C] group-hover:text-[#FFA800] shrink-0" />
                       </a>
                     );
                   })}
@@ -478,15 +478,15 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
 
           {/* 5. قسم المفضلة في الأخير */}
           {showFavourites && (
-            <div className="rounded-2xl border-[1.5px] border-[#8F0012] bg-[#FCFBF7] overflow-hidden">
+            <div className="rounded-2xl border-[1.5px] border-[#64000B] bg-[#FCFBF7] overflow-hidden">
               <button
                 type="button"
                 onClick={() => toggleSection('favourites')}
                 aria-expanded={expandedSection === 'favourites'}
-                className="w-full min-h-[48px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-right font-black text-sm text-[#1F0A0C] hover:bg-[#960112]/6 transition-colors cursor-pointer"
+                className="w-full min-h-[48px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-right font-black text-sm text-[#1F0A0C] hover:bg-[#6A000C]/6 transition-colors cursor-pointer"
               >
                 <span className="flex items-center gap-2 min-w-0">
-                  <Heart strokeWidth={1.9} className="w-4 h-4 text-[#960112] shrink-0" />
+                  <Heart strokeWidth={1.9} className="w-4 h-4 text-[#6A000C] shrink-0" />
                   <span className="truncate">{config.menuFavouritesLabel || 'المفضلة'}</span>
                 </span>
                 <span className="flex items-center gap-2 shrink-0">
@@ -497,7 +497,7 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
                   )}
                   <ChevronDown
                     strokeWidth={2.2}
-                    className={`w-4 h-4 text-[#960112] transition-transform duration-200 ${
+                    className={`w-4 h-4 text-[#6A000C] transition-transform duration-200 ${
                       expandedSection === 'favourites' ? 'rotate-180' : ''
                     }`}
                   />
@@ -505,7 +505,7 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
               </button>
 
               {expandedSection === 'favourites' && (
-                <div className="border-t border-[#8F0012]/25 p-2 space-y-1.5 bg-white/60">
+                <div className="border-t border-[#64000B]/25 p-2 space-y-1.5 bg-white/60">
                   {favouriteItems.length === 0 ? (
                     <p className="text-xs text-[#1F0A0C]/70 text-center py-2 px-2">
                       لم تحفظ أي ملف في المفضلة بعد.
@@ -519,11 +519,11 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
                           onSelectResource(res);
                           onClose();
                         }}
-                        className="w-full min-h-[38px] px-3 rounded-[9px] text-right flex items-center gap-2 text-xs font-bold text-[#1F0A0C] hover:bg-[#960112] hover:text-[#FFFBF5] transition-colors cursor-pointer group"
+                        className="w-full min-h-[38px] px-3 rounded-[9px] text-right flex items-center gap-2 text-xs font-bold text-[#1F0A0C] hover:bg-[#6A000C] hover:text-[#FFFBF5] transition-colors cursor-pointer group"
                       >
                         <FileText
                           strokeWidth={1.7}
-                          className="w-3.5 h-3.5 text-[#960112] group-hover:text-[#FFA800] shrink-0"
+                          className="w-3.5 h-3.5 text-[#6A000C] group-hover:text-[#FFA800] shrink-0"
                         />
                         <span className="truncate">{res.title}</span>
                       </button>
@@ -536,7 +536,7 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
                       onOpenFavourites();
                       onClose();
                     }}
-                    className="w-full min-h-[40px] px-3 rounded-[9px] bg-[#960112] hover:bg-[#6B0010] text-[#FFFBF5] text-xs font-bold flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                    className="w-full min-h-[40px] px-3 rounded-[9px] bg-[#6A000C] hover:bg-[#440007] text-[#FFFBF5] text-xs font-bold flex items-center justify-between gap-2 transition-colors cursor-pointer"
                   >
                     <span>عرض صفحة {config.menuFavouritesLabel || 'المفضلة'}</span>
                     <ArrowLeft strokeWidth={1.8} className="w-3.5 h-3.5 text-[#FFA800] shrink-0" />

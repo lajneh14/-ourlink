@@ -78,11 +78,11 @@ export const SpecializationsHubView: React.FC<SpecializationsHubViewProps> = ({
         <button
           type="button"
           onClick={onBackHome}
-          className="min-h-[44px] px-4 rounded-[10px] bg-white border border-[#960112]/65 hover:bg-[#960112] hover:text-[#FFFBF5] text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer group"
+          className="min-h-[44px] px-4 rounded-[10px] bg-white border border-[#6A000C]/65 hover:bg-[#6A000C] hover:text-[#FFFBF5] text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer group"
         >
           <ArrowRight
             strokeWidth={1.8}
-            className="w-4 h-4 text-[#960112] group-hover:text-[#FFA800] transition-colors"
+            className="w-4 h-4 text-[#6A000C] group-hover:text-[#FFA800] transition-colors"
           />
           <span>العودة للرئيسية</span>
         </button>
@@ -90,11 +90,11 @@ export const SpecializationsHubView: React.FC<SpecializationsHubViewProps> = ({
         <div className="text-xs sm:text-sm font-bold text-[#1F0A0C]/75 flex items-center gap-1.5">
           <span>الرئيسية</span>
           <span aria-hidden="true">/</span>
-          <span className="text-[#960112] font-black">{title}</span>
+          <span className="text-[#6A000C] font-black">{title}</span>
         </div>
       </div>
 
-      <div className="space-y-2 pb-5 border-b border-[#960112]/60">
+      <div className="space-y-2 pb-5 border-b border-[#6A000C]/60">
         <div className="inline-block">
           <h2 className="text-xl sm:text-2xl font-black text-[#1F0A0C]">{title}</h2>
           <div
@@ -124,10 +124,10 @@ export const SpecializationsHubView: React.FC<SpecializationsHubViewProps> = ({
               >
                 <div className="flex-1 flex flex-col gap-3">
                   <div className="flex items-center gap-3 min-h-[44px]">
-                    <div className="w-10 h-10 rounded-[10px] bg-[#960112] text-white flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 rounded-[10px] bg-[#6A000C] text-white flex items-center justify-center shrink-0">
                       <AnimatedDepartmentIcon type={dept.icon} className="w-5 h-5" />
                     </div>
-                    <h3 className="text-base font-black text-[#1F0A0C] group-hover:text-[#960112] transition-colors leading-snug">
+                    <h3 className="text-base font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug">
                       {formatDeptTitle(dept.name)}
                     </h3>
                   </div>
@@ -152,11 +152,11 @@ export const SpecializationsHubView: React.FC<SpecializationsHubViewProps> = ({
                   )}
                 </div>
 
-                <div className="mt-auto shrink-0 flex items-center justify-between text-xs pt-2.5 border-t border-[#960112]/60 text-[#1F0A0C]/80 font-bold">
+                <div className="mt-auto shrink-0 flex items-center justify-between text-xs pt-2.5 border-t border-[#6A000C]/60 text-[#1F0A0C]/80 font-bold">
                   <span>عرض التخصصات</span>
                   <ArrowLeft
                     strokeWidth={1.8}
-                    className="w-4 h-4 text-[#960112] transition-transform duration-150 group-hover:-translate-x-1"
+                    className="w-4 h-4 text-[#6A000C] transition-transform duration-150 group-hover:-translate-x-1"
                   />
                 </div>
               </button>
@@ -170,7 +170,7 @@ export const SpecializationsHubView: React.FC<SpecializationsHubViewProps> = ({
       )}
 
       {categoryResources.length > 0 && (
-        <div className="space-y-4 pt-4 border-t border-[#6B0010]/15">
+        <div className="space-y-4 pt-4 border-t border-[#440007]/15">
           <div className="inline-block">
             <h3 className="text-lg font-black text-[#1F0A0C]">ملفات وأدلة القسم</h3>
             <div className="w-full h-[3px] bg-[#FFA800] mt-1.5" aria-hidden="true" />
@@ -184,7 +184,7 @@ export const SpecializationsHubView: React.FC<SpecializationsHubViewProps> = ({
                 className="portal-card p-5 text-right flex flex-col justify-between gap-3 cursor-pointer group"
               >
                 <div>
-                  <span className="text-[11px] font-bold text-[#960112]">
+                  <span className="text-[11px] font-bold text-[#6A000C]">
                     {getResourceTypeLabel(res.type)}
                   </span>
                   <h4 className="text-sm sm:text-base font-extrabold text-[#1F0A0C] mt-1">
@@ -194,7 +194,7 @@ export const SpecializationsHubView: React.FC<SpecializationsHubViewProps> = ({
                     {res.description}
                   </p>
                 </div>
-                <span className="text-xs font-bold text-[#960112] inline-flex items-center gap-1 pt-2 border-t border-[#8F0012]">
+                <span className="text-xs font-bold text-[#6A000C] inline-flex items-center gap-1 pt-2 border-t border-[#64000B]">
                   <span>عرض التفاصيل</span>
                   <ArrowLeft strokeWidth={1.7} className="w-3.5 h-3.5" />
                 </span>
@@ -292,11 +292,11 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
             <button
               type="button"
               onClick={onBack}
-              className="min-h-[44px] px-4 rounded-[10px] bg-white border border-[#960112]/65 hover:bg-[#960112] hover:text-[#FFFBF5] text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer group"
+              className="min-h-[44px] px-4 rounded-[10px] bg-white border border-[#6A000C]/65 hover:bg-[#6A000C] hover:text-[#FFFBF5] text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer group"
             >
               <ArrowRight
                 strokeWidth={1.7}
-                className="w-4 h-4 text-[#960112] group-hover:text-[#FFA800] transition-colors"
+                className="w-4 h-4 text-[#6A000C] group-hover:text-[#FFA800] transition-colors"
               />
               <span>العودة</span>
             </button>
@@ -305,9 +305,9 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
               <button
                 type="button"
                 onClick={onBackToHub}
-                className="min-h-[44px] px-4 rounded-[10px] bg-white border border-[#960112]/65 hover:bg-[#6B0010]/8 text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer"
+                className="min-h-[44px] px-4 rounded-[10px] bg-white border border-[#6A000C]/65 hover:bg-[#440007]/8 text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
-                <Layers strokeWidth={1.7} className="w-4 h-4 text-[#960112]" />
+                <Layers strokeWidth={1.7} className="w-4 h-4 text-[#6A000C]" />
                 <span>{config.deptHubTitle || 'أقسام كلية الهندسة'}</span>
               </button>
             )}
@@ -316,13 +316,13 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
           <div className="text-xs sm:text-sm font-bold text-[#1F0A0C]/75 flex items-center gap-1.5">
             <span>{config.deptHubTitle || 'أقسام كلية الهندسة'}</span>
             <span aria-hidden="true">/</span>
-            <span className="text-[#960112] font-black">{deptHeading}</span>
+            <span className="text-[#6A000C] font-black">{deptHeading}</span>
           </div>
         </div>
 
-        <div className="space-y-2 pb-5 border-b border-[#960112]/60">
+        <div className="space-y-2 pb-5 border-b border-[#6A000C]/60">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-[12px] bg-[#960112] text-white flex items-center justify-center shrink-0">
+            <div className="w-12 h-12 rounded-[12px] bg-[#6A000C] text-white flex items-center justify-center shrink-0">
               <AnimatedDepartmentIcon type={department.icon} className="w-7 h-7" />
             </div>
             <div>
@@ -362,10 +362,10 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
                 >
                   <div className="space-y-2">
                     <div className="flex items-start gap-3">
-                      <div className="w-9 h-9 rounded-[10px] bg-[#960112] text-white flex items-center justify-center shrink-0 mt-0.5">
+                      <div className="w-9 h-9 rounded-[10px] bg-[#6A000C] text-white flex items-center justify-center shrink-0 mt-0.5">
                         <AnimatedDepartmentIcon type={department.icon} className="w-5 h-5" />
                       </div>
-                      <h4 className="text-base font-black text-[#1F0A0C] group-hover:text-[#960112] transition-colors leading-snug pt-1">
+                      <h4 className="text-base font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug pt-1">
                         {sub.name}
                       </h4>
                     </div>
@@ -376,7 +376,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between text-xs pt-2.5 border-t border-[#960112]/60 text-[#960112] font-bold">
+                  <div className="flex items-center justify-between text-xs pt-2.5 border-t border-[#6A000C]/60 text-[#6A000C] font-bold">
                     <span>{subCtaLabel}</span>
                     <ArrowLeft
                       strokeWidth={1.8}
@@ -440,11 +440,11 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
       return (
         <div
           key={att.id}
-          className="bg-[#FFFCF6] p-4 rounded-[12px] border border-[#960112] space-y-2"
+          className="bg-[#FFFCF6] p-4 rounded-[12px] border border-[#6A000C] space-y-2"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="text-[11px] font-bold text-[#960112] shrink-0">
+              <span className="text-[11px] font-bold text-[#6A000C] shrink-0">
                 {getResourceTypeLabel(att.kind)}
               </span>
               <span aria-hidden="true" className="text-[#664D4F]/50">
@@ -470,9 +470,9 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
                   href={safeAttUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[36px] px-3 rounded-[8px] border border-[#960112]/65 bg-white hover:bg-[#FAF3E8] text-xs font-bold text-[#1F0A0C] inline-flex items-center gap-1 transition-colors"
+                  className="min-h-[36px] px-3 rounded-[8px] border border-[#6A000C]/65 bg-white hover:bg-[#FAF3E8] text-xs font-bold text-[#1F0A0C] inline-flex items-center gap-1 transition-colors"
                 >
-                  <ExternalLink strokeWidth={1.6} className="w-3.5 h-3.5 text-[#960112]" />
+                  <ExternalLink strokeWidth={1.6} className="w-3.5 h-3.5 text-[#6A000C]" />
                   <span>فتح الرابط</span>
                 </a>
               )}
@@ -484,7 +484,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
               src={safeAttImg}
               alt={att.label}
               referrerPolicy="no-referrer"
-              className="w-full max-h-60 object-contain rounded-[8px] bg-white p-1 border border-[#960112]"
+              className="w-full max-h-60 object-contain rounded-[8px] bg-white p-1 border border-[#6A000C]"
             />
           )}
 
@@ -589,7 +589,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
             {listItems.map((item, idx) => (
               <li key={idx} className="flex items-start gap-2">
                 <span
-                  className="w-2 h-2 rounded-full bg-[#960112] mt-2 shrink-0"
+                  className="w-2 h-2 rounded-full bg-[#6A000C] mt-2 shrink-0"
                   aria-hidden="true"
                 />
                 <span>{item}</span>
@@ -605,7 +605,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
         )}
 
         {safeImg && (
-          <div className="relative rounded-[12px] overflow-hidden border border-[#960112]/60 bg-white p-2">
+          <div className="relative rounded-[12px] overflow-hidden border border-[#6A000C]/60 bg-white p-2">
             <img
               src={safeImg}
               alt={field.title || 'صورة'}
@@ -616,7 +616,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
             <button
               type="button"
               onClick={() => setPreviewImage({ src: safeImg, title: field.title || 'معاينة' })}
-              className="mt-2 min-h-[36px] px-3 rounded-[8px] border border-[#960112]/65 bg-[#FFFCF6] hover:bg-[#960112] hover:text-[#FFFBF5] text-xs font-bold text-[#1F0A0C] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="mt-2 min-h-[36px] px-3 rounded-[8px] border border-[#6A000C]/65 bg-[#FFFCF6] hover:bg-[#6A000C] hover:text-[#FFFBF5] text-xs font-bold text-[#1F0A0C] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Maximize2 strokeWidth={1.7} className="w-3.5 h-3.5" />
               <span>تكبير الصورة</span>
@@ -641,9 +641,9 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
                 href={safeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[38px] px-3.5 rounded-[9px] border border-[#960112]/65 bg-white hover:bg-[#FAF3E8] text-xs font-bold text-[#1F0A0C] inline-flex items-center gap-1.5 transition-colors"
+                className="min-h-[38px] px-3.5 rounded-[9px] border border-[#6A000C]/65 bg-white hover:bg-[#FAF3E8] text-xs font-bold text-[#1F0A0C] inline-flex items-center gap-1.5 transition-colors"
               >
-                <ExternalLink strokeWidth={1.7} className="w-3.5 h-3.5 text-[#960112]" />
+                <ExternalLink strokeWidth={1.7} className="w-3.5 h-3.5 text-[#6A000C]" />
                 <span>{field.linkLabel?.trim() || 'فتح الرابط'}</span>
               </a>
             )}
@@ -683,7 +683,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
             </p>
           )}
           {safeTreeImg && (
-            <div className="rounded-[12px] overflow-hidden border border-[#960112]/60 bg-white p-2 space-y-2">
+            <div className="rounded-[12px] overflow-hidden border border-[#6A000C]/60 bg-white p-2 space-y-2">
               <img
                 src={safeTreeImg}
                 alt={treeTitle}
@@ -695,7 +695,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setPreviewImage({ src: safeTreeImg, title: treeTitle })}
-                  className="min-h-[36px] px-3 rounded-[8px] border border-[#960112]/65 bg-[#FFFCF6] hover:bg-[#960112] hover:text-[#FFFBF5] text-xs font-bold text-[#1F0A0C] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="min-h-[36px] px-3 rounded-[8px] border border-[#6A000C]/65 bg-[#FFFCF6] hover:bg-[#6A000C] hover:text-[#FFFBF5] text-xs font-bold text-[#1F0A0C] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Maximize2 strokeWidth={1.7} className="w-3.5 h-3.5" />
                   <span>تكبير الخطة الشجرية</span>
@@ -720,9 +720,9 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
                   href={safeTreeUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[40px] px-4 rounded-[9px] border border-[#960112]/65 bg-white hover:bg-[#FAF3E8] text-xs font-bold text-[#1F0A0C] inline-flex items-center gap-1.5 transition-colors"
+                  className="min-h-[40px] px-4 rounded-[9px] border border-[#6A000C]/65 bg-white hover:bg-[#FAF3E8] text-xs font-bold text-[#1F0A0C] inline-flex items-center gap-1.5 transition-colors"
                 >
-                  <GitBranch strokeWidth={1.7} className="w-4 h-4 text-[#960112]" />
+                  <GitBranch strokeWidth={1.7} className="w-4 h-4 text-[#6A000C]" />
                   <span>فتح الخطة الشجرية</span>
                 </a>
               )}
@@ -744,7 +744,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
           {filteredStudies.map((item, idx) => (
             <li key={idx} className="flex items-start gap-2">
               <span
-                className="w-2 h-2 rounded-full bg-[#960112] mt-2 shrink-0"
+                className="w-2 h-2 rounded-full bg-[#6A000C] mt-2 shrink-0"
                 aria-hidden="true"
               />
               <span>{item}</span>
@@ -766,7 +766,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
           {filteredCareers.map((item, idx) => (
             <li key={idx} className="flex items-start gap-2">
               <span
-                className="w-2 h-2 rounded-full bg-[#960112] mt-2 shrink-0"
+                className="w-2 h-2 rounded-full bg-[#6A000C] mt-2 shrink-0"
                 aria-hidden="true"
               />
               <span>{item}</span>
@@ -831,7 +831,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
       return (
         <div
           key={block.id}
-          className={`${colSpan} bg-[#FFFCF6] border border-[#960112]/60 rounded-[14px] overflow-hidden`}
+          className={`${colSpan} bg-[#FFFCF6] border border-[#6A000C]/60 rounded-[14px] overflow-hidden`}
         >
           <button
             type="button"
@@ -841,11 +841,11 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
             <span className="text-sm sm:text-base font-black text-[#1F0A0C]">{block.title}</span>
             <ChevronDown
               strokeWidth={1.8}
-              className={`w-4 h-4 text-[#960112] transition-transform ${isOpen ? 'rotate-180' : ''}`}
+              className={`w-4 h-4 text-[#6A000C] transition-transform ${isOpen ? 'rotate-180' : ''}`}
             />
           </button>
           {isOpen && (
-            <div className="px-4 pb-4 pt-3 border-t border-[#960112]/25">{block.body}</div>
+            <div className="px-4 pb-4 pt-3 border-t border-[#6A000C]/25">{block.body}</div>
           )}
         </div>
       );
@@ -853,10 +853,10 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
 
     const wrapperClass =
       block.style === 'highlight'
-        ? 'bg-[#FFFCF6] border border-[#960112] border-r-4 border-r-[#FFA800] rounded-[14px] p-4 sm:p-5 space-y-3'
+        ? 'bg-[#FFFCF6] border border-[#6A000C] border-r-4 border-r-[#FFA800] rounded-[14px] p-4 sm:p-5 space-y-3'
         : block.style === 'plain'
         ? 'pt-2 space-y-3'
-        : 'bg-[#FFFCF6] border border-[#960112]/60 rounded-[14px] p-4 sm:p-5 space-y-3';
+        : 'bg-[#FFFCF6] border border-[#6A000C]/60 rounded-[14px] p-4 sm:p-5 space-y-3';
 
     return (
       <div key={block.id} className={`${colSpan} ${wrapperClass}`}>
@@ -885,11 +885,11 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
               onBack();
             }
           }}
-          className="min-h-[44px] px-4 rounded-[10px] bg-white border border-[#960112]/65 hover:bg-[#960112] hover:text-[#FFFBF5] text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer group"
+          className="min-h-[44px] px-4 rounded-[10px] bg-white border border-[#6A000C]/65 hover:bg-[#6A000C] hover:text-[#FFFBF5] text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer group"
         >
           <ArrowRight
             strokeWidth={1.7}
-            className="w-4 h-4 text-[#960112] group-hover:text-[#FFA800] transition-colors"
+            className="w-4 h-4 text-[#6A000C] group-hover:text-[#FFA800] transition-colors"
           />
           <span>{`العودة إلى ${deptHeading}`}</span>
         </button>
@@ -898,22 +898,22 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
           <button
             type="button"
             onClick={onBackToHub}
-            className="min-h-[44px] px-4 rounded-[10px] bg-white border border-[#960112]/65 hover:bg-[#6B0010]/8 text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer"
+            className="min-h-[44px] px-4 rounded-[10px] bg-white border border-[#6A000C]/65 hover:bg-[#440007]/8 text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer"
           >
-            <Layers strokeWidth={1.7} className="w-4 h-4 text-[#960112]" />
+            <Layers strokeWidth={1.7} className="w-4 h-4 text-[#6A000C]" />
             <span>{config.deptHubTitle || 'أقسام كلية الهندسة'}</span>
           </button>
         )}
       </div>
 
       {/* بطاقة معلومات التخصص المختار */}
-      <div className="bg-[#F9F1E2] border border-[#960112] rounded-[16px] p-5 sm:p-8 shadow-sm space-y-6">
-        <div className="flex items-start gap-4 pb-5 border-b border-[#960112]/55">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-[14px] bg-[#960112] text-white flex items-center justify-center shrink-0">
+      <div className="bg-[#F9F1E2] border border-[#6A000C] rounded-[16px] p-5 sm:p-8 shadow-sm space-y-6">
+        <div className="flex items-start gap-4 pb-5 border-b border-[#6A000C]/55">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-[14px] bg-[#6A000C] text-white flex items-center justify-center shrink-0">
             <AnimatedDepartmentIcon type={department.icon} className="w-7 h-7 sm:w-8 sm:h-8" />
           </div>
           <div className="space-y-1.5 min-w-0">
-            <span className="text-xs font-bold text-[#960112]">{deptHeading}</span>
+            <span className="text-xs font-bold text-[#6A000C]">{deptHeading}</span>
             <div>
               <div className="inline-block">
                 <h2 className="text-xl sm:text-2xl font-black text-[#1F0A0C] leading-snug">
@@ -930,7 +930,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
 
         {/* شريط التبديل بين طرق العرض عند اختيار "جميع الطرق المتاحة" */}
         {targetDisplay === 'all' && (
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FFFCF6] p-2.5 rounded-[12px] border border-[#960112]/60">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FFFCF6] p-2.5 rounded-[12px] border border-[#6A000C]/60">
             <div className="flex flex-wrap items-center gap-1.5">
               {(
                 [
@@ -948,8 +948,8 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
                   onClick={() => setViewMode(m.id)}
                   className={`min-h-[36px] px-3 rounded-[8px] text-xs font-bold cursor-pointer transition-colors ${
                     viewMode === m.id
-                      ? 'bg-[#960112] text-[#FFFBF5]'
-                      : 'bg-white text-[#1F0A0C] hover:bg-[#960112]/10'
+                      ? 'bg-[#6A000C] text-[#FFFBF5]'
+                      : 'bg-white text-[#1F0A0C] hover:bg-[#6A000C]/10'
                   }`}
                 >
                   {m.label}
@@ -971,8 +971,8 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
                   onClick={() => setFormatMode(f.id)}
                   className={`min-h-[34px] px-2.5 rounded-[8px] text-xs font-bold cursor-pointer transition-colors ${
                     formatMode === f.id
-                      ? 'bg-[#6B0010] text-[#FFA800]'
-                      : 'bg-white text-[#1F0A0C] border border-[#960112]/55'
+                      ? 'bg-[#440007] text-[#FFA800]'
+                      : 'bg-white text-[#1F0A0C] border border-[#6A000C]/55'
                   }`}
                 >
                   {f.label}
@@ -992,7 +992,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
                   return (
                     <div
                       key={block.id}
-                      className="bg-[#FFFCF6] border border-[#960112]/60 rounded-[13px] overflow-hidden"
+                      className="bg-[#FFFCF6] border border-[#6A000C]/60 rounded-[13px] overflow-hidden"
                     >
                       <button
                         type="button"
@@ -1006,13 +1006,13 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
                         </span>
                         <ChevronDown
                           strokeWidth={1.8}
-                          className={`w-4 h-4 text-[#960112] transition-transform ${
+                          className={`w-4 h-4 text-[#6A000C] transition-transform ${
                             isOpen ? 'rotate-180' : ''
                           }`}
                         />
                       </button>
                       {isOpen && (
-                        <div className="px-4 pb-4 pt-3 border-t border-[#960112]/20">
+                        <div className="px-4 pb-4 pt-3 border-t border-[#6A000C]/20">
                           {block.body}
                         </div>
                       )}
@@ -1024,7 +1024,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
 
             {viewMode === 'tabs' && activeTabBlock && (
               <div className="space-y-4">
-                <div className="flex flex-wrap items-center gap-2 border-b border-[#960112]/45 pb-3">
+                <div className="flex flex-wrap items-center gap-2 border-b border-[#6A000C]/45 pb-3">
                   {blocks.map((block) => {
                     const isCurrent = block.id === activeTabBlock.id;
                     return (
@@ -1034,8 +1034,8 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
                         onClick={() => setActiveTabId(block.id)}
                         className={`min-h-[40px] px-4 rounded-[10px] text-xs sm:text-sm font-bold cursor-pointer transition-colors ${
                           isCurrent
-                            ? 'bg-[#960112] text-[#FFFBF5] border border-[#960112] shadow-sm'
-                            : 'bg-[#FFFCF6] text-[#1F0A0C] border border-[#960112]/55 hover:bg-[#F3E6D1]'
+                            ? 'bg-[#6A000C] text-[#FFFBF5] border border-[#6A000C] shadow-sm'
+                            : 'bg-[#FFFCF6] text-[#1F0A0C] border border-[#6A000C]/55 hover:bg-[#F3E6D1]'
                         }`}
                       >
                         {block.title}
@@ -1043,7 +1043,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
                     );
                   })}
                 </div>
-                <div className="bg-[#FFFCF6] border border-[#960112]/60 rounded-[14px] p-5 space-y-3">
+                <div className="bg-[#FFFCF6] border border-[#6A000C]/60 rounded-[14px] p-5 space-y-3">
                   <div className="inline-block">
                     <h3 className="text-base font-black text-[#1F0A0C]">
                       {activeTabBlock.title}
@@ -1058,13 +1058,13 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
             {viewMode === 'timeline' && (
               <div className="relative pr-6 space-y-5">
                 <div
-                  className="absolute right-2 top-2 bottom-2 w-[2px] bg-[#960112]/55"
+                  className="absolute right-2 top-2 bottom-2 w-[2px] bg-[#6A000C]/55"
                   aria-hidden="true"
                 />
                 {blocks.map((block) => (
                   <div key={block.id} className="relative">
                     <span
-                      className="absolute -right-[21px] top-4 w-3.5 h-3.5 rounded-full bg-[#960112] border-2 border-[#FFA800]"
+                      className="absolute -right-[21px] top-4 w-3.5 h-3.5 rounded-full bg-[#6A000C] border-2 border-[#FFA800]"
                       aria-hidden="true"
                     />
                     {renderStyledBlock(block, true)}
@@ -1089,7 +1089,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
 
         {/* الأزرار الثلاثة */}
         {showLink && visibleActionLinks.length > 0 && (
-          <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-[#960112]/55">
+          <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-[#6A000C]/55">
             {visibleActionLinks.map((link) => {
               const safeHref = sanitizeExternalUrl(link.href);
               const isPlaceholder = !safeHref;
@@ -1107,10 +1107,10 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
                   className={
                     link.primary
                       ? 'btn-burgundy min-h-[44px] px-5 inline-flex items-center gap-2 text-xs sm:text-sm font-bold'
-                      : 'min-h-[44px] px-5 rounded-[10px] border border-[#960112]/55 bg-[#FFFCF6] hover:bg-[#6B0010]/8 text-[#1F0A0C] inline-flex items-center gap-2 text-xs sm:text-sm font-bold transition-colors'
+                      : 'min-h-[44px] px-5 rounded-[10px] border border-[#6A000C]/55 bg-[#FFFCF6] hover:bg-[#440007]/8 text-[#1F0A0C] inline-flex items-center gap-2 text-xs sm:text-sm font-bold transition-colors'
                   }
                 >
-                  <span className={link.primary ? 'text-[#FFA800]' : 'text-[#960112]'}>
+                  <span className={link.primary ? 'text-[#FFA800]' : 'text-[#6A000C]'}>
                     {link.icon}
                   </span>
                   <span>{link.label}</span>
@@ -1134,10 +1134,10 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
           aria-label={previewImage.title}
         >
           <div
-            className="bg-[#FFFCF6] border-2 border-[#960112] rounded-[16px] p-4 max-w-4xl w-full max-h-[90vh] flex flex-col gap-3"
+            className="bg-[#FFFCF6] border-2 border-[#6A000C] rounded-[16px] p-4 max-w-4xl w-full max-h-[90vh] flex flex-col gap-3"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between gap-3 border-b border-[#960112]/40 pb-2.5">
+            <div className="flex items-center justify-between gap-3 border-b border-[#6A000C]/40 pb-2.5">
               <h3 className="text-sm sm:text-base font-black text-[#1F0A0C]">
                 {previewImage.title}
               </h3>
@@ -1145,7 +1145,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
                 type="button"
                 onClick={() => setPreviewImage(null)}
                 aria-label="إغلاق المعاينة"
-                className="w-9 h-9 rounded-[10px] bg-white border border-[#960112]/60 hover:bg-[#960112] hover:text-[#FFFBF5] flex items-center justify-center cursor-pointer transition-colors"
+                className="w-9 h-9 rounded-[10px] bg-white border border-[#6A000C]/60 hover:bg-[#6A000C] hover:text-[#FFFBF5] flex items-center justify-center cursor-pointer transition-colors"
               >
                 <X strokeWidth={2} className="w-4 h-4" />
               </button>

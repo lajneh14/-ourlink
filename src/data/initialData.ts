@@ -109,7 +109,7 @@ export const initialConfig: SiteConfig = {
   tasharukLogoUrl: PORTAL_CONFIG.tasharukLogoUrl,
   footerText: PORTAL_CONFIG.footerText,
   footerNote: PORTAL_CONFIG.footerNote,
-  primaryColor: '#8F0012',
+  primaryColor: '#64000B',
   accentColor: '#E8A800',
   heroTitleBefore: PORTAL_CONFIG.hero.titleBefore,
   heroTitleHighlight: PORTAL_CONFIG.hero.titleHighlight,
@@ -217,7 +217,7 @@ export const initialCategories: Category[] = [
     name: 'الخدمات الأكاديمية',
     description: 'الخدمات الدراسية، الأنظمة الجامعية، والأدلة الأكاديمية',
     iconName: 'GraduationCap',
-    color: '#5E000B',
+    color: '#3F0007',
     order: 1,
     isActive: true
   },
@@ -226,7 +226,7 @@ export const initialCategories: Category[] = [
     name: 'التقويم الجامعي',
     description: 'مواعيد بدء التدريس والامتحانات النصفية والنهائية مع عدّاد تنازلي مباشر لكل موعد',
     iconName: 'Calendar',
-    color: '#5E000B',
+    color: '#3F0007',
     order: 2,
     isActive: true,
     showAcademicCalendar: true,
@@ -236,7 +236,7 @@ export const initialCategories: Category[] = [
     name: 'الخطط الدراسية والاسترشادية',
     description: 'الخطط الرسمية والاسترشادية لجميع التخصصات الهندسية مع روابط PDF',
     iconName: 'BookOpen',
-    color: '#5E000B',
+    color: '#3F0007',
     order: 3,
     isActive: true
   },
@@ -245,7 +245,7 @@ export const initialCategories: Category[] = [
     name: 'الأقسام الهندسية',
     description: 'نبذة عن الأقسام الهندسية، مجالات العمل، وطبيعة الدراسة',
     iconName: 'Cpu',
-    color: '#5E000B',
+    color: '#3F0007',
     order: 4,
     isActive: true
   },
@@ -254,7 +254,7 @@ export const initialCategories: Category[] = [
     name: 'معدلات القبول السابقة',
     description: 'بيانات ومعدلات قبول التخصصات الهندسية للسنوات السابقة',
     iconName: 'TrendingUp',
-    color: '#5E000B',
+    color: '#3F0007',
     order: 5,
     isActive: true
   },
@@ -263,7 +263,7 @@ export const initialCategories: Category[] = [
     name: 'القبول والتسجيل',
     description: 'إرشادات التسجيل، التقويم، وخطوات السحب والإضافة',
     iconName: 'FileText',
-    color: '#5E000B',
+    color: '#3F0007',
     order: 6,
     isActive: true
   },
@@ -272,7 +272,7 @@ export const initialCategories: Category[] = [
     name: 'السنافر والمكارم',
     description: 'دليل الطالب المستجد، معلومات المكارم، ومجموعات الدعم',
     iconName: 'Smile',
-    color: '#5E000B',
+    color: '#3F0007',
     order: 7,
     isActive: true
   },
@@ -281,7 +281,7 @@ export const initialCategories: Category[] = [
     name: 'الأدلة والخدمات الطلابية',
     description: 'دليل المصليات، القاعات، والمرافق الجامعية الحيوية',
     iconName: 'MapPin',
-    color: '#5E000B',
+    color: '#3F0007',
     order: 8,
     isActive: true
   },
@@ -290,7 +290,7 @@ export const initialCategories: Category[] = [
     name: 'الأخبار والإعلانات',
     description: 'آخر أخبار اللجنة، الفعاليات، والتعاميم المهمة للطلبة',
     iconName: 'Bell',
-    color: '#5E000B',
+    color: '#3F0007',
     order: 9,
     isActive: true
   },
@@ -299,7 +299,7 @@ export const initialCategories: Category[] = [
     name: 'مصادر وروابط مهمة',
     description: 'منصات تعليمية، نماذج Google Forms، ومجلدات Drive',
     iconName: 'Folder',
-    color: '#5E000B',
+    color: '#3F0007',
     order: 10,
     isActive: true
   },
@@ -308,7 +308,7 @@ export const initialCategories: Category[] = [
     name: 'حسابات التواصل الاجتماعي',
     description: 'قنوات ومجموعات التواصل الرسمية التابعة للجنة',
     iconName: 'Share2',
-    color: '#5E000B',
+    color: '#3F0007',
     order: 11,
     isActive: true
   }

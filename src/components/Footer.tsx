@@ -202,20 +202,19 @@ export const Footer: React.FC<FooterProps> = ({
     onNoticeClick?.();
   };
 
-  const rawBgColor = safeHexColor(config.footerBgColor, '#5C000B');
+  const rawBgColor = safeHexColor(config.footerBgColor, '#420007');
   const isDefaultBurgundyBg =
     !config.footerBgColor ||
-    rawBgColor.toUpperCase() === '#3A0309' ||
-    rawBgColor.toUpperCase() === '#62000C' ||
-    rawBgColor.toUpperCase() === '#5C000B';
+    ['#3A0309', '#62000C', '#5C000B', '#420007', '#3F0007'].includes(rawBgColor.toUpperCase());
   const bgStyle = isDefaultBurgundyBg
-    ? 'linear-gradient(90deg, #5C000B 0%, #840111 50%, #5C000B 100%)'
+    ? 'linear-gradient(90deg, #420007 0%, #63000C 50%, #420007 100%)'
     : `linear-gradient(135deg, ${rawBgColor} 0%, ${rawBgColor} 100%)`;
 
-  const rawNoticeBg = safeHexColor(config.footerNoticeBgColor, '#440008');
+  const rawNoticeBg = safeHexColor(config.footerNoticeBgColor, '#2E0005');
   const noticeBgColor =
-    !config.footerNoticeBgColor || rawNoticeBg.toUpperCase() === '#2B0207'
-      ? '#440008'
+    !config.footerNoticeBgColor ||
+    ['#2B0207', '#440008', '#2E0005'].includes(rawNoticeBg.toUpperCase())
+      ? '#2E0005'
       : rawNoticeBg;
   const accentColor = safeHexColor(config.footerAccentColor, '#FFA800');
 
@@ -267,8 +266,11 @@ export const Footer: React.FC<FooterProps> = ({
 
   const rawBrowseTitle = (config.footerBrowseTitle || '').trim();
   const browseHeading =
-    !rawBrowseTitle || rawBrowseTitle === 'تصفّح' || rawBrowseTitle === 'تصفح'
-      ? 'روابط البوابة'
+    !rawBrowseTitle ||
+    rawBrowseTitle === 'تصفّح' ||
+    rawBrowseTitle === 'تصفح' ||
+    rawBrowseTitle === 'روابط البوابة'
+      ? 'في موقعنا'
       : rawBrowseTitle;
   const socialHeading = (config.footerSocialTitle || '').trim() || 'تابعنا';
   const socialStyle = config.footerSocialStyle || 'circle';
@@ -461,7 +463,7 @@ export const Footer: React.FC<FooterProps> = ({
 
   return (
     <footer
-      className="relative z-10 w-full mt-0 text-[#FCFBF7] border-t border-[#480007]/80"
+      className="relative z-10 w-full mt-0 text-[#FCFBF7] border-t border-[#2E0005]/80"
       style={{ background: bgStyle }}
     >
       <div className="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 pt-12 sm:pt-14 pb-7 sm:pb-8">

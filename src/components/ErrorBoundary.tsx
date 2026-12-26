@@ -25,8 +25,8 @@ export class ErrorBoundary extends React.Component<
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-[#FFFCF6] flex items-center justify-center p-4">
-          <div className="bg-white border-2 border-[#5E000B] rounded-2xl p-6 max-w-md w-full text-center shadow-lg">
-            <h2 className="text-lg font-black text-[#5E000B] mb-2">
+          <div className="bg-white border-2 border-[#3F0007] rounded-2xl p-6 max-w-md w-full text-center shadow-lg">
+            <h2 className="text-lg font-black text-[#3F0007] mb-2">
               تعذر تحميل بعض البيانات
             </h2>
             <p className="text-xs text-gray-600 mb-4">
@@ -34,7 +34,7 @@ export class ErrorBoundary extends React.Component<
             </p>
             <button
               onClick={() => window.location.reload()}
-              className="px-5 py-2.5 bg-[#5E000B] text-[#FFA800] font-bold text-xs rounded-xl"
+              className="px-5 py-2.5 bg-[#3F0007] text-[#FFA800] font-bold text-xs rounded-xl"
             >
               إعادة تحميل الصفحة
             </button>

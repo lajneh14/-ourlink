@@ -32,14 +32,14 @@ export function PasswordInput({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         dir="ltr"
-        className={`w-full pl-10 pr-3 py-2 bg-white border border-[rgba(94,0,11,0.22)] rounded-lg text-sm text-left focus:outline-none focus:border-[#960112] ${className}`}
+        className={`w-full pl-10 pr-3 py-2 bg-white border border-[rgba(63,0,7,0.22)] rounded-lg text-sm text-left focus:outline-none focus:border-[#6A000C] ${className}`}
       />
       <button
         type="button"
         onClick={() => setVisible((prev) => !prev)}
         aria-label={visible ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
         title={visible ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
-        className="absolute left-2 inline-flex h-7 w-7 items-center justify-center rounded-md text-[#5C3A3E] hover:text-[#960112] hover:bg-[#FEF9F0] cursor-pointer transition-colors"
+        className="absolute left-2 inline-flex h-7 w-7 items-center justify-center rounded-md text-[#5C3A3E] hover:text-[#6A000C] hover:bg-[#FEF9F0] cursor-pointer transition-colors"
       >
         {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
       </button>

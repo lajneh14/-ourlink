@@ -26,13 +26,13 @@ export const GpaBannerVisual: React.FC = () => {
           width="86"
           height="94"
           rx="10"
-          fill="#6B0010"
+          fill="#440007"
           stroke="#E8A800"
           strokeWidth="2"
           strokeOpacity="0.88"
         />
         {/* شاشة الحاسبة */}
-        <rect x="16" y="16" width="66" height="18" rx="4" fill="#6B0010" stroke="#E8A800" strokeOpacity="0.7" />
+        <rect x="16" y="16" width="66" height="18" rx="4" fill="#440007" stroke="#E8A800" strokeOpacity="0.7" />
         <text x="74" y="29" textAnchor="end" fill="#E8A800" fontSize="11" fontWeight="700" className="tabular-nums">
           3.72
         </text>

@@ -9,18 +9,18 @@ interface OfficialLinksSectionProps {
 function PlatformIcon({ platform }: { platform: OfficialLinkItem['platform'] }) {
   switch (platform) {
     case 'facebook':
-      return <Facebook className="h-5 w-5 text-[#960112]" />;
+      return <Facebook className="h-5 w-5 text-[#6A000C]" />;
     case 'instagram':
-      return <Instagram className="h-5 w-5 text-[#960112]" />;
+      return <Instagram className="h-5 w-5 text-[#6A000C]" />;
     case 'youtube':
-      return <Youtube className="h-5 w-5 text-[#960112]" />;
+      return <Youtube className="h-5 w-5 text-[#6A000C]" />;
     case 'linkedin':
-      return <Linkedin className="h-5 w-5 text-[#960112]" />;
+      return <Linkedin className="h-5 w-5 text-[#6A000C]" />;
     case 'whatsapp':
     case 'telegram':
-      return <MessageCircle className="h-5 w-5 text-[#960112]" />;
+      return <MessageCircle className="h-5 w-5 text-[#6A000C]" />;
     default:
-      return <Globe className="h-5 w-5 text-[#960112]" />;
+      return <Globe className="h-5 w-5 text-[#6A000C]" />;
   }
 }
 
@@ -32,10 +32,10 @@ export function OfficialLinksSection({ title, links }: OfficialLinksSectionProps
     <section className="eng-card-lg overflow-hidden no-print">
       <div className="eng-section-bar-soft px-3.5 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-[#960112] text-[#FFA800]">
+          <span className="inline-flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl bg-[#6A000C] text-[#FFA800]">
             <Globe className="h-4 w-4 sm:h-5 sm:w-5" />
           </span>
-          <h2 className="text-sm sm:text-lg font-extrabold text-[#5E000B] truncate">{title}</h2>
+          <h2 className="text-sm sm:text-lg font-extrabold text-[#3F0007] truncate">{title}</h2>
         </div>
       </div>
 
@@ -49,9 +49,9 @@ export function OfficialLinksSection({ title, links }: OfficialLinksSectionProps
               href={safeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="group flex items-center gap-3 rounded-xl border border-[rgba(94,0,11,0.14)] bg-[#FAF3F2] p-3 sm:p-3.5 transition-all duration-200 hover:border-[#960112] hover:bg-[#F5E6E4] hover:shadow-xs"
+              className="group flex items-center gap-3 rounded-xl border border-[rgba(63,0,7,0.14)] bg-[#FAF3F2] p-3 sm:p-3.5 transition-all duration-200 hover:border-[#6A000C] hover:bg-[#F5E6E4] hover:shadow-xs"
             >
-              <div className="h-11 w-11 sm:h-12 sm:w-12 shrink-0 rounded-xl border border-[rgba(94,0,11,0.14)] bg-white flex items-center justify-center overflow-hidden p-1.5">
+              <div className="h-11 w-11 sm:h-12 sm:w-12 shrink-0 rounded-xl border border-[rgba(63,0,7,0.14)] bg-white flex items-center justify-center overflow-hidden p-1.5">
                 {item.logoUrl ? (
                   <img
                     src={item.logoUrl}
@@ -65,7 +65,7 @@ export function OfficialLinksSection({ title, links }: OfficialLinksSectionProps
               </div>
 
               <div className="min-w-0 flex-1">
-                <div className="text-xs sm:text-sm font-bold text-[#5E000B] group-hover:text-[#960112] truncate">
+                <div className="text-xs sm:text-sm font-bold text-[#3F0007] group-hover:text-[#6A000C] truncate">
                   {item.title}
                 </div>
                 {item.description && (

@@ -101,17 +101,17 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-5 left-5 p-2 bg-[#FDF7ED] hover:bg-[#FFA800] text-[#5E000B] rounded-full transition shadow"
+          className="absolute top-5 left-5 p-2 bg-[#FDF7ED] hover:bg-[#FFA800] text-[#3F0007] rounded-full transition shadow"
           aria-label="إغلاق"
         >
           <X className="w-5 h-5" />
         </button>
 
         <div className="text-center mb-6">
-          <div className="w-14 h-14 bg-[#5E000B] text-[#FFA800] rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg border-2 border-[#FFA800]">
+          <div className="w-14 h-14 bg-[#3F0007] text-[#FFA800] rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg border-2 border-[#FFA800]">
             <Shield className="w-7 h-7" />
           </div>
-          <h2 className="text-xl font-black text-[#5E000B]">تسجيل الدخول</h2>
+          <h2 className="text-xl font-black text-[#3F0007]">تسجيل الدخول</h2>
         </div>
 
         {error && (
@@ -122,7 +122,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold text-[#5E000B] mb-1">اسم المستخدم</label>
+            <label className="block text-xs font-bold text-[#3F0007] mb-1">اسم المستخدم</label>
             <div className="relative">
               <span className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400">
                 <User className="w-4 h-4 text-[#FFA800]" />
@@ -145,7 +145,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#5E000B] mb-1">كلمة المرور</label>
+            <label className="block text-xs font-bold text-[#3F0007] mb-1">كلمة المرور</label>
             <div className="relative">
               <span className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400">
                 <Lock className="w-4 h-4 text-[#FFA800]" />
@@ -167,7 +167,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500 hover:text-[#5E000B]"
+                className="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-500 hover:text-[#3F0007]"
                 title={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
                 aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
               >
@@ -187,7 +187,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onLog
             <button
               type="submit"
               disabled={isSubmitting || lockSeconds > 0}
-              className="flex-1 min-h-[44px] py-3 bg-[#960112] hover:bg-[#74000E] disabled:opacity-60 text-white font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 text-xs active:scale-95"
+              className="flex-1 min-h-[44px] py-3 bg-[#6A000C] hover:bg-[#480008] disabled:opacity-60 text-white font-bold rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 text-xs active:scale-95"
             >
               <Shield className="w-4 h-4 text-[#FFA800]" />
               <span>

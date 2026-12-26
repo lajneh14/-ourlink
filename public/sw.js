@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'eng-portal-v29';
+const CACHE_VERSION = 'eng-portal-v30';
 const SHELL_CACHE = `shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 const FONTS_CACHE = `fonts-${CACHE_VERSION}`;

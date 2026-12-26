@@ -230,10 +230,10 @@ export const SpotlightSearch: React.FC<SpotlightSearchProps> = ({
   if (!isOpen) return null;
 
   const renderIcon = (kind: SpotlightResult['kind']) => {
-    if (kind === 'dept') return <Compass className="w-4 h-4 text-[#960112]" strokeWidth={1.9} />;
-    if (kind === 'calc') return <Calculator className="w-4 h-4 text-[#960112]" strokeWidth={1.9} />;
-    if (kind === 'resource') return <FileText className="w-4 h-4 text-[#960112]" strokeWidth={1.9} />;
-    return <Layers className="w-4 h-4 text-[#960112]" strokeWidth={1.9} />;
+    if (kind === 'dept') return <Compass className="w-4 h-4 text-[#6A000C]" strokeWidth={1.9} />;
+    if (kind === 'calc') return <Calculator className="w-4 h-4 text-[#6A000C]" strokeWidth={1.9} />;
+    if (kind === 'resource') return <FileText className="w-4 h-4 text-[#6A000C]" strokeWidth={1.9} />;
+    return <Layers className="w-4 h-4 text-[#6A000C]" strokeWidth={1.9} />;
   };
 
   return (
@@ -246,10 +246,10 @@ export const SpotlightSearch: React.FC<SpotlightSearchProps> = ({
       }}
       className="fixed inset-0 z-50 bg-[#1F0A0C]/65 backdrop-blur-md flex items-start justify-center pt-[10dvh] sm:pt-[14dvh] px-3 sm:px-4 animate-fadeIn"
     >
-      <div className="w-full max-w-2xl rounded-3xl bg-[#FCFBF7] border border-[#960112]/40 shadow-[0_28px_80px_-16px_rgba(31,10,12,0.5)] overflow-hidden">
+      <div className="w-full max-w-2xl rounded-3xl bg-[#FCFBF7] border border-[#6A000C]/40 shadow-[0_28px_80px_-16px_rgba(31,10,12,0.5)] overflow-hidden">
         {/* حقل البحث */}
         <div className="flex items-center gap-3 px-4 sm:px-5 py-3.5 border-b border-[#F1E8D8] bg-[#FFFCF6]">
-          <Search className="w-5 h-5 text-[#960112] shrink-0" strokeWidth={2} />
+          <Search className="w-5 h-5 text-[#6A000C] shrink-0" strokeWidth={2} />
           <input
             ref={inputRef}
             type="search"
@@ -277,7 +277,7 @@ export const SpotlightSearch: React.FC<SpotlightSearchProps> = ({
               type="button"
               onClick={() => setQuery('')}
               aria-label="مسح النص"
-              className="p-1.5 text-[#5C5253] hover:text-[#960112] cursor-pointer"
+              className="p-1.5 text-[#5C5253] hover:text-[#6A000C] cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -285,7 +285,7 @@ export const SpotlightSearch: React.FC<SpotlightSearchProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-2.5 py-1.5 rounded-lg bg-[#F9F1E2] hover:bg-[#F3E6D1] text-[#5E000B] text-xs font-bold cursor-pointer shrink-0"
+            className="px-2.5 py-1.5 rounded-lg bg-[#F9F1E2] hover:bg-[#F3E6D1] text-[#3F0007] text-xs font-bold cursor-pointer shrink-0"
           >
             إغلاق
           </button>
@@ -325,7 +325,7 @@ export const SpotlightSearch: React.FC<SpotlightSearchProps> = ({
                   </div>
                   <ArrowLeft
                     className={`w-4 h-4 shrink-0 transition-transform ${
-                      isSelected ? 'text-[#960112] -translate-x-1' : 'text-[#5C5253]/50'
+                      isSelected ? 'text-[#6A000C] -translate-x-1' : 'text-[#5C5253]/50'
                     }`}
                   />
                 </button>

@@ -31,24 +31,24 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, itemCount,
   return (
     <div
       onClick={onClick}
-      className="group bg-white rounded-2xl p-6 shadow-sm hover:shadow-lg transition-all duration-300 border border-[#960112] hover:border-[#74000D] cursor-pointer flex flex-col justify-between relative overflow-hidden"
+      className="group bg-white rounded-2xl p-6 shadow-sm hover:shadow-lg transition-all duration-300 border border-[#6A000C] hover:border-[#480008] cursor-pointer flex flex-col justify-between relative overflow-hidden"
     >
       {/* Subtle top warm accent line */}
-      <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-[#5E000B] to-[#960112] opacity-80 group-hover:opacity-100 transition" />
+      <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-[#3F0007] to-[#6A000C] opacity-80 group-hover:opacity-100 transition" />
 
       <div>
         {/* Top Icon & Count badge */}
         <div className="flex items-center justify-between mb-4">
-          <div className="w-12 h-12 bg-[#5E000B] rounded-xl flex items-center justify-center shadow-inner border border-[#960112] transition group-hover:scale-105">
+          <div className="w-12 h-12 bg-[#3F0007] rounded-xl flex items-center justify-center shadow-inner border border-[#6A000C] transition group-hover:scale-105">
             {getCategoryIcon(category.iconName)}
           </div>
-          <span className="bg-[#FFFCF6] text-[#5E000B] text-xs font-bold px-3 py-1 rounded-full border border-[#960112]/60">
+          <span className="bg-[#FFFCF6] text-[#3F0007] text-xs font-bold px-3 py-1 rounded-full border border-[#6A000C]/60">
             {itemCount} موارد
           </span>
         </div>
 
         {/* Title & Description */}
-        <h3 className="text-base md:text-lg font-bold text-[#2D1517] group-hover:text-[#960112] transition mb-2">
+        <h3 className="text-base md:text-lg font-bold text-[#2D1517] group-hover:text-[#6A000C] transition mb-2">
           {category.name}
         </h3>
         <p className="text-xs text-gray-600 leading-relaxed line-clamp-2">
@@ -57,7 +57,7 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, itemCount,
       </div>
 
       {/* Bottom Action Hint */}
-      <div className="mt-5 pt-3 border-t border-[#960112]/40 flex items-center justify-between text-xs font-bold text-[#960112]">
+      <div className="mt-5 pt-3 border-t border-[#6A000C]/40 flex items-center justify-between text-xs font-bold text-[#6A000C]">
         <span>تصفح القسم</span>
         <ChevronLeft className="w-4 h-4 transform group-hover:-translate-x-1 transition text-[#FFA800]" />
       </div>

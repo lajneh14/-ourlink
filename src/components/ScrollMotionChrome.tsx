@@ -48,7 +48,7 @@ export const ScrollMotionChrome: React.FC = () => {
     >
       <div
         ref={barRef}
-        className="h-full w-full origin-right bg-[linear-gradient(90deg,#FFA800_0%,#860111_55%,#5E000B_100%)] shadow-[0_0_8px_rgba(94,0,11,0.35)] will-change-transform"
+        className="h-full w-full origin-right bg-[linear-gradient(90deg,#FFA800_0%,#5D000B_55%,#3F0007_100%)] shadow-[0_0_8px_rgba(63,0,7,0.35)] will-change-transform"
         style={{ transform: 'scaleX(0)' }}
       />
     </div>

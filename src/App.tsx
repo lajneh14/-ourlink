@@ -626,10 +626,10 @@ export default function App() {
 
         <main className="relative z-10 flex-1 w-full">
           {/* لافتة الموقع تحت الصيانة */}
-          <section className="relative w-full overflow-hidden bg-[linear-gradient(90deg,#5C000B_0%,#840111_50%,#5C000B_100%)] text-[#FFFCF6] border-b border-black">
+          <section className="relative w-full overflow-hidden bg-[linear-gradient(90deg,#420007_0%,#63000C_50%,#420007_100%)] text-[#FFFCF6] border-b border-black">
             <HeroMarqueeBg enableBlueprint={config.fxEnableBlueprintHero !== false} />
             <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 text-center space-y-4">
-              <div className="w-16 h-16 mx-auto rounded-2xl bg-[#68000B] border border-[#FFA800]/60 flex items-center justify-center shadow-lg">
+              <div className="w-16 h-16 mx-auto rounded-2xl bg-[#440007] border border-[#FFA800]/60 flex items-center justify-center shadow-lg">
                 <Wrench strokeWidth={1.9} className="w-8 h-8 text-[#FFA800]" />
               </div>
               <h1 className="text-2xl sm:text-4xl font-black text-white leading-tight">
@@ -662,16 +662,16 @@ export default function App() {
                       className="portal-card min-h-[78px] p-4 sm:px-5 flex items-center justify-between gap-3 group"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
-                        <span className="w-11 h-11 rounded-xl bg-[#960112] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                        <span className="w-11 h-11 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
                           {renderPlatformBrandIcon(soc.icon, soc.title)}
                         </span>
-                        <span className="text-sm sm:text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#960112] transition-colors truncate">
+                        <span className="text-sm sm:text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors truncate">
                           {soc.title}
                         </span>
                       </div>
                       <ArrowLeft
                         strokeWidth={1.75}
-                        className="w-4 h-4 sm:w-5 sm:h-5 text-[#960112] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
+                        className="w-4 h-4 sm:w-5 sm:h-5 text-[#6A000C] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
                       />
                     </a>
                   ))}
@@ -773,7 +773,7 @@ export default function App() {
         {searchQuery.trim() ? (
           /* صفحة نتائج البحث الكاملة */
           <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6 animate-fadeIn">
-            <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#960112]/12">
+            <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#6A000C]/12">
               <div>
                 <p className="text-xs font-bold text-[#5C5253] mb-1">نتائج البحث</p>
                 <h2 className="text-xl sm:text-2xl font-black text-[#1F0A0C]">
@@ -783,9 +783,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="min-h-[44px] px-4 rounded-xl border border-[#960112] bg-white hover:bg-[#FFFCF6] text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer"
+                className="min-h-[44px] px-4 rounded-xl border border-[#6A000C] bg-white hover:bg-[#FFFCF6] text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
-                <X strokeWidth={1.75} className="w-4 h-4 text-[#960112]" />
+                <X strokeWidth={1.75} className="w-4 h-4 text-[#6A000C]" />
                 <span>مسح</span>
               </button>
             </div>
@@ -817,7 +817,7 @@ export default function App() {
                           className="portal-card p-5 flex items-center justify-between gap-4"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-10 h-10 rounded-xl bg-[#960112] text-white flex items-center justify-center shrink-0">
+                            <span className="w-10 h-10 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0">
                               <Calculator strokeWidth={1.75} className="w-5 h-5" />
                             </span>
                             <div className="min-w-0">
@@ -825,7 +825,7 @@ export default function App() {
                               <p className="text-xs text-[#5C5253] truncate">{calc.desc}</p>
                             </div>
                           </div>
-                          <ExternalLink strokeWidth={1.75} className="w-4 h-4 text-[#960112] shrink-0" />
+                          <ExternalLink strokeWidth={1.75} className="w-4 h-4 text-[#6A000C] shrink-0" />
                         </a>
                       ))}
                     </div>
@@ -853,21 +853,21 @@ export default function App() {
                               onClick={() => handleOpenDepartment(dept, false)}
                               className="w-full text-right flex items-center gap-3 cursor-pointer group"
                             >
-                              <span className="w-9 h-9 rounded-xl bg-[#960112] text-white flex items-center justify-center shrink-0">
+                              <span className="w-9 h-9 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0">
                                 <Compass strokeWidth={1.75} className="w-4 h-4" />
                               </span>
-                              <h4 className="text-base font-bold text-[#1F0A0C] group-hover:text-[#960112] transition-colors leading-snug">
+                              <h4 className="text-base font-bold text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug">
                                 {formatDeptTitle(dept.name)}
                               </h4>
                             </button>
                             {matchedSubs.length > 0 && (
-                              <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#960112]/40">
+                              <div className="flex flex-wrap gap-1.5 pt-2 border-t border-[#6A000C]/40">
                                 {matchedSubs.map((sub) => (
                                   <button
                                     key={sub.id}
                                     type="button"
                                     onClick={() => handleOpenDepartment(dept, false, sub)}
-                                    className="px-2.5 py-1 rounded-lg bg-[#FFFCF6] border border-[#960112]/65 hover:bg-[#960112] hover:text-[#FFFBF5] text-xs font-bold text-[#1F0A0C] transition-colors cursor-pointer"
+                                    className="px-2.5 py-1 rounded-lg bg-[#FFFCF6] border border-[#6A000C]/65 hover:bg-[#6A000C] hover:text-[#FFFBF5] text-xs font-bold text-[#1F0A0C] transition-colors cursor-pointer"
                                   >
                                     {sub.name}
                                   </button>
@@ -893,7 +893,7 @@ export default function App() {
                           className="portal-card p-5 text-right flex flex-col justify-between gap-3 cursor-pointer"
                         >
                           <div className="flex items-center gap-3">
-                            <span className="w-9 h-9 rounded-xl bg-[#960112] text-white flex items-center justify-center shrink-0">
+                            <span className="w-9 h-9 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0">
                               {renderCategoryIcon(cat.id, cat.iconName, 'w-4 h-4')}
                             </span>
                             <h4 className="text-base font-bold text-[#1F0A0C] leading-snug">{cat.name}</h4>
@@ -919,7 +919,7 @@ export default function App() {
                           className="portal-card p-5 text-right flex flex-col justify-between gap-3 cursor-pointer"
                         >
                           <div>
-                            <p className="text-xs font-bold text-[#960112] mb-1.5">
+                            <p className="text-xs font-bold text-[#6A000C] mb-1.5">
                               {getResourceTypeLabel(res.type)}
                             </p>
                             <h4 className="text-sm sm:text-base font-bold text-[#1F0A0C] leading-snug">
@@ -929,7 +929,7 @@ export default function App() {
                               {res.description}
                             </p>
                           </div>
-                          <span className="text-xs font-bold text-[#960112] inline-flex items-center gap-1 pt-2">
+                          <span className="text-xs font-bold text-[#6A000C] inline-flex items-center gap-1 pt-2">
                             <span>عرض التفاصيل</span>
                             <ArrowLeft strokeWidth={1.75} className="w-3.5 h-3.5" />
                           </span>
@@ -947,7 +947,7 @@ export default function App() {
             key={`fav-${sectionEntryKey}`}
             className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 space-y-6 section-enter-view"
           >
-            <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#960112]/60">
+            <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#6A000C]/60">
               <div className="inline-block">
                 <h2 className="text-2xl font-black text-[#1F0A0C]">
                   {config.menuFavouritesLabel || 'المفضلة'}
@@ -963,9 +963,9 @@ export default function App() {
                     config.siteTitle || PORTAL_CONFIG.siteTitle
                   )
                 }
-                className="min-h-[44px] px-4 rounded-xl border border-[#960112] bg-white hover:bg-[#FFFCF6] text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer"
+                className="min-h-[44px] px-4 rounded-xl border border-[#6A000C] bg-white hover:bg-[#FFFCF6] text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer"
               >
-                <ArrowRight strokeWidth={1.75} className="w-4 h-4 text-[#960112]" />
+                <ArrowRight strokeWidth={1.75} className="w-4 h-4 text-[#6A000C]" />
                 <span>العودة</span>
               </button>
             </div>
@@ -986,16 +986,16 @@ export default function App() {
                     <div key={res.id} className="portal-card p-5 flex flex-col justify-between gap-4">
                       <div>
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-xs font-bold text-[#960112]">
+                          <span className="text-xs font-bold text-[#6A000C]">
                             {getResourceTypeLabel(res.type)}
                           </span>
                           <button
                             type="button"
                             onClick={() => handleToggleFavourite(res.id)}
                             aria-label="إزالة من المفضلة"
-                            className="min-w-[44px] min-h-[44px] -m-2 flex items-center justify-center text-[#960112] cursor-pointer"
+                            className="min-w-[44px] min-h-[44px] -m-2 flex items-center justify-center text-[#6A000C] cursor-pointer"
                           >
-                            <Heart strokeWidth={1.75} className="w-4 h-4 fill-[#960112]" />
+                            <Heart strokeWidth={1.75} className="w-4 h-4 fill-[#6A000C]" />
                           </button>
                         </div>
                         <h3 className="text-base font-bold text-[#1F0A0C]">{res.title}</h3>
@@ -1099,7 +1099,7 @@ export default function App() {
           /* ======================== الصفحة الرئيسية 60-30-10 ======================== */
           <>
             {/* 1) قسم البداية (Hero) المندمج لونياً مع الهيدر */}
-            <section className="relative z-10 w-full overflow-hidden bg-[linear-gradient(90deg,#5C000B_0%,#840111_50%,#5C000B_100%)] text-[#FFFCF6] border-b border-[#480007]">
+            <section className="relative z-10 w-full overflow-hidden bg-[linear-gradient(90deg,#420007_0%,#63000C_50%,#420007_100%)] text-[#FFFCF6] border-b border-[#2E0005]">
               <HeroMarqueeBg enableBlueprint={config.fxEnableBlueprintHero !== false} />
 
               <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-13">
@@ -1168,11 +1168,11 @@ export default function App() {
 
                 {/* صف الإحصائيات الاختياري في حال تفعيله من لوحة التحكم */}
                 {showHeroStats && (
-                  <div className="mt-9 pt-6 border-t border-[#5A0009]/80 grid grid-cols-3 gap-4 sm:gap-10 max-w-xl mx-auto text-center">
+                  <div className="mt-9 pt-6 border-t border-[#3F0007]/80 grid grid-cols-3 gap-4 sm:gap-10 max-w-xl mx-auto text-center">
                     {heroStats.map((stat, idx) => (
                       <div
                         key={stat.id}
-                        className={idx > 0 ? 'border-r border-[#5A0009]/80 pr-4 sm:pr-8' : ''}
+                        className={idx > 0 ? 'border-r border-[#3F0007]/80 pr-4 sm:pr-8' : ''}
                       >
                         <div className="text-2xl sm:text-3xl font-black text-[#FFA800] leading-none">
                           <CountUp target={stat.value} suffix={stat.suffix} />
@@ -1244,7 +1244,7 @@ export default function App() {
                                 setShowOfflineGpa(true);
                               }
                             }}
-                            className="calc-banner relative overflow-hidden w-full h-full min-h-[88px] sm:min-h-[96px] bg-[linear-gradient(135deg,#74000D_0%,#960112_62%,#68000B_100%)] text-[#FFFCF6] border border-[#5A0009] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-center group"
+                            className="calc-banner relative overflow-hidden w-full h-full min-h-[88px] sm:min-h-[96px] bg-[linear-gradient(135deg,#480008_0%,#6A000C_62%,#440007_100%)] text-[#FFFCF6] border border-[#3F0007] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-center group"
                           >
                             {/* نقاط ذهبية متباعدة وخفيفة في الخلفية */}
                             <div
@@ -1283,7 +1283,7 @@ export default function App() {
                                 </p>
                               </div>
 
-                              <span className="self-center shrink-0 min-h-[38px] px-4 sm:px-5 rounded-xl bg-[#FFFCF6] group-hover:bg-[#FFA800] text-[#74000D] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
+                              <span className="self-center shrink-0 min-h-[38px] px-4 sm:px-5 rounded-xl bg-[#FFFCF6] group-hover:bg-[#FFA800] text-[#480008] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
                                 {gpaCta}
                               </span>
                             </div>
@@ -1303,7 +1303,7 @@ export default function App() {
                             onClick={() => {
                               db.trackCalculatorUsage('loans');
                             }}
-                            className="calc-banner relative overflow-hidden w-full h-full min-h-[88px] sm:min-h-[96px] bg-[linear-gradient(135deg,#74000D_0%,#960112_62%,#68000B_100%)] text-[#FFFCF6] border border-[#5A0009] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-center group"
+                            className="calc-banner relative overflow-hidden w-full h-full min-h-[88px] sm:min-h-[96px] bg-[linear-gradient(135deg,#480008_0%,#6A000C_62%,#440007_100%)] text-[#FFFCF6] border border-[#3F0007] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-center group"
                           >
                             {/* نقاط ذهبية متباعدة وخفيفة في الخلفية */}
                             <div
@@ -1348,7 +1348,7 @@ export default function App() {
                                 </p>
                               </div>
 
-                              <span className="self-center shrink-0 min-h-[38px] px-4 sm:px-5 rounded-xl bg-[#FFFCF6] group-hover:bg-[#FFA800] text-[#74000D] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
+                              <span className="self-center shrink-0 min-h-[38px] px-4 sm:px-5 rounded-xl bg-[#FFFCF6] group-hover:bg-[#FFA800] text-[#480008] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
                                 {loansCta}
                               </span>
                             </div>
@@ -1382,14 +1382,14 @@ export default function App() {
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 items-stretch">
                       {activeCategories.map((cat, idx) => (
                         <Reveal key={cat.id} variant="scale" delayMs={(idx % 4) * 65} disabled={hasExitedHomeOnce} className="h-full">
-                          <TiltCard enabled={tiltEnabled} maxTilt={3.2} glowColor="rgba(150, 1, 18, 0.12)" className="h-full rounded-[18px]">
+                          <TiltCard enabled={tiltEnabled} maxTilt={3.2} glowColor="rgba(90, 0, 10, 0.12)" className="h-full rounded-[18px]">
                             <button
                               type="button"
                               onClick={() => handleOpenCategory(cat)}
                               className="portal-card w-full h-full min-h-[96px] sm:min-h-[112px] p-4 sm:p-5 text-right flex items-center justify-between gap-3.5 cursor-pointer group"
                             >
                               <div className="min-w-0 flex-1 space-y-1.5">
-                                <h3 className="text-[15px] sm:text-base font-black text-[#1F0A0C] group-hover:text-[#960112] transition-colors leading-snug line-clamp-2">
+                                <h3 className="text-[15px] sm:text-base font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug line-clamp-2">
                                   {cat.name}
                                 </h3>
 
@@ -1402,7 +1402,7 @@ export default function App() {
 
                               <span
                                 aria-hidden="true"
-                                className="w-10 h-10 rounded-full bg-[#FFFCF6] border border-[#960112]/45 group-hover:bg-[#960112] group-hover:border-[#960112] text-[#960112] group-hover:text-white flex items-center justify-center shrink-0 transition-all duration-200"
+                                className="w-10 h-10 rounded-full bg-[#FFFCF6] border border-[#6A000C]/45 group-hover:bg-[#6A000C] group-hover:border-[#6A000C] text-[#6A000C] group-hover:text-white flex items-center justify-center shrink-0 transition-all duration-200"
                               >
                                 <ArrowLeft
                                   strokeWidth={2}
@@ -1423,7 +1423,7 @@ export default function App() {
               </section>
             )}
 
-            {/* 6) الصفحات والجروبات الرسمية بنفس طريقة عرض بطاقات التقويم الدراسي التفاعلي */}
+            {/* 6) الصفحات والجروبات الرسمية: قائمة بفواصل خمرية على الهاتف وبطاقات أفقية على الشاشات الأكبر */}
             {showOfficialLinks && displayedSocialLinks.length > 0 && (
               <section id="official-links" className="relative z-10 w-full bg-transparent pt-6 pb-14 sm:pt-8 sm:pb-16 scroll-mt-24">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
@@ -1440,67 +1440,40 @@ export default function App() {
                     </div>
                   </Reveal>
 
-                  <div className="bg-[#FFFCF6] border border-[#960112] rounded-[18px] p-4 sm:p-6 shadow-[0_8px_28px_-12px_rgba(31,10,12,0.07)]">
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-4 items-stretch">
-                      {displayedSocialLinks.map((soc, idx) => {
-                        const isGroup =
-                          soc.url.toLowerCase().includes('/groups/') ||
-                          soc.url.toLowerCase().includes('whatsapp') ||
-                          soc.title.includes('مجموعة') ||
-                          soc.title.includes('جروب') ||
-                          soc.icon === 'Users' ||
-                          soc.icon === 'MessageSquare' ||
-                          soc.icon === 'MessageCircle';
-
-                        return (
-                          <Reveal
-                            key={soc.id}
-                            variant={idx % 2 === 0 ? 'slide-right' : 'slide-left'}
-                            delayMs={idx * 65}
-                            disabled={hasExitedHomeOnce}
-                            className="h-full"
+                  <div className="flex flex-col divide-y divide-[#6A000C] sm:divide-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 lg:gap-5 items-stretch">
+                    {displayedSocialLinks.map((soc, idx) => (
+                      <Reveal
+                        key={soc.id}
+                        variant={idx % 2 === 0 ? 'slide-right' : 'slide-left'}
+                        delayMs={idx * 65}
+                        disabled={hasExitedHomeOnce}
+                        className="h-full"
+                      >
+                        <TiltCard enabled={tiltEnabled} maxTilt={2.6} glowColor="rgba(90, 0, 10, 0.10)" className="h-full sm:rounded-[18px]">
+                          <a
+                            href={soc.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => db.trackSocialClick(soc.id, soc.title)}
+                            className="h-full py-3.5 px-1 sm:py-4 sm:px-5 sm:portal-card sm:min-h-[84px] flex items-center justify-between gap-3 group"
                           >
-                            <TiltCard enabled={tiltEnabled} maxTilt={2.6} glowColor="rgba(150, 1, 18, 0.10)" className="h-full rounded-2xl">
-                              <a
-                                href={soc.url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={() => db.trackSocialClick(soc.id, soc.title)}
-                                className="h-full flex flex-col justify-between gap-3.5 p-4 sm:p-5 rounded-2xl border bg-[#F9F1E2] hover:bg-[#F3E6D1] border-[#960112] shadow-[0_6px_20px_-10px_rgba(150,1,18,0.12)] transition-colors group"
-                              >
-                                <div className="space-y-2.5 flex-1">
-                                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
-                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border bg-[#FFFCF6] border-[#960112]/70 text-[#960112]">
-                                      <span className="w-4 h-4 flex items-center justify-center shrink-0">
-                                        {renderPlatformBrandIcon(soc.icon, soc.title)}
-                                      </span>
-                                      <span>{isGroup ? 'مجموعة طلابية' : 'حساب رسمي'}</span>
-                                    </span>
-                                  </div>
+                            <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+                              <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                                {renderPlatformBrandIcon(soc.icon, soc.title)}
+                              </span>
+                              <span className="text-[14px] sm:text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors truncate">
+                                {soc.title}
+                              </span>
+                            </div>
 
-                                  <h3 className="text-[15px] sm:text-base font-black leading-snug text-[#1F0A0C] group-hover:text-[#960112] transition-colors min-h-[2.6rem] line-clamp-2">
-                                    {soc.title}
-                                  </h3>
-                                </div>
-
-                                <div className="mt-auto pt-3 border-t border-[#960112]/20 w-full">
-                                  <div className="w-full min-h-[48px] px-3.5 py-2 rounded-xl border border-[#960112] bg-[#FFFCF6] group-hover:bg-[#960112] text-[#960112] group-hover:text-[#FFFCF6] flex items-center justify-between gap-2 text-xs sm:text-[13px] font-black transition-colors shadow-[0_2px_8px_-4px_rgba(150,1,18,0.16)]">
-                                    <span className="inline-flex items-center gap-1.5">
-                                      <ExternalLink strokeWidth={1.85} className="w-3.5 h-3.5 shrink-0" />
-                                      <span>{isGroup ? 'الدخول للمجموعة' : 'فتح الصفحة'}</span>
-                                    </span>
-                                    <ArrowLeft
-                                      strokeWidth={2}
-                                      className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-1"
-                                    />
-                                  </div>
-                                </div>
-                              </a>
-                            </TiltCard>
-                          </Reveal>
-                        );
-                      })}
-                    </div>
+                            <ArrowLeft
+                              strokeWidth={1.75}
+                              className="w-4 h-4 sm:w-5 sm:h-5 text-[#6A000C] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
+                            />
+                          </a>
+                        </TiltCard>
+                      </Reveal>
+                    ))}
                   </div>
                 </div>
               </section>
@@ -1624,7 +1597,7 @@ export default function App() {
           className="fixed inset-0 z-[90] pointer-events-none overflow-hidden"
         >
           <div
-            className={`w-full h-full bg-[linear-gradient(135deg,#74000D_0%,#960112_50%,#74000D_100%)] border-x-[4px] border-[#520008] flex items-center justify-center px-6 shadow-[0_0_60px_rgba(116,0,13,0.72)] ${
+            className={`w-full h-full bg-[linear-gradient(135deg,#480008_0%,#6A000C_50%,#480008_100%)] border-x-[4px] border-[#2E0005] flex items-center justify-center px-6 shadow-[0_0_60px_rgba(60,0,7,0.72)] ${
               curtain.direction === 'enter' ? 'burgundy-curtain-enter' : 'burgundy-curtain-exit'
             }`}
           >

@@ -26,7 +26,7 @@ export const MasterVaultDashboard: React.FC<MasterVaultDashboardProps> = ({ user
     <div className="max-w-7xl mx-auto px-4 py-8 animate-fadeIn text-[#FFFCF6]">
       
       {toast && (
-        <div className="fixed bottom-6 left-6 z-50 bg-[#FFA800] text-[#2D1517] px-6 py-3 rounded-2xl shadow-2xl border-2 border-[#5E000B] font-black flex items-center gap-2 animate-bounce">
+        <div className="fixed bottom-6 left-6 z-50 bg-[#FFA800] text-[#2D1517] px-6 py-3 rounded-2xl shadow-2xl border-2 border-[#3F0007] font-black flex items-center gap-2 animate-bounce">
           <Check className="w-5 h-5" />
           <span>{toast}</span>
         </div>
@@ -41,7 +41,7 @@ export const MasterVaultDashboard: React.FC<MasterVaultDashboardProps> = ({ user
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-2xl font-black text-[#FFA800]">خزنة المالك الرئيسي (Root Vault Master)</h1>
-              <span className="bg-[#5E000B] text-[#FFA800] text-xs px-3 py-1 rounded-full border border-[#FFA800] font-bold">
+              <span className="bg-[#3F0007] text-[#FFA800] text-xs px-3 py-1 rounded-full border border-[#FFA800] font-bold">
                 حساب معزول مطلق
               </span>
             </div>

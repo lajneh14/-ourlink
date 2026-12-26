@@ -15,7 +15,7 @@ export function BackgroundDecorations({ showWatermark }: BackgroundDecorationsPr
           viewBox="0 0 120 120"
           fill="none"
         >
-          <circle cx="60" cy="60" r="52" stroke="#960112" strokeWidth="1.6" strokeDasharray="6 6" />
+          <circle cx="60" cy="60" r="52" stroke="#6A000C" strokeWidth="1.6" strokeDasharray="6 6" />
           <circle cx="60" cy="60" r="36" stroke="#FFA800" strokeWidth="1.3" />
         </svg>
 
@@ -27,7 +27,7 @@ export function BackgroundDecorations({ showWatermark }: BackgroundDecorationsPr
           fill="none"
         >
           <rect x="20" y="20" width="60" height="60" rx="8" stroke="#FFA800" strokeWidth="1.8" />
-          <rect x="32" y="32" width="36" height="36" rx="4" stroke="#5E000B" strokeWidth="1.4" />
+          <rect x="32" y="32" width="36" height="36" rx="4" stroke="#3F0007" strokeWidth="1.4" />
         </svg>
 
         {/* Soft maroon glow */}
@@ -38,7 +38,7 @@ export function BackgroundDecorations({ showWatermark }: BackgroundDecorationsPr
             right: '-6%',
             width: 340,
             height: 340,
-            background: 'radial-gradient(circle, rgba(150,1,18,0.12) 0%, transparent 70%)',
+            background: 'radial-gradient(circle, rgba(90,0,10,0.12) 0%, transparent 70%)',
           }}
         />
 
@@ -50,7 +50,7 @@ export function BackgroundDecorations({ showWatermark }: BackgroundDecorationsPr
             left: '-8%',
             width: 280,
             height: 280,
-            background: 'radial-gradient(circle, rgba(94,0,11,0.09) 0%, transparent 70%)',
+            background: 'radial-gradient(circle, rgba(63,0,7,0.09) 0%, transparent 70%)',
           }}
         />
 
@@ -73,7 +73,7 @@ export function BackgroundDecorations({ showWatermark }: BackgroundDecorationsPr
           viewBox="0 0 100 100"
           fill="none"
         >
-          <circle cx="50" cy="50" r="42" stroke="#5E000B" strokeWidth="1.5" strokeDasharray="3 5" />
+          <circle cx="50" cy="50" r="42" stroke="#3F0007" strokeWidth="1.5" strokeDasharray="3 5" />
           <polygon points="50,16 80,72 20,72" stroke="#FFA800" strokeWidth="1.5" fill="none" />
         </svg>
 
@@ -84,7 +84,7 @@ export function BackgroundDecorations({ showWatermark }: BackgroundDecorationsPr
           viewBox="0 0 100 100"
           fill="none"
         >
-          <rect x="25" y="25" width="50" height="50" stroke="#960112" strokeWidth="1.5" transform="rotate(45 50 50)" />
+          <rect x="25" y="25" width="50" height="50" stroke="#6A000C" strokeWidth="1.5" transform="rotate(45 50 50)" />
         </svg>
       </div>
 
@@ -106,7 +106,7 @@ export function BackgroundDecorations({ showWatermark }: BackgroundDecorationsPr
                   referrerPolicy="no-referrer"
                 />
               </div>
-              <span className="text-xs font-bold text-[#5E000B]">لجنة كلية الهندسة • تشارك</span>
+              <span className="text-xs font-bold text-[#3F0007]">لجنة كلية الهندسة • تشارك</span>
             </div>
           ))}
         </div>

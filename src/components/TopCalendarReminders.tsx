@@ -66,7 +66,7 @@ export const TopCalendarReminders: React.FC<TopCalendarRemindersProps> = ({
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5">
         <div className={`flex items-center gap-2 ${pinnedEvents.length === 1 ? 'max-w-2xl mx-auto' : ''}`}>
-          <Bell strokeWidth={2} className="w-4 h-4 text-[#960112] shrink-0" />
+          <Bell strokeWidth={2} className="w-4 h-4 text-[#6A000C] shrink-0" />
           <span className="text-xs sm:text-sm font-black text-[#1F0A0C]">تذكير</span>
         </div>
 
@@ -99,16 +99,16 @@ export const TopCalendarReminders: React.FC<TopCalendarRemindersProps> = ({
                   aria-label={`${ev.title} — الانتقال إلى التقويم الجامعي`}
                 >
                   <div className="min-w-0 flex-1 space-y-1.5">
-                    <h3 className="text-[13.5px] sm:text-[15px] font-black text-[#1F0A0C] group-hover:text-[#960112] transition-colors leading-snug line-clamp-1">
+                    <h3 className="text-[13.5px] sm:text-[15px] font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug line-clamp-1">
                       {ev.title}
                     </h3>
                     <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-[#5C5253] whitespace-nowrap overflow-hidden">
-                      <span className={`shrink-0 ${parts.isEnded ? 'text-[#5C5253]' : 'text-[#960112] font-extrabold'}`}>
+                      <span className={`shrink-0 ${parts.isEnded ? 'text-[#5C5253]' : 'text-[#6A000C] font-extrabold'}`}>
                         {countdownText}
                       </span>
-                      <span className="text-[#960112]/45 shrink-0" aria-hidden="true">|</span>
+                      <span className="text-[#6A000C]/45 shrink-0" aria-hidden="true">|</span>
                       <span className="inline-flex items-center gap-1 min-w-0 truncate">
-                        <Calendar strokeWidth={1.85} className="w-3.5 h-3.5 text-[#960112] shrink-0" />
+                        <Calendar strokeWidth={1.85} className="w-3.5 h-3.5 text-[#6A000C] shrink-0" />
                         <span className="truncate">{dateLabel}</span>
                       </span>
                     </div>
@@ -117,7 +117,7 @@ export const TopCalendarReminders: React.FC<TopCalendarRemindersProps> = ({
                   {/* مربع سهم يودي للتقويم */}
                   <span
                     aria-hidden="true"
-                    className="w-10 h-10 rounded-xl bg-[#960112] group-hover:bg-[#74000D] text-[#FFFCF6] flex items-center justify-center shrink-0 transition-colors shadow-sm"
+                    className="w-10 h-10 rounded-xl bg-[#6A000C] group-hover:bg-[#480008] text-[#FFFCF6] flex items-center justify-center shrink-0 transition-colors shadow-sm"
                   >
                     <ArrowLeft
                       strokeWidth={2}

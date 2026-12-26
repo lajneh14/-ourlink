@@ -129,7 +129,7 @@ export const ScrollBackground: React.FC<ScrollBackgroundProps> = ({ enabled = tr
           ref={orbBurgundyRef}
           className="absolute top-[36%] -left-32 w-[360px] h-[360px] sm:w-[640px] sm:h-[640px] rounded-full will-change-transform"
         >
-          <div className="w-full h-full rounded-full bg-[radial-gradient(circle,rgba(150,1,18,0.13)_0%,rgba(116,0,13,0.05)_48%,transparent_74%)] blur-3xl bg-silk-drift-b" />
+          <div className="w-full h-full rounded-full bg-[radial-gradient(circle,rgba(90,0,10,0.13)_0%,rgba(60,0,7,0.05)_48%,transparent_74%)] blur-3xl bg-silk-drift-b" />
         </div>
 
         <div
@@ -158,7 +158,7 @@ export const ScrollBackground: React.FC<ScrollBackgroundProps> = ({ enabled = tr
         <path
           d="M-120 140 C 200 40, 480 280, 820 150 S 1260 20, 1560 130"
           fill="none"
-          stroke="rgba(150, 1, 18, 0.11)"
+          stroke="rgba(90, 0, 10, 0.11)"
           strokeWidth="1.2"
         />
         <path
@@ -171,13 +171,13 @@ export const ScrollBackground: React.FC<ScrollBackgroundProps> = ({ enabled = tr
         <path
           d="M-120 245 C 225 140, 505 375, 845 245 S 1285 115, 1560 225"
           fill="none"
-          stroke="rgba(150, 1, 18, 0.08)"
+          stroke="rgba(90, 0, 10, 0.08)"
           strokeWidth="1"
         />
         <path
           d="M-100 720 C 240 590, 580 820, 940 670 S 1310 560, 1560 695"
           fill="none"
-          stroke="rgba(150, 1, 18, 0.10)"
+          stroke="rgba(90, 0, 10, 0.10)"
           strokeWidth="1.2"
         />
         <path
@@ -198,7 +198,7 @@ export const ScrollBackground: React.FC<ScrollBackgroundProps> = ({ enabled = tr
         <path
           d="M-90 420 C 260 310, 540 520, 910 390 S 1290 290, 1540 430"
           fill="none"
-          stroke="rgba(150, 1, 18, 0.09)"
+          stroke="rgba(90, 0, 10, 0.09)"
           strokeWidth="1.15"
         />
         <path
@@ -211,7 +211,7 @@ export const ScrollBackground: React.FC<ScrollBackgroundProps> = ({ enabled = tr
         <path
           d="M-90 515 C 290 405, 570 612, 940 482 S 1320 385, 1540 525"
           fill="none"
-          stroke="rgba(150, 1, 18, 0.065)"
+          stroke="rgba(90, 0, 10, 0.065)"
           strokeWidth="1"
         />
       </svg>
@@ -227,7 +227,7 @@ export const ScrollBackground: React.FC<ScrollBackgroundProps> = ({ enabled = tr
           cy="220"
           r="196"
           fill="none"
-          stroke="rgba(150, 1, 18, 0.13)"
+          stroke="rgba(90, 0, 10, 0.13)"
           strokeWidth="1.2"
           strokeDasharray="5 9"
         />
@@ -239,8 +239,8 @@ export const ScrollBackground: React.FC<ScrollBackgroundProps> = ({ enabled = tr
           stroke="rgba(255, 168, 0, 0.24)"
           strokeWidth="1"
         />
-        <line x1="220" y1="12" x2="220" y2="48" stroke="rgba(150, 1, 18, 0.22)" strokeWidth="1.4" />
-        <line x1="220" y1="392" x2="220" y2="428" stroke="rgba(150, 1, 18, 0.22)" strokeWidth="1.4" />
+        <line x1="220" y1="12" x2="220" y2="48" stroke="rgba(90, 0, 10, 0.22)" strokeWidth="1.4" />
+        <line x1="220" y1="392" x2="220" y2="428" stroke="rgba(90, 0, 10, 0.22)" strokeWidth="1.4" />
         <line x1="12" y1="220" x2="48" y2="220" stroke="rgba(255, 168, 0, 0.30)" strokeWidth="1.4" />
         <line x1="392" y1="220" x2="428" y2="220" stroke="rgba(255, 168, 0, 0.30)" strokeWidth="1.4" />
       </svg>
@@ -255,7 +255,7 @@ export const ScrollBackground: React.FC<ScrollBackgroundProps> = ({ enabled = tr
           cy="210"
           r="188"
           fill="none"
-          stroke="rgba(150, 1, 18, 0.12)"
+          stroke="rgba(90, 0, 10, 0.12)"
           strokeWidth="1.2"
         />
         <circle
@@ -270,7 +270,7 @@ export const ScrollBackground: React.FC<ScrollBackgroundProps> = ({ enabled = tr
         <polygon
           points="210,58 362,210 210,362 58,210"
           fill="none"
-          stroke="rgba(150, 1, 18, 0.08)"
+          stroke="rgba(90, 0, 10, 0.08)"
           strokeWidth="1"
         />
       </svg>

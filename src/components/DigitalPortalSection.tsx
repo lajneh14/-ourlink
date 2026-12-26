@@ -53,7 +53,7 @@ function PortalBadge({
       } shrink-0 rounded-xl flex items-center justify-center shadow-xs ${
         variant === 'dark'
           ? 'bg-[#FFA800] text-[#23080B]'
-          : 'bg-[#960112] text-[#FFA800]'
+          : 'bg-[#6A000C] text-[#FFA800]'
       }`}
     >
       <Compass className={variant === 'compact' ? 'h-5 w-5' : 'h-6 w-6 sm:h-7 sm:w-7'} />
@@ -76,7 +76,7 @@ export function DigitalPortalSection({
 
   if (portal.displayMode === 'banner_side_cta') {
     return (
-      <section className="rounded-2xl bg-gradient-to-l from-[#5E000B] via-[#860110] to-[#960112] border border-[#FFA800]/75 shadow-md overflow-hidden no-print">
+      <section className="rounded-2xl bg-gradient-to-l from-[#3F0007] via-[#5D000B] to-[#6A000C] border border-[#FFA800]/75 shadow-md overflow-hidden no-print">
         <a
           href={safeUrl}
           target="_blank"
@@ -112,7 +112,7 @@ export function DigitalPortalSection({
         <div className="eng-section-bar-soft px-3.5 py-3 sm:px-5 sm:py-3.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <PortalBadge logoMode={portal.logoMode} variant="compact" />
-            <h2 className="text-sm sm:text-lg font-extrabold text-[#5E000B] truncate">
+            <h2 className="text-sm sm:text-lg font-extrabold text-[#3F0007] truncate">
               {title}
             </h2>
           </div>
@@ -128,7 +128,7 @@ export function DigitalPortalSection({
             href={safeUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="shrink-0 w-full sm:w-auto min-h-[42px] px-5 py-2.5 rounded-xl bg-[#960112] hover:bg-[#5E000B] text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 whitespace-nowrap shadow-xs transition-colors"
+            className="shrink-0 w-full sm:w-auto min-h-[42px] px-5 py-2.5 rounded-xl bg-[#6A000C] hover:bg-[#3F0007] text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 whitespace-nowrap shadow-xs transition-colors"
           >
             <span>{buttonText}</span>
             <ExternalLink className="h-4 w-4 shrink-0 text-[#FFA800]" />
@@ -140,7 +140,7 @@ export function DigitalPortalSection({
 
   if (portal.displayMode === 'minimal_strip') {
     return (
-      <section className="rounded-2xl bg-[#FFFCF5] border border-[#960112]/25 shadow-xs overflow-hidden no-print">
+      <section className="rounded-2xl bg-[#FFFCF5] border border-[#6A000C]/25 shadow-xs overflow-hidden no-print">
         <a
           href={safeUrl}
           target="_blank"
@@ -150,7 +150,7 @@ export function DigitalPortalSection({
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <PortalBadge logoMode={portal.logoMode} variant="compact" />
             <div className="min-w-0 flex-1">
-              <h2 className="text-xs sm:text-base font-extrabold text-[#5E000B] leading-snug">
+              <h2 className="text-xs sm:text-base font-extrabold text-[#3F0007] leading-snug">
                 {title}
               </h2>
               {description && (
@@ -161,7 +161,7 @@ export function DigitalPortalSection({
             </div>
           </div>
 
-          <span className="shrink-0 w-full sm:w-auto min-h-[38px] px-4 py-2 rounded-lg bg-[#960112] group-hover:bg-[#5E000B] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors">
+          <span className="shrink-0 w-full sm:w-auto min-h-[38px] px-4 py-2 rounded-lg bg-[#6A000C] group-hover:bg-[#3F0007] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors">
             <span>{buttonText}</span>
             <ExternalLink className="h-3.5 w-3.5 shrink-0 text-[#FFA800]" />
           </span>
@@ -172,7 +172,7 @@ export function DigitalPortalSection({
 
   // Default: 'banner_bottom_cta' — full-width horizontal content with bottom CTA strip
   return (
-    <section className="rounded-2xl bg-gradient-to-l from-[#5E000B] via-[#860110] to-[#960112] border border-[#FFA800]/75 shadow-md overflow-hidden no-print">
+    <section className="rounded-2xl bg-gradient-to-l from-[#3F0007] via-[#5D000B] to-[#6A000C] border border-[#FFA800]/75 shadow-md overflow-hidden no-print">
       <a
         href={safeUrl}
         target="_blank"

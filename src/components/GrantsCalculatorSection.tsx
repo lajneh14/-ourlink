@@ -4,7 +4,7 @@ const GRANTS_CALCULATOR_URL = 'https://calculator-lajneh2.vercel.app/';
 
 export function GrantsCalculatorSection() {
   return (
-    <section className="rounded-2xl bg-gradient-to-l from-[#5E000B] via-[#860110] to-[#960112] border border-[#FFA800]/75 shadow-md overflow-hidden no-print">
+    <section className="rounded-2xl bg-gradient-to-l from-[#3F0007] via-[#5D000B] to-[#6A000C] border border-[#FFA800]/75 shadow-md overflow-hidden no-print">
       <a
         href={GRANTS_CALCULATOR_URL}
         target="_blank"

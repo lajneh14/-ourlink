@@ -35,13 +35,13 @@ export const BioLinksView: React.FC<BioLinksViewProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#5E000B] text-white py-12 px-4 flex flex-col items-center justify-center animate-fadeIn">
+    <div className="min-h-screen bg-[#3F0007] text-white py-12 px-4 flex flex-col items-center justify-center animate-fadeIn">
       
       {/* Back to Full Portal Button */}
       <div className="w-full max-w-md mb-6 flex justify-between items-center">
         <button
           onClick={onBackToPortal}
-          className="px-4 py-2 bg-[#960112] hover:bg-[#B31224] text-white rounded-xl text-xs font-bold flex items-center gap-2 border border-[#FFA800]/40 transition shadow"
+          className="px-4 py-2 bg-[#6A000C] hover:bg-[#B31224] text-white rounded-xl text-xs font-bold flex items-center gap-2 border border-[#FFA800]/40 transition shadow"
         >
           <ArrowRight className="w-4 h-4 text-[#FFA800]" />
           <span>الذهاب للبوابة الكاملة</span>
@@ -53,30 +53,30 @@ export const BioLinksView: React.FC<BioLinksViewProps> = ({
       <div className="w-full max-w-md bg-[#FFFCF6] text-[#2D1517] rounded-3xl p-6 md:p-8 shadow-2xl border-4 border-[#FFA800] flex flex-col items-center text-center relative overflow-hidden">
         
         {/* Background glow */}
-        <div className="absolute top-0 right-0 left-0 h-2 bg-gradient-to-r from-[#5E000B] via-[#FFA800] to-[#5E000B]" />
+        <div className="absolute top-0 right-0 left-0 h-2 bg-gradient-to-r from-[#3F0007] via-[#FFA800] to-[#3F0007]" />
 
         {/* Logo Avatar */}
-        <div className="w-20 h-20 bg-[#5E000B] text-[#FFA800] rounded-2xl flex items-center justify-center text-3xl font-black shadow-xl mb-4 border-2 border-[#FFA800] transform hover:scale-105 transition">
+        <div className="w-20 h-20 bg-[#3F0007] text-[#FFA800] rounded-2xl flex items-center justify-center text-3xl font-black shadow-xl mb-4 border-2 border-[#FFA800] transform hover:scale-105 transition">
           هـ
         </div>
 
         {/* Title */}
-        <h1 className="text-2xl font-black text-[#5E000B] mb-1">{config.siteTitle}</h1>
+        <h1 className="text-2xl font-black text-[#3F0007] mb-1">{config.siteTitle}</h1>
         <p className="text-xs font-bold text-gray-600 mb-6 px-2">{config.siteSubtitle}</p>
 
         {/* Official Social Links Stack */}
         <div className="w-full space-y-3 mb-6">
-          <div className="text-[11px] font-black text-[#960112] text-right mb-1">📌 حساباتنا ومنصات التواصل الرسمية:</div>
+          <div className="text-[11px] font-black text-[#6A000C] text-right mb-1">📌 حساباتنا ومنصات التواصل الرسمية:</div>
           {socialLinks.map((soc) => (
             <a
               key={soc.id}
               href={soc.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full py-3.5 px-4 bg-[#5E000B] hover:bg-[#960112] text-white rounded-2xl font-bold text-sm flex items-center justify-between shadow-md hover:shadow-lg transition transform hover:-translate-y-0.5 border border-[#FFA800]/40 group"
+              className="w-full py-3.5 px-4 bg-[#3F0007] hover:bg-[#6A000C] text-white rounded-2xl font-bold text-sm flex items-center justify-between shadow-md hover:shadow-lg transition transform hover:-translate-y-0.5 border border-[#FFA800]/40 group"
             >
               <span className="group-hover:text-[#FFA800] transition">{soc.title}</span>
-              <div className="w-9 h-9 bg-[#960112] rounded-xl flex items-center justify-center border border-[#FFA800]/30">
+              <div className="w-9 h-9 bg-[#6A000C] rounded-xl flex items-center justify-center border border-[#FFA800]/30">
                 {getSocialIcon(soc.icon)}
               </div>
             </a>
@@ -85,15 +85,15 @@ export const BioLinksView: React.FC<BioLinksViewProps> = ({
 
         {/* Quick Access Categories Stack */}
         <div className="w-full space-y-3">
-          <div className="text-[11px] font-black text-[#960112] text-right mb-1">🚀 أقسام الخدمات والأدلة الأكثر طلباً:</div>
+          <div className="text-[11px] font-black text-[#6A000C] text-right mb-1">🚀 أقسام الخدمات والأدلة الأكثر طلباً:</div>
           {categories.slice(0, 5).map((cat) => (
             <button
               key={cat.id}
               onClick={() => onSelectCategory(cat)}
-              className="w-full py-3.5 px-4 bg-white hover:bg-[#FDF7ED] text-[#5E000B] rounded-2xl font-bold text-sm flex items-center justify-between shadow-sm border border-gray-200 hover:border-[#FFA800] transition transform hover:-translate-y-0.5 group"
+              className="w-full py-3.5 px-4 bg-white hover:bg-[#FDF7ED] text-[#3F0007] rounded-2xl font-bold text-sm flex items-center justify-between shadow-sm border border-gray-200 hover:border-[#FFA800] transition transform hover:-translate-y-0.5 group"
             >
-              <span className="group-hover:text-[#960112] transition">{cat.name}</span>
-              <div className="w-8 h-8 bg-[#FFFCF6] text-[#960112] rounded-xl flex items-center justify-center border border-[#FFA800]/40">
+              <span className="group-hover:text-[#6A000C] transition">{cat.name}</span>
+              <div className="w-8 h-8 bg-[#FFFCF6] text-[#6A000C] rounded-xl flex items-center justify-center border border-[#FFA800]/40">
                 <ExternalLink className="w-4 h-4" />
               </div>
             </button>

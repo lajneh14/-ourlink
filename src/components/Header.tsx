@@ -19,7 +19,7 @@ interface HeaderProps {
 
 /**
  * شريط التنقل العلوي الخمري المتدرج:
- * - خلفية خمرية متدرجة متصلة مع الهيرو (#74000D -> #960112 -> #6E000C)
+ * - خلفية خمرية متدرجة متصلة مع الهيرو (#480008 -> #6A000C -> #440007)
  * - شعار البوابة واسمها وروابط التنقل، وأيقونة البحث بجانب زر دليل الموقع
  */
 export const Header: React.FC<HeaderProps> = ({
@@ -74,7 +74,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full bg-[linear-gradient(90deg,#5C000B_0%,#840111_50%,#5C000B_100%)] text-[#FFFCF6] border-b border-black transition-shadow duration-200 ${
+      className={`sticky top-0 z-40 w-full bg-[linear-gradient(90deg,#420007_0%,#63000C_50%,#420007_100%)] text-[#FFFCF6] border-b border-black transition-shadow duration-200 ${
         scrolled ? 'shadow-[0_10px_28px_-10px_rgba(0,0,0,0.45)]' : ''
       }`}
     >
@@ -130,7 +130,7 @@ export const Header: React.FC<HeaderProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => onJumpToSection(item.id)}
-                className="text-[14px] font-bold text-[#FFFCF6]/88 hover:text-[#FFA800] whitespace-nowrap shrink-0 py-1.5 border-b-2 border-transparent hover:border-[#5A0009] transition-colors cursor-pointer"
+                className="text-[14px] font-bold text-[#FFFCF6]/88 hover:text-[#FFA800] whitespace-nowrap shrink-0 py-1.5 border-b-2 border-transparent hover:border-[#3F0007] transition-colors cursor-pointer"
               >
                 {item.label}
               </button>
@@ -173,8 +173,8 @@ export const Header: React.FC<HeaderProps> = ({
                   config.fxEnableMobileDock !== false ? 'hidden md:inline-flex' : 'inline-flex'
                 } items-center justify-center active:scale-95 transition-all cursor-pointer ${
                   isSearchVisible && !onOpenSpotlight
-                    ? 'bg-[#FFA800] border-[#5A0009] text-[#1F0A0C]'
-                    : 'bg-[#FFFCF6]/12 hover:bg-[#FFA800] border-[#5A0009]/80 text-[#FFFCF6] hover:text-[#1F0A0C]'
+                    ? 'bg-[#FFA800] border-[#3F0007] text-[#1F0A0C]'
+                    : 'bg-[#FFFCF6]/12 hover:bg-[#FFA800] border-[#3F0007]/80 text-[#FFFCF6] hover:text-[#1F0A0C]'
                 }`}
               >
                 <Search strokeWidth={2} className="w-4 h-4 sm:w-[18px] sm:h-[18px] shrink-0" />
@@ -187,7 +187,7 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={onOpenMenu}
                 aria-label={config.menuTitle || 'فتح دليل الموقع'}
                 title={config.menuTitle || 'دليل الموقع'}
-                className="h-10 md:h-11 w-10 md:w-auto px-0 md:px-4 shrink-0 rounded-xl bg-[#FFFCF6]/12 hover:bg-[#FFA800] border border-[#5A0009]/80 text-[#FFFCF6] hover:text-[#1F0A0C] inline-flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+                className="h-10 md:h-11 w-10 md:w-auto px-0 md:px-4 shrink-0 rounded-xl bg-[#FFFCF6]/12 hover:bg-[#FFA800] border border-[#3F0007]/80 text-[#FFFCF6] hover:text-[#1F0A0C] inline-flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
               >
                 <Menu strokeWidth={2} className="w-5 h-5" />
                 <span className="hidden md:inline text-[13px] font-bold whitespace-nowrap">
@@ -209,11 +209,11 @@ export const Header: React.FC<HeaderProps> = ({
             }
           }}
         >
-          <div className="w-full max-w-2xl rounded-2xl bg-[#F9F1E2] border border-[#960112] shadow-2xl p-3 sm:p-4 flex items-center gap-2.5">
-            <div className="relative flex-1 flex items-center bg-[#FCFBF7] border border-[#960112]/70 focus-within:border-[#74000D] rounded-xl overflow-hidden">
+          <div className="w-full max-w-2xl rounded-2xl bg-[#F9F1E2] border border-[#6A000C] shadow-2xl p-3 sm:p-4 flex items-center gap-2.5">
+            <div className="relative flex-1 flex items-center bg-[#FCFBF7] border border-[#6A000C]/70 focus-within:border-[#480008] rounded-xl overflow-hidden">
               <Search
                 strokeWidth={1.75}
-                className="w-4 h-4 text-[#960112] mr-3 shrink-0 pointer-events-none"
+                className="w-4 h-4 text-[#6A000C] mr-3 shrink-0 pointer-events-none"
               />
               <input
                 ref={searchInputRef}
@@ -237,7 +237,7 @@ export const Header: React.FC<HeaderProps> = ({
                   type="button"
                   onClick={() => onSearchChange('')}
                   aria-label="مسح البحث"
-                  className="px-2.5 h-11 text-[#5C5253] hover:text-[#960112] flex items-center justify-center cursor-pointer"
+                  className="px-2.5 h-11 text-[#5C5253] hover:text-[#6A000C] flex items-center justify-center cursor-pointer"
                 >
                   <X strokeWidth={1.75} className="w-4 h-4" />
                 </button>
@@ -246,7 +246,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={() => setSearchOpen(false)}
-              className="min-h-[44px] px-4 rounded-xl bg-[#960112] hover:bg-[#74000D] text-white text-xs font-bold cursor-pointer whitespace-nowrap transition-colors"
+              className="min-h-[44px] px-4 rounded-xl bg-[#6A000C] hover:bg-[#480008] text-white text-xs font-bold cursor-pointer whitespace-nowrap transition-colors"
             >
               {searchQuery.trim() ? 'عرض النتائج' : 'إغلاق'}
             </button>

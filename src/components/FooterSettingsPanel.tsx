@@ -145,18 +145,13 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
     reader.readAsDataURL(file);
   };
 
-  const bgColor = safeHexColor(
-    config.footerBgColor && config.footerBgColor.toUpperCase() !== '#3A0309'
-      ? config.footerBgColor
-      : '#62000C',
-    '#62000C'
-  );
-  const noticeBgColor = safeHexColor(
-    config.footerNoticeBgColor && config.footerNoticeBgColor.toUpperCase() !== '#2B0207'
-      ? config.footerNoticeBgColor
-      : '#440008',
-    '#440008'
-  );
+  const normalizedBg = (config.footerBgColor || '').toUpperCase();
+  const isLegacyBg = !normalizedBg || ['#3A0309', '#62000C', '#5C000B'].includes(normalizedBg);
+  const bgColor = safeHexColor(isLegacyBg ? '#420007' : config.footerBgColor, '#420007');
+
+  const normalizedNoticeBg = (config.footerNoticeBgColor || '').toUpperCase();
+  const isLegacyNotice = !normalizedNoticeBg || ['#2B0207', '#440008'].includes(normalizedNoticeBg);
+  const noticeBgColor = safeHexColor(isLegacyNotice ? '#2E0005' : config.footerNoticeBgColor, '#2E0005');
   const accentColor = safeHexColor(config.footerAccentColor, '#FFA800');
   const { mode, showBadge, committeeSrc, tasharukSrc } = resolveFooterLogos(config);
   const currentYear = String(new Date().getFullYear());
@@ -191,7 +186,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-100 pb-5">
         <div>
-          <h2 className="text-xl font-black text-[#5E000B]">التحكم الكامل بتذييل الموقع (الفوتر)</h2>
+          <h2 className="text-xl font-black text-[#3F0007]">التحكم الكامل بتذييل الموقع (الفوتر)</h2>
           <p className="text-xs text-gray-600 mt-1">
             تحكم كامل للسوبر أدمن والأدمن المخفي في الشعارات، الألوان، عناوين وروابط البوابة، أيقونات «تابعنا»، حقوق النشر، النطاق، وشريط التنويه.
           </p>
@@ -199,7 +194,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
         <button
           type="button"
           onClick={() => onSaveConfig(config)}
-          className="px-6 py-3 bg-[#960112] hover:bg-[#74000E] text-white font-black rounded-xl text-xs shadow-lg flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+          className="px-6 py-3 bg-[#6A000C] hover:bg-[#480008] text-white font-black rounded-xl text-xs shadow-lg flex items-center justify-center gap-2 shrink-0 cursor-pointer"
         >
           <Save className="w-4 h-4 text-[#FFA800]" />
           <span>حفظ وتعميم إعدادات الفوتر</span>
@@ -208,7 +203,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
 
       {/* Live Preview */}
       <div className="rounded-2xl overflow-hidden border-2 border-[#F6EBDA] shadow-sm">
-        <div className="bg-[#FFFCF6] px-4 py-2 text-[11px] font-black text-[#5E000B] border-b border-[#F6EBDA]">
+        <div className="bg-[#FFFCF6] px-4 py-2 text-[11px] font-black text-[#3F0007] border-b border-[#F6EBDA]">
           معاينة مباشرة للفوتر قبل الحفظ
         </div>
         <div className="p-6 text-[#FCFBF7]" style={{ backgroundColor: bgColor }}>
@@ -258,7 +253,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
                 <div className="text-xs font-black text-[#FFFCF6] mb-2.5 text-center md:text-right">
                   {(() => {
                     const t = (config.footerBrowseTitle || '').trim();
-                    return !t || t === 'تصفّح' || t === 'تصفح' ? 'روابط البوابة' : t;
+                    return !t || t === 'تصفّح' || t === 'تصفح' || t === 'روابط البوابة' ? 'في موقعنا' : t;
                   })()}
                 </div>
                 <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-[11px] text-[#FCFBF7]/75 justify-items-center md:justify-items-start">
@@ -315,7 +310,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
       {/* 1. Colors */}
       <div className="bg-[#FFFCF6] p-5 rounded-2xl border border-[#F6EBDA] space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <h3 className="text-sm font-black text-[#5E000B] flex items-center gap-2">
+          <h3 className="text-sm font-black text-[#3F0007] flex items-center gap-2">
             <Palette className="w-4 h-4 text-[#FFA800]" />
             <span>ألوان الفوتر</span>
           </h3>
@@ -324,12 +319,12 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
             onClick={() =>
               setConfig((prev) => ({
                 ...prev,
-                footerBgColor: '#62000C',
-                footerNoticeBgColor: '#440008',
+                footerBgColor: '#420007',
+                footerNoticeBgColor: '#2E0005',
                 footerAccentColor: '#FFA800',
               }))
             }
-            className="text-[11px] font-bold text-[#960112] hover:underline flex items-center gap-1 cursor-pointer"
+            className="text-[11px] font-bold text-[#6A000C] hover:underline flex items-center gap-1 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>استعادة الألوان الافتراضية</span>
@@ -339,7 +334,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <label className="bg-white p-3 rounded-xl border border-gray-200 flex items-center justify-between gap-3 cursor-pointer">
             <div>
-              <div className="text-xs font-bold text-[#5E000B]">خلفية الفوتر</div>
+              <div className="text-xs font-bold text-[#3F0007]">خلفية الفوتر</div>
               <div className="text-[10px] font-mono text-gray-500">{bgColor}</div>
             </div>
             <input
@@ -352,7 +347,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
 
           <label className="bg-white p-3 rounded-xl border border-gray-200 flex items-center justify-between gap-3 cursor-pointer">
             <div>
-              <div className="text-xs font-bold text-[#5E000B]">خلفية شريط التنويه</div>
+              <div className="text-xs font-bold text-[#3F0007]">خلفية شريط التنويه</div>
               <div className="text-[10px] font-mono text-gray-500">{noticeBgColor}</div>
             </div>
             <input
@@ -365,7 +360,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
 
           <label className="bg-white p-3 rounded-xl border border-gray-200 flex items-center justify-between gap-3 cursor-pointer">
             <div>
-              <div className="text-xs font-bold text-[#5E000B]">لون التمييز عند التمرير</div>
+              <div className="text-xs font-bold text-[#3F0007]">لون التمييز عند التمرير</div>
               <div className="text-[10px] font-mono text-gray-500">{accentColor}</div>
             </div>
             <input
@@ -380,38 +375,38 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
 
       {/* 2. Logos & Brand Identity */}
       <div className="bg-[#FFFCF6] p-5 rounded-2xl border border-[#F6EBDA] space-y-4">
-        <h3 className="text-sm font-black text-[#5E000B] flex items-center gap-2">
+        <h3 className="text-sm font-black text-[#3F0007] flex items-center gap-2">
           <ImageIcon className="w-4 h-4 text-[#FFA800]" />
           <span>الشعارات ونص الهوية</span>
         </h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#5E000B]">
+          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#3F0007]">
             <input
               type="checkbox"
               checked={config.footerShowCommitteeLogo !== false}
               onChange={(e) => setConfig((prev) => ({ ...prev, footerShowCommitteeLogo: e.target.checked }))}
-              className="w-4 h-4 accent-[#960112]"
+              className="w-4 h-4 accent-[#6A000C]"
             />
             <span>إظهار شعار اللجنة</span>
           </label>
 
-          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#5E000B]">
+          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#3F0007]">
             <input
               type="checkbox"
               checked={config.footerShowTasharukLogo !== false}
               onChange={(e) => setConfig((prev) => ({ ...prev, footerShowTasharukLogo: e.target.checked }))}
-              className="w-4 h-4 accent-[#960112]"
+              className="w-4 h-4 accent-[#6A000C]"
             />
             <span>إظهار شعار تشارك</span>
           </label>
 
-          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#5E000B]">
+          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#3F0007]">
             <input
               type="checkbox"
               checked={showBadge}
               onChange={(e) => setConfig((prev) => ({ ...prev, footerLogoBadge: e.target.checked }))}
-              className="w-4 h-4 accent-[#960112]"
+              className="w-4 h-4 accent-[#6A000C]"
             />
             <span>خلفية بيضاء أنيقة خلف الشعار</span>
           </label>
@@ -426,7 +421,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
                 footerLogoBadge: false,
               }));
             }}
-            className="bg-white p-3 rounded-xl border border-gray-200 text-xs font-bold text-[#5E000B]"
+            className="bg-white p-3 rounded-xl border border-gray-200 text-xs font-bold text-[#3F0007]"
           >
             <option value="colored_full">الشعاران الطبيعيان الأصليان (الافتراضي)</option>
             <option value="colored_icon">ملون بدون كتابة</option>
@@ -438,7 +433,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
         {(config.footerLogoMode === 'custom' || config.footerCommitteeLogoUrl || config.footerTasharukLogoUrl) && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
             <div className="bg-white p-3.5 rounded-xl border border-gray-200 space-y-2">
-              <label className="block text-xs font-bold text-[#5E000B]">شعار اللجنة المخصص (رابط أو رفع)</label>
+              <label className="block text-xs font-bold text-[#3F0007]">شعار اللجنة المخصص (رابط أو رفع)</label>
               <input
                 type="text"
                 dir="ltr"
@@ -449,7 +444,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
                 placeholder="/assets/committee-icon.png"
                 className="w-full px-3 py-2 bg-gray-50 rounded-lg text-xs border border-gray-300 font-mono text-left"
               />
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#5E000B] text-[#FFA800] rounded-lg text-[11px] font-bold cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#3F0007] text-[#FFA800] rounded-lg text-[11px] font-bold cursor-pointer">
                 <Upload className="w-3.5 h-3.5" />
                 <span>رفع صورة من الجهاز</span>
                 <input type="file" accept="image/*" onChange={handleUploadLogo('footerCommitteeLogoUrl')} className="hidden" />
@@ -457,7 +452,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
             </div>
 
             <div className="bg-white p-3.5 rounded-xl border border-gray-200 space-y-2">
-              <label className="block text-xs font-bold text-[#5E000B]">شعار تشارك المخصص (رابط أو رفع)</label>
+              <label className="block text-xs font-bold text-[#3F0007]">شعار تشارك المخصص (رابط أو رفع)</label>
               <input
                 type="text"
                 dir="ltr"
@@ -468,7 +463,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
                 placeholder="/assets/tasharuk-icon.png"
                 className="w-full px-3 py-2 bg-gray-50 rounded-lg text-xs border border-gray-300 font-mono text-left"
               />
-              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#5E000B] text-[#FFA800] rounded-lg text-[11px] font-bold cursor-pointer">
+              <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#3F0007] text-[#FFA800] rounded-lg text-[11px] font-bold cursor-pointer">
                 <Upload className="w-3.5 h-3.5" />
                 <span>رفع صورة من الجهاز</span>
                 <input type="file" accept="image/*" onChange={handleUploadLogo('footerTasharukLogoUrl')} className="hidden" />
@@ -479,7 +474,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-bold text-[#5E000B] mb-1">اسم/وصف الهوية أسفل الشعار</label>
+            <label className="block text-xs font-bold text-[#3F0007] mb-1">اسم/وصف الهوية أسفل الشعار</label>
             <input
               type="text"
               value={config.footerNote || ''}
@@ -489,7 +484,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
             />
           </div>
           <div>
-            <label className="block text-xs font-bold text-[#5E000B] mb-1">سطر تعريفي إضافي (اختياري)</label>
+            <label className="block text-xs font-bold text-[#3F0007] mb-1">سطر تعريفي إضافي (اختياري)</label>
             <input
               type="text"
               value={config.footerText || ''}
@@ -504,9 +499,9 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
       {/* 3. Browse Links Full CRUD */}
       <div className="bg-[#FFFCF6] p-5 rounded-2xl border border-[#F6EBDA] space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-black text-[#5E000B] flex items-center gap-2">
+          <h3 className="text-sm font-black text-[#3F0007] flex items-center gap-2">
             <Link2 className="w-4 h-4 text-[#FFA800]" />
-            <span>قسم «روابط البوابة»</span>
+            <span>قسم «في موقعنا» والروابط</span>
           </h3>
           <button
             type="button"
@@ -517,7 +512,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
               }));
               showToast('تمت استعادة الروابط الافتراضية');
             }}
-            className="text-[11px] font-bold text-[#960112] hover:underline flex items-center gap-1 cursor-pointer"
+            className="text-[11px] font-bold text-[#6A000C] hover:underline flex items-center gap-1 cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>استعادة الروابط الافتراضية</span>
@@ -525,14 +520,14 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#5E000B]">
+          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#3F0007]">
             <input
               type="checkbox"
               checked={config.footerShowBrowse !== false}
               onChange={(e) => setConfig((prev) => ({ ...prev, footerShowBrowse: e.target.checked }))}
-              className="w-4 h-4 accent-[#960112]"
+              className="w-4 h-4 accent-[#6A000C]"
             />
-            <span>إظهار عمود روابط البوابة</span>
+            <span>إظهار عمود «في موقعنا»</span>
           </label>
 
           <input
@@ -540,26 +535,27 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
             value={
               !config.footerBrowseTitle ||
               config.footerBrowseTitle === 'تصفّح' ||
-              config.footerBrowseTitle === 'تصفح'
-                ? 'روابط البوابة'
+              config.footerBrowseTitle === 'تصفح' ||
+              config.footerBrowseTitle === 'روابط البوابة'
+                ? 'في موقعنا'
                 : config.footerBrowseTitle
             }
             onChange={(e) => setConfig((prev) => ({ ...prev, footerBrowseTitle: e.target.value }))}
-            placeholder="عنوان العمود (مثال: روابط البوابة)"
-            className="bg-white px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-[#5E000B]"
+            placeholder="عنوان العمود (مثال: في موقعنا)"
+            className="bg-white px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-[#3F0007]"
           />
 
-          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#5E000B]">
+          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#3F0007]">
             <input
               type="checkbox"
               checked={config.footerShowCategories !== false}
               onChange={(e) => setConfig((prev) => ({ ...prev, footerShowCategories: e.target.checked }))}
-              className="w-4 h-4 accent-[#960112]"
+              className="w-4 h-4 accent-[#6A000C]"
             />
             <span>إضافة أقسام الموقع تلقائياً</span>
           </label>
 
-          <label className="bg-white px-3.5 py-2 rounded-xl border border-gray-200 flex items-center justify-between gap-2 text-xs font-bold text-[#5E000B]">
+          <label className="bg-white px-3.5 py-2 rounded-xl border border-gray-200 flex items-center justify-between gap-2 text-xs font-bold text-[#3F0007]">
             <span>الحد الأقصى للأقسام</span>
             <input
               type="number"
@@ -697,7 +693,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
             <button
               type="button"
               onClick={handleAddLink}
-              className="w-full py-2 bg-[#5E000B] hover:bg-[#74000E] text-[#FFA800] rounded-lg text-xs font-black flex items-center justify-center gap-1 cursor-pointer"
+              className="w-full py-2 bg-[#3F0007] hover:bg-[#480008] text-[#FFA800] rounded-lg text-xs font-black flex items-center justify-center gap-1 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>إضافة رابط</span>
@@ -709,26 +705,26 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
       {/* 4. Follow Us Section */}
       <div className="bg-[#FFFCF6] p-5 rounded-2xl border border-[#F6EBDA] space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-sm font-black text-[#5E000B] flex items-center gap-2">
+          <h3 className="text-sm font-black text-[#3F0007] flex items-center gap-2">
             <Share2 className="w-4 h-4 text-[#FFA800]" />
             <span>قسم «تابعنا» والأيقونات الاجتماعية</span>
           </h3>
           <button
             type="button"
             onClick={onOpenSocialTab}
-            className="px-3.5 py-2 bg-[#960112] hover:bg-[#74000E] text-white rounded-xl text-[11px] font-bold cursor-pointer"
+            className="px-3.5 py-2 bg-[#6A000C] hover:bg-[#480008] text-white rounded-xl text-[11px] font-bold cursor-pointer"
           >
             إضافة وتعديل روابط تابعنا
           </button>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#5E000B]">
+          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#3F0007]">
             <input
               type="checkbox"
               checked={config.footerShowSocials !== false}
               onChange={(e) => setConfig((prev) => ({ ...prev, footerShowSocials: e.target.checked }))}
-              className="w-4 h-4 accent-[#960112]"
+              className="w-4 h-4 accent-[#6A000C]"
             />
             <span>إظهار عمود تابعنا</span>
           </label>
@@ -738,7 +734,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
             value={config.footerSocialTitle ?? 'تابعنا'}
             onChange={(e) => setConfig((prev) => ({ ...prev, footerSocialTitle: e.target.value }))}
             placeholder="عنوان العمود (مثال: تابعنا)"
-            className="bg-white px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-[#5E000B]"
+            className="bg-white px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-[#3F0007]"
           />
 
           <select
@@ -746,7 +742,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
             onChange={(e) =>
               setConfig((prev) => ({ ...prev, footerSocialStyle: e.target.value as SiteConfig['footerSocialStyle'] }))
             }
-            className="bg-white px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-[#5E000B]"
+            className="bg-white px-3.5 py-2.5 rounded-xl border border-gray-300 text-xs font-bold text-[#3F0007]"
           >
             <option value="circle">أيقونات دائرية مفرغة</option>
             <option value="rounded">أيقونات مربعة ناعمة</option>
@@ -757,16 +753,16 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
 
       {/* 5. Bottom Bar & Notice */}
       <div className="bg-[#FFFCF6] p-5 rounded-2xl border border-[#F6EBDA] space-y-4">
-        <h3 className="text-sm font-black text-[#5E000B]">شريط الحقوق والنطاق والتنويه السفلي</h3>
+        <h3 className="text-sm font-black text-[#3F0007]">شريط الحقوق والنطاق والتنويه السفلي</h3>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="bg-white p-3.5 rounded-xl border border-gray-200 space-y-2">
-            <label className="flex items-center gap-2 text-xs font-bold text-[#5E000B] cursor-pointer">
+            <label className="flex items-center gap-2 text-xs font-bold text-[#3F0007] cursor-pointer">
               <input
                 type="checkbox"
                 checked={config.footerShowCopyright !== false}
                 onChange={(e) => setConfig((prev) => ({ ...prev, footerShowCopyright: e.target.checked }))}
-                className="w-4 h-4 accent-[#960112]"
+                className="w-4 h-4 accent-[#6A000C]"
               />
               <span>إظهار نص حقوق النشر</span>
             </label>
@@ -780,12 +776,12 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
           </div>
 
           <div className="bg-white p-3.5 rounded-xl border border-gray-200 space-y-2">
-            <label className="flex items-center gap-2 text-xs font-bold text-[#5E000B] cursor-pointer">
+            <label className="flex items-center gap-2 text-xs font-bold text-[#3F0007] cursor-pointer">
               <input
                 type="checkbox"
                 checked={config.footerShowDomain !== false}
                 onChange={(e) => setConfig((prev) => ({ ...prev, footerShowDomain: e.target.checked }))}
-                className="w-4 h-4 accent-[#960112]"
+                className="w-4 h-4 accent-[#6A000C]"
               />
               <span>إظهار اسم النطاق (الدومين)</span>
             </label>
@@ -801,12 +797,12 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
         </div>
 
         <div className="bg-white p-3.5 rounded-xl border border-gray-200 space-y-2">
-          <label className="flex items-center gap-2 text-xs font-bold text-[#5E000B] cursor-pointer">
+          <label className="flex items-center gap-2 text-xs font-bold text-[#3F0007] cursor-pointer">
             <input
               type="checkbox"
               checked={config.showAnnouncement !== false}
               onChange={(e) => setConfig((prev) => ({ ...prev, showAnnouncement: e.target.checked }))}
-              className="w-4 h-4 accent-[#960112]"
+              className="w-4 h-4 accent-[#6A000C]"
             />
             <span>إظهار شريط التنويه في أسفل الفوتر</span>
           </label>
@@ -823,59 +819,59 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
       {/* 6. Cinematic Motion & Experience Controls */}
       <div className="bg-[#FFFCF6] p-5 rounded-2xl border border-[#F6EBDA] space-y-4">
         <div>
-          <h3 className="text-sm font-black text-[#5E000B]">التجربة البصرية والحركة الاحترافية</h3>
+          <h3 className="text-sm font-black text-[#3F0007]">التجربة البصرية والحركة الاحترافية</h3>
           <p className="text-[11px] text-gray-600 mt-0.5">
             تتحكم هذه الخيارات في المؤثرات السريعة الخفيفة (60fps) المناسبة للهاتف واللابتوب، وتُطبَّق فور الحفظ.
           </p>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#5E000B]">
+          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#3F0007]">
             <input
               type="checkbox"
               checked={config.fxEnableIntro !== false}
               onChange={(e) => setConfig((prev) => ({ ...prev, fxEnableIntro: e.target.checked }))}
-              className="w-4 h-4 accent-[#960112]"
+              className="w-4 h-4 accent-[#6A000C]"
             />
             <span>شاشة البداية الهندسية السريعة</span>
           </label>
 
-          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#5E000B]">
+          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#3F0007]">
             <input
               type="checkbox"
               checked={config.fxEnableBlueprintHero !== false}
               onChange={(e) => setConfig((prev) => ({ ...prev, fxEnableBlueprintHero: e.target.checked }))}
-              className="w-4 h-4 accent-[#960112]"
+              className="w-4 h-4 accent-[#6A000C]"
             />
             <span>خلفية المخطط الهندسي التفاعلي</span>
           </label>
 
-          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#5E000B]">
+          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#3F0007]">
             <input
               type="checkbox"
               checked={config.fxEnableMobileDock !== false}
               onChange={(e) => setConfig((prev) => ({ ...prev, fxEnableMobileDock: e.target.checked }))}
-              className="w-4 h-4 accent-[#960112]"
+              className="w-4 h-4 accent-[#6A000C]"
             />
             <span>شريط الوصول السريع السفلي للهاتف</span>
           </label>
 
-          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#5E000B]">
+          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#3F0007]">
             <input
               type="checkbox"
               checked={config.fxEnableSpotlight !== false}
               onChange={(e) => setConfig((prev) => ({ ...prev, fxEnableSpotlight: e.target.checked }))}
-              className="w-4 h-4 accent-[#960112]"
+              className="w-4 h-4 accent-[#6A000C]"
             />
             <span>البحث الفوري Spotlight</span>
           </label>
 
-          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#5E000B]">
+          <label className="flex items-center gap-2.5 bg-white p-3 rounded-xl border border-gray-200 cursor-pointer text-xs font-bold text-[#3F0007]">
             <input
               type="checkbox"
               checked={config.fxEnableTiltCards !== false}
               onChange={(e) => setConfig((prev) => ({ ...prev, fxEnableTiltCards: e.target.checked }))}
-              className="w-4 h-4 accent-[#960112]"
+              className="w-4 h-4 accent-[#6A000C]"
             />
             <span>العمق واللمعة الذهبية على البطاقات</span>
           </label>
@@ -887,7 +883,7 @@ export const FooterSettingsPanel: React.FC<FooterSettingsPanelProps> = ({
         <button
           type="button"
           onClick={() => onSaveConfig(config)}
-          className="px-7 py-3 bg-[#960112] hover:bg-[#74000E] text-white font-black rounded-xl text-sm shadow-lg flex items-center gap-2 cursor-pointer"
+          className="px-7 py-3 bg-[#6A000C] hover:bg-[#480008] text-white font-black rounded-xl text-sm shadow-lg flex items-center gap-2 cursor-pointer"
         >
           <Save className="w-4 h-4 text-[#FFA800]" />
           <span>حفظ جميع الإعدادات</span>

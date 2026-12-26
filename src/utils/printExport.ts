@@ -76,12 +76,12 @@ export async function downloadOfflinePrintableHtml(
     max-width: 860px;
     margin: 0 auto;
     background: #FFFFFF;
-    border: 2px solid rgba(94, 0, 11, 0.22);
+    border: 2px solid rgba(63, 0, 7, 0.22);
     border-radius: 16px;
     padding: 32px;
     position: relative;
     overflow: hidden;
-    box-shadow: 0 6px 24px rgba(94, 0, 11, 0.08);
+    box-shadow: 0 6px 24px rgba(63, 0, 7, 0.08);
   }
   .watermark {
     position: absolute;
@@ -96,7 +96,7 @@ export async function downloadOfflinePrintableHtml(
     gap: 14px;
   }
   .watermark img { height: 96px; width: 96px; object-fit: contain; border-radius: 12px; }
-  .watermark span { font-size: 20px; font-weight: 700; color: #5E000B; }
+  .watermark span { font-size: 20px; font-weight: 700; color: #3F0007; }
   .header {
     display: flex;
     align-items: center;
@@ -108,12 +108,12 @@ export async function downloadOfflinePrintableHtml(
     z-index: 1;
   }
   .logos { display: flex; align-items: center; gap: 14px; }
-  .logos img.eng-logo { height: 58px; width: 58px; object-fit: contain; border-radius: 10px; background: #fff; padding: 4px; border: 1px solid rgba(94,0,11,0.12); }
-  .logos img.tasharak-logo { height: 58px; width: 58px; object-fit: contain; border-radius: 10px; background: #fff; padding: 4px; border: 1px solid rgba(94,0,11,0.12); }
-  .title h1 { margin: 0 0 4px; color: #5E000B; font-size: 22px; }
+  .logos img.eng-logo { height: 58px; width: 58px; object-fit: contain; border-radius: 10px; background: #fff; padding: 4px; border: 1px solid rgba(63,0,7,0.12); }
+  .logos img.tasharak-logo { height: 58px; width: 58px; object-fit: contain; border-radius: 10px; background: #fff; padding: 4px; border: 1px solid rgba(63,0,7,0.12); }
+  .title h1 { margin: 0 0 4px; color: #3F0007; font-size: 22px; }
   .title p { margin: 0; color: #5C3A3E; font-size: 13px; }
   .hero-score {
-    background: linear-gradient(135deg, #5E000B, #960112);
+    background: linear-gradient(135deg, #3F0007, #6A000C);
     color: #FFFFFF;
     border-radius: 14px;
     padding: 22px 26px;
@@ -136,12 +136,12 @@ export async function downloadOfflinePrintableHtml(
   }
   .kpi {
     background: #FEF9F0;
-    border: 1px solid rgba(94, 0, 11, 0.14);
+    border: 1px solid rgba(63, 0, 7, 0.14);
     border-radius: 10px;
     padding: 12px 14px;
   }
   .kpi label { display: block; font-size: 12px; color: #5C3A3E; margin-bottom: 4px; }
-  .kpi strong { font-size: 18px; color: #5E000B; font-variant-numeric: tabular-nums; }
+  .kpi strong { font-size: 18px; color: #3F0007; font-variant-numeric: tabular-nums; }
   table {
     width: 100%;
     border-collapse: collapse;
@@ -150,16 +150,16 @@ export async function downloadOfflinePrintableHtml(
     z-index: 1;
   }
   th, td {
-    border: 1px solid rgba(94, 0, 11, 0.14);
+    border: 1px solid rgba(63, 0, 7, 0.14);
     padding: 9px 10px;
     text-align: right;
     font-size: 13px;
   }
-  th { background: #5E000B; color: #FFFFFF; }
+  th { background: #3F0007; color: #FFFFFF; }
   .num { font-variant-numeric: tabular-nums; font-weight: 700; }
   .badge-retake {
     background: #FFF6E5;
-    color: #5E000B;
+    color: #3F0007;
     font-size: 11px;
     padding: 2px 6px;
     border-radius: 6px;
@@ -167,7 +167,7 @@ export async function downloadOfflinePrintableHtml(
   }
   .actions { text-align: center; margin-bottom: 18px; }
   .btn-print {
-    background: #960112;
+    background: #6A000C;
     color: #fff;
     border: none;
     padding: 10px 24px;
@@ -178,7 +178,7 @@ export async function downloadOfflinePrintableHtml(
     font-family: inherit;
   }
   .footer {
-    border-top: 1px solid rgba(94, 0, 11, 0.14);
+    border-top: 1px solid rgba(63, 0, 7, 0.14);
     padding-top: 14px;
     font-size: 12px;
     color: #5C3A3E;

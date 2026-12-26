@@ -168,8 +168,8 @@ export function CalculatorWorkspace({
       return (
         <div key="university" className="space-y-2 sm:space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <label className="text-xs sm:text-base font-bold text-[#5E000B] flex items-center gap-1.5 sm:gap-2">
-              <span className="inline-flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-md bg-[#960112] text-white text-[11px] sm:text-xs tabular-nums-strict">
+            <label className="text-xs sm:text-base font-bold text-[#3F0007] flex items-center gap-1.5 sm:gap-2">
+              <span className="inline-flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-md bg-[#6A000C] text-white text-[11px] sm:text-xs tabular-nums-strict">
                 {numStr}
               </span>
               اختر الجامعة الحكومية
@@ -188,7 +188,7 @@ export function CalculatorWorkspace({
               aria-label="اختر الجامعة الحكومية"
               value={state.universityId}
               onChange={(e) => handleUniversitySelect(e.target.value)}
-              className="w-full h-[42px] px-3 bg-white border border-[rgba(94,0,11,0.24)] eng-btn-radius text-xs font-bold text-[#5E000B] focus:outline-none focus:border-[#960112]"
+              className="w-full h-[42px] px-3 bg-white border border-[rgba(63,0,7,0.24)] eng-btn-radius text-xs font-bold text-[#3F0007] focus:outline-none focus:border-[#6A000C]"
             >
               {JORDAN_PUBLIC_UNIVERSITIES.map((uni) => (
                 <option key={uni.id} value={uni.id}>
@@ -208,8 +208,8 @@ export function CalculatorWorkspace({
                   onClick={() => handleUniversitySelect(uni.id)}
                   className={`eng-choice-card min-h-[44px] px-3.5 py-2 eng-btn-radius border text-right cursor-pointer flex items-center justify-between gap-2 ${
                     active
-                      ? 'eng-choice-card-active bg-[#960112] text-white border-[#5E000B] shadow-sm'
-                      : 'bg-[#FFFDF9] text-[#23080B] border-[rgba(94,0,11,0.18)] hover:border-[#960112] hover:bg-[#FDF3EA]'
+                      ? 'eng-choice-card-active bg-[#6A000C] text-white border-[#3F0007] shadow-sm'
+                      : 'bg-[#FFFDF9] text-[#23080B] border-[rgba(63,0,7,0.18)] hover:border-[#6A000C] hover:bg-[#FDF3EA]'
                   }`}
                 >
                   <span className="text-sm font-bold leading-snug">
@@ -236,10 +236,10 @@ export function CalculatorWorkspace({
       const includeCumulative = state.mode === 'cumulative_and_semester';
 
       return (
-        <div key="mode" className="space-y-2 sm:space-y-3 pt-3 sm:pt-4 border-t border-[rgba(94,0,11,0.12)]">
+        <div key="mode" className="space-y-2 sm:space-y-3 pt-3 sm:pt-4 border-t border-[rgba(63,0,7,0.12)]">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <label className="text-xs sm:text-base font-bold text-[#5E000B] flex items-center gap-1.5 sm:gap-2">
-              <span className="inline-flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-md bg-[#960112] text-white text-[11px] sm:text-xs tabular-nums-strict">
+            <label className="text-xs sm:text-base font-bold text-[#3F0007] flex items-center gap-1.5 sm:gap-2">
+              <span className="inline-flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-md bg-[#6A000C] text-white text-[11px] sm:text-xs tabular-nums-strict">
                 {numStr}
               </span>
               نوع الحساب
@@ -252,16 +252,16 @@ export function CalculatorWorkspace({
             </span>
           </div>
 
-          <div className="rounded-xl border border-[rgba(94,0,11,0.14)] bg-[#FAF3F2] p-2.5 sm:p-3.5 space-y-2">
-            <div className="text-[11px] sm:text-sm font-bold text-[#5E000B]">
+          <div className="rounded-xl border border-[rgba(63,0,7,0.14)] bg-[#FAF3F2] p-2.5 sm:p-3.5 space-y-2">
+            <div className="text-[11px] sm:text-sm font-bold text-[#3F0007]">
               الحساب الرسمي المعتمد: المعدل الفصلي
             </div>
 
             <label
               className={`flex items-start gap-2.5 p-2.5 sm:p-3 eng-btn-radius border cursor-pointer transition-colors ${
                 includeCumulative
-                  ? 'bg-[#960112]/10 border-[#960112] text-[#5E000B]'
-                  : 'bg-white border-[rgba(94,0,11,0.18)] text-[#23080B] hover:bg-[#FFFCF6]'
+                  ? 'bg-[#6A000C]/10 border-[#6A000C] text-[#3F0007]'
+                  : 'bg-white border-[rgba(63,0,7,0.18)] text-[#23080B] hover:bg-[#FFFCF6]'
               }`}
             >
               <input
@@ -273,10 +273,10 @@ export function CalculatorWorkspace({
                     mode: e.target.checked ? 'cumulative_and_semester' : 'semester_only',
                   }))
                 }
-                className="mt-0.5 h-4 w-4 sm:h-5 sm:w-5 accent-[#960112] rounded cursor-pointer shrink-0"
+                className="mt-0.5 h-4 w-4 sm:h-5 sm:w-5 accent-[#6A000C] rounded cursor-pointer shrink-0"
               />
               <div className="space-y-0.5">
-                <div className="text-xs sm:text-sm font-bold text-[#5E000B]">
+                <div className="text-xs sm:text-sm font-bold text-[#3F0007]">
                   أرغب بحساب المعدل التراكمي أيضاً
                 </div>
                 <div className="text-[11px] text-[#5C3A3E] leading-snug">
@@ -297,10 +297,10 @@ export function CalculatorWorkspace({
       return (
         <div
           key="previous"
-          className="eng-reveal space-y-2 sm:space-y-3 pt-3 sm:pt-4 border-t border-[rgba(94,0,11,0.12)]"
+          className="eng-reveal space-y-2 sm:space-y-3 pt-3 sm:pt-4 border-t border-[rgba(63,0,7,0.12)]"
         >
-          <label className="text-xs sm:text-base font-bold text-[#5E000B] flex items-center gap-1.5 sm:gap-2">
-            <span className="inline-flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-md bg-[#960112] text-white text-[11px] sm:text-xs tabular-nums-strict">
+          <label className="text-xs sm:text-base font-bold text-[#3F0007] flex items-center gap-1.5 sm:gap-2">
+            <span className="inline-flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-md bg-[#6A000C] text-white text-[11px] sm:text-xs tabular-nums-strict">
               {numStr}
             </span>
             السجل التراكمي السابق
@@ -328,7 +328,7 @@ export function CalculatorWorkspace({
                 onChange={(e) =>
                   onChangeState((prev) => ({ ...prev, previousGpa: e.target.value }))
                 }
-                className="w-full h-[38px] sm:h-[44px] px-2.5 sm:px-3.5 bg-white border border-[rgba(94,0,11,0.22)] eng-btn-radius text-xs sm:text-sm font-bold tabular-nums-strict text-[#23080B] focus:outline-none focus:border-[#960112]"
+                className="w-full h-[38px] sm:h-[44px] px-2.5 sm:px-3.5 bg-white border border-[rgba(63,0,7,0.22)] eng-btn-radius text-xs sm:text-sm font-bold tabular-nums-strict text-[#23080B] focus:outline-none focus:border-[#6A000C]"
               />
             </div>
 
@@ -348,7 +348,7 @@ export function CalculatorWorkspace({
                 onChange={(e) =>
                   onChangeState((prev) => ({ ...prev, previousHours: e.target.value }))
                 }
-                className="w-full h-[38px] sm:h-[44px] px-2.5 sm:px-3.5 bg-white border border-[rgba(94,0,11,0.22)] eng-btn-radius text-xs sm:text-sm font-bold tabular-nums-strict text-[#23080B] focus:outline-none focus:border-[#960112]"
+                className="w-full h-[38px] sm:h-[44px] px-2.5 sm:px-3.5 bg-white border border-[rgba(63,0,7,0.22)] eng-btn-radius text-xs sm:text-sm font-bold tabular-nums-strict text-[#23080B] focus:outline-none focus:border-[#6A000C]"
               />
             </div>
           </div>
@@ -361,10 +361,10 @@ export function CalculatorWorkspace({
       return (
         <div
           key="target"
-          className="eng-reveal space-y-2 sm:space-y-3 pt-3 sm:pt-4 border-t border-[rgba(94,0,11,0.12)]"
+          className="eng-reveal space-y-2 sm:space-y-3 pt-3 sm:pt-4 border-t border-[rgba(63,0,7,0.12)]"
         >
-          <label className="text-xs sm:text-base font-bold text-[#5E000B] flex items-center gap-1.5 sm:gap-2">
-            <span className="inline-flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-md bg-[#960112] text-white text-[11px] sm:text-xs tabular-nums-strict">
+          <label className="text-xs sm:text-base font-bold text-[#3F0007] flex items-center gap-1.5 sm:gap-2">
+            <span className="inline-flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-md bg-[#6A000C] text-white text-[11px] sm:text-xs tabular-nums-strict">
               {numStr}
             </span>
             بيانات الهدف المطلوب
@@ -393,7 +393,7 @@ export function CalculatorWorkspace({
                     },
                   }))
                 }
-                className="w-full h-[38px] sm:h-[44px] px-2.5 sm:px-3.5 bg-white border border-[rgba(94,0,11,0.22)] eng-btn-radius text-xs sm:text-sm font-bold tabular-nums-strict text-[#23080B] focus:outline-none focus:border-[#960112]"
+                className="w-full h-[38px] sm:h-[44px] px-2.5 sm:px-3.5 bg-white border border-[rgba(63,0,7,0.22)] eng-btn-radius text-xs sm:text-sm font-bold tabular-nums-strict text-[#23080B] focus:outline-none focus:border-[#6A000C]"
               />
             </div>
 
@@ -416,7 +416,7 @@ export function CalculatorWorkspace({
                     },
                   }))
                 }
-                className="w-full h-[38px] sm:h-[44px] px-2.5 sm:px-3.5 bg-white border border-[rgba(94,0,11,0.22)] eng-btn-radius text-xs sm:text-sm font-bold tabular-nums-strict text-[#23080B] focus:outline-none focus:border-[#960112]"
+                className="w-full h-[38px] sm:h-[44px] px-2.5 sm:px-3.5 bg-white border border-[rgba(63,0,7,0.22)] eng-btn-radius text-xs sm:text-sm font-bold tabular-nums-strict text-[#23080B] focus:outline-none focus:border-[#6A000C]"
               >
                 {Array.from({ length: 21 }, (_, idx) => idx + 1).map((hr) => (
                   <option key={hr} value={hr}>
@@ -433,10 +433,10 @@ export function CalculatorWorkspace({
     const usePercentageField = university.scaleType === 'percentage';
 
     return (
-      <div key="courses" className="space-y-2.5 sm:space-y-3 pt-3 sm:pt-4 border-t border-[rgba(94,0,11,0.12)]">
+      <div key="courses" className="space-y-2.5 sm:space-y-3 pt-3 sm:pt-4 border-t border-[rgba(63,0,7,0.12)]">
         <div className="flex items-center justify-between gap-2">
-          <label className="text-xs sm:text-base font-bold text-[#5E000B] flex items-center gap-1.5 sm:gap-2">
-            <span className="inline-flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-md bg-[#960112] text-white text-[11px] sm:text-xs tabular-nums-strict">
+          <label className="text-xs sm:text-base font-bold text-[#3F0007] flex items-center gap-1.5 sm:gap-2">
+            <span className="inline-flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-md bg-[#6A000C] text-white text-[11px] sm:text-xs tabular-nums-strict">
               {numStr}
             </span>
             مساقات الفصل ({toArabicDigits(state.courses.length)})
@@ -445,7 +445,7 @@ export function CalculatorWorkspace({
           <button
             type="button"
             onClick={handleAddCourse}
-            className="h-[34px] sm:h-[40px] px-2.5 sm:px-3.5 bg-[#960112] hover:bg-[#5E000B] text-white text-xs sm:text-sm font-bold eng-btn-radius inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
+            className="h-[34px] sm:h-[40px] px-2.5 sm:px-3.5 bg-[#6A000C] hover:bg-[#3F0007] text-white text-xs sm:text-sm font-bold eng-btn-radius inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
           >
             <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             إضافة مساق
@@ -458,8 +458,8 @@ export function CalculatorWorkspace({
               key={course.id}
               className={`eng-reveal rounded-xl border p-2.5 sm:p-3.5 space-y-2 shadow-xs transition-colors ${
                 course.isRetake
-                  ? 'border-[#960112]/50 bg-gradient-to-br from-[#F4DCDE] to-[#EAD0D2] ring-1 ring-[#FFA800]/55'
-                  : 'border-[rgba(94,0,11,0.22)] bg-gradient-to-br from-[#F3E5E4] to-[#EBD8D7]'
+                  ? 'border-[#6A000C]/50 bg-gradient-to-br from-[#F4DCDE] to-[#EAD0D2] ring-1 ring-[#FFA800]/55'
+                  : 'border-[rgba(63,0,7,0.22)] bg-gradient-to-br from-[#F3E5E4] to-[#EBD8D7]'
               }`}
             >
               {/* Row 1: Course Name + Compact Retake Toggle right next to it + Delete */}
@@ -472,7 +472,7 @@ export function CalculatorWorkspace({
                     handleCoursePatch(course.id, { name: e.target.value })
                   }
                   aria-label={`اسم المساق ${toArabicDigits(idx + 1)}`}
-                  className="flex-1 min-w-0 h-[36px] sm:h-[40px] px-2.5 sm:px-3 bg-white border border-[rgba(94,0,11,0.28)] eng-btn-radius text-xs sm:text-sm font-semibold text-[#23080B] focus:outline-none focus:border-[#960112]"
+                  className="flex-1 min-w-0 h-[36px] sm:h-[40px] px-2.5 sm:px-3 bg-white border border-[rgba(63,0,7,0.28)] eng-btn-radius text-xs sm:text-sm font-semibold text-[#23080B] focus:outline-none focus:border-[#6A000C]"
                 />
 
                 <button
@@ -484,8 +484,8 @@ export function CalculatorWorkspace({
                   title="تفعيل أو إلغاء احتساب المادة كمعادة"
                   className={`h-[36px] sm:h-[40px] px-2 sm:px-2.5 shrink-0 eng-btn-radius border text-[11px] sm:text-xs font-bold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
                     course.isRetake
-                      ? 'bg-[#960112] text-white border-[#5E000B] shadow-xs'
-                      : 'bg-white text-[#5E000B] border-[rgba(94,0,11,0.28)] hover:bg-[#FFF6E5]'
+                      ? 'bg-[#6A000C] text-white border-[#3F0007] shadow-xs'
+                      : 'bg-white text-[#3F0007] border-[rgba(63,0,7,0.28)] hover:bg-[#FFF6E5]'
                   }`}
                 >
                   <RefreshCw className="h-3 w-3 shrink-0" />
@@ -497,7 +497,7 @@ export function CalculatorWorkspace({
                   onClick={() => handleRemoveCourse(course.id)}
                   disabled={state.courses.length <= 1}
                   aria-label="حذف المساق"
-                  className="h-[36px] w-[36px] sm:h-[40px] sm:w-[40px] shrink-0 inline-flex items-center justify-center eng-btn-radius border border-[rgba(94,0,11,0.26)] bg-white text-[#B40014] hover:bg-[#FFF0F1] disabled:opacity-40 cursor-pointer transition-colors"
+                  className="h-[36px] w-[36px] sm:h-[40px] sm:w-[40px] shrink-0 inline-flex items-center justify-center eng-btn-radius border border-[rgba(63,0,7,0.26)] bg-white text-[#82000E] hover:bg-[#FFF0F1] disabled:opacity-40 cursor-pointer transition-colors"
                 >
                   <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
                 </button>
@@ -506,7 +506,7 @@ export function CalculatorWorkspace({
               {/* Row 2: Grade/Mark & Credits always side-by-side */}
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[10px] sm:text-[11px] font-bold text-[#4A0810] mb-0.5">
+                  <label className="block text-[10px] sm:text-[11px] font-bold text-[#2E0005] mb-0.5">
                     {usePercentageField ? 'العلامة (%)' : 'المعدل / التقدير'}
                   </label>
                   {usePercentageField ? (
@@ -518,7 +518,7 @@ export function CalculatorWorkspace({
                       onChange={(e) =>
                         handleCoursePatch(course.id, { percentValue: e.target.value })
                       }
-                      className="w-full h-[36px] sm:h-[40px] px-2.5 sm:px-3 bg-white border border-[rgba(94,0,11,0.28)] eng-btn-radius text-xs sm:text-sm font-bold tabular-nums-strict text-[#23080B] focus:outline-none focus:border-[#960112]"
+                      className="w-full h-[36px] sm:h-[40px] px-2.5 sm:px-3 bg-white border border-[rgba(63,0,7,0.28)] eng-btn-radius text-xs sm:text-sm font-bold tabular-nums-strict text-[#23080B] focus:outline-none focus:border-[#6A000C]"
                     />
                   ) : (
                     <select
@@ -526,7 +526,7 @@ export function CalculatorWorkspace({
                       onChange={(e) =>
                         handleCoursePatch(course.id, { gradeSymbol: e.target.value })
                       }
-                      className="w-full h-[36px] sm:h-[40px] px-2 sm:px-2.5 bg-white border border-[rgba(94,0,11,0.28)] eng-btn-radius text-xs sm:text-sm font-bold text-[#5E000B] focus:outline-none focus:border-[#960112]"
+                      className="w-full h-[36px] sm:h-[40px] px-2 sm:px-2.5 bg-white border border-[rgba(63,0,7,0.28)] eng-btn-radius text-xs sm:text-sm font-bold text-[#3F0007] focus:outline-none focus:border-[#6A000C]"
                     >
                       {university.grades.map((g) => (
                         <option key={g.symbol} value={g.symbol}>
@@ -538,7 +538,7 @@ export function CalculatorWorkspace({
                 </div>
 
                 <div>
-                  <label className="block text-[10px] sm:text-[11px] font-bold text-[#4A0810] mb-0.5">
+                  <label className="block text-[10px] sm:text-[11px] font-bold text-[#2E0005] mb-0.5">
                     عدد الساعات
                   </label>
                   <select
@@ -546,7 +546,7 @@ export function CalculatorWorkspace({
                     onChange={(e) =>
                       handleCoursePatch(course.id, { credits: Number(e.target.value) })
                     }
-                    className="w-full h-[36px] sm:h-[40px] px-2 sm:px-2.5 bg-white border border-[rgba(94,0,11,0.28)] eng-btn-radius text-xs sm:text-sm font-bold tabular-nums-strict text-[#23080B] focus:outline-none focus:border-[#960112]"
+                    className="w-full h-[36px] sm:h-[40px] px-2 sm:px-2.5 bg-white border border-[rgba(63,0,7,0.28)] eng-btn-radius text-xs sm:text-sm font-bold tabular-nums-strict text-[#23080B] focus:outline-none focus:border-[#6A000C]"
                   >
                     {[1, 2, 3, 4, 5, 6].map((h) => (
                       <option key={h} value={h}>
@@ -559,8 +559,8 @@ export function CalculatorWorkspace({
 
               {/* Conditional Retake Old Grade input or semester note */}
               {course.isRetake && state.mode === 'cumulative_and_semester' && (
-                <div className="eng-reveal pt-2 border-t border-[rgba(94,0,11,0.18)] flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] sm:text-xs font-bold text-[#5E000B]">
+                <div className="eng-reveal pt-2 border-t border-[rgba(63,0,7,0.18)] flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] sm:text-xs font-bold text-[#3F0007]">
                     التقدير السابق المستبدل:
                   </span>
                   {usePercentageField ? (
@@ -572,7 +572,7 @@ export function CalculatorWorkspace({
                       onChange={(e) =>
                         handleCoursePatch(course.id, { oldPercentValue: e.target.value })
                       }
-                      className="w-28 sm:w-36 h-[34px] sm:h-[38px] px-2.5 bg-white border border-[#960112]/45 eng-btn-radius text-xs sm:text-sm font-bold tabular-nums-strict text-[#23080B] focus:outline-none focus:border-[#960112]"
+                      className="w-28 sm:w-36 h-[34px] sm:h-[38px] px-2.5 bg-white border border-[#6A000C]/45 eng-btn-radius text-xs sm:text-sm font-bold tabular-nums-strict text-[#23080B] focus:outline-none focus:border-[#6A000C]"
                     />
                   ) : (
                     <select
@@ -580,7 +580,7 @@ export function CalculatorWorkspace({
                       onChange={(e) =>
                         handleCoursePatch(course.id, { oldGradeSymbol: e.target.value })
                       }
-                      className="w-32 sm:w-40 h-[34px] sm:h-[38px] px-2 bg-white border border-[#960112]/45 eng-btn-radius text-xs sm:text-sm font-bold text-[#5E000B] focus:outline-none focus:border-[#960112]"
+                      className="w-32 sm:w-40 h-[34px] sm:h-[38px] px-2 bg-white border border-[#6A000C]/45 eng-btn-radius text-xs sm:text-sm font-bold text-[#3F0007] focus:outline-none focus:border-[#6A000C]"
                     >
                       {university.grades.map((g) => (
                         <option key={g.symbol} value={g.symbol}>
@@ -593,7 +593,7 @@ export function CalculatorWorkspace({
               )}
 
               {course.isRetake && state.mode === 'semester_only' && (
-                <div className="eng-reveal pt-1.5 border-t border-[rgba(94,0,11,0.18)] text-[11px] font-bold text-[#4A0810]">
+                <div className="eng-reveal pt-1.5 border-t border-[rgba(63,0,7,0.18)] text-[11px] font-bold text-[#2E0005]">
                   لحساب استبدال علامتها في التراكمي فعّل «أرغب بحساب المعدل التراكمي أيضاً» أعلاه.
                 </div>
               )}
@@ -634,18 +634,18 @@ export function CalculatorWorkspace({
         <div className="eng-progress-wrapper space-y-1">
           <div className="flex items-center justify-between text-[11px] sm:text-xs font-semibold text-[#5C3A3E]">
             <span>اكتمال بيانات الحساب</span>
-            <span className="tabular-nums-strict font-bold text-[#5E000B]">
+            <span className="tabular-nums-strict font-bold text-[#3F0007]">
               {toArabicDigits(Math.round(result.completionRatio * 100))}%
             </span>
           </div>
-          <div className="h-2 sm:h-2.5 w-full rounded-full bg-[#F5EAE8] border border-[rgba(94,0,11,0.14)] overflow-hidden">
+          <div className="h-2 sm:h-2.5 w-full rounded-full bg-[#F5EAE8] border border-[rgba(63,0,7,0.14)] overflow-hidden">
             <div
               className="h-full w-full eng-progress-fill rounded-full"
               style={{
                 transform: `scaleX(${Math.max(0.04, result.completionRatio)})`,
                 background: isComplete
                   ? '#174E2B'
-                  : 'linear-gradient(90deg, #960112 0%, #FFA800 100%)',
+                  : 'linear-gradient(90deg, #6A000C 0%, #FFA800 100%)',
               }}
             />
           </div>
@@ -697,7 +697,7 @@ export function CalculatorWorkspace({
                   referrerPolicy="no-referrer"
                 />
               </div>
-              <span className="text-xs sm:text-sm font-bold text-[#5E000B]">
+              <span className="text-xs sm:text-sm font-bold text-[#3F0007]">
                 لجنة كلية الهندسة • التجمع الشبابي تشارك
               </span>
             </div>
@@ -706,7 +706,7 @@ export function CalculatorWorkspace({
 
         <div className="relative z-10 p-3.5 sm:p-5 space-y-3 sm:space-y-4">
           {/* Primary Score Box */}
-          <div className="rounded-2xl bg-gradient-to-br from-[#4D0009] via-[#960112] to-[#73010D] p-3.5 sm:p-5 text-white border-b-4 border-[#FFA800] shadow-sm">
+          <div className="rounded-2xl bg-gradient-to-br from-[#2E0005] via-[#6A000C] to-[#480008] p-3.5 sm:p-5 text-white border-b-4 border-[#FFA800] shadow-sm">
             <div className="text-[11px] sm:text-xs text-[#FFF6E5]/90 font-semibold">
               {result.mode === 'semester_only'
                 ? 'المعدل الفصلي المحسوب'
@@ -753,7 +753,7 @@ export function CalculatorWorkspace({
 
           {/* Validation Errors */}
           {!result.isValid && result.errors.length > 0 && (
-            <div className="rounded-xl bg-[#FFF0F1] border border-[#B40014]/25 p-3 space-y-1 text-xs text-[#B40014]">
+            <div className="rounded-xl bg-[#FFF0F1] border border-[#82000E]/25 p-3 space-y-1 text-xs text-[#82000E]">
               <div className="font-bold flex items-center gap-1.5">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 يرجى مراجعة الحقول التالية لإظهار النتيجة:
@@ -768,10 +768,10 @@ export function CalculatorWorkspace({
 
           {/* Warnings */}
           {result.isValid && result.warnings.length > 0 && (
-            <div className="rounded-xl bg-[#FFF6E5] border border-[#FFA800]/50 p-3 space-y-1 text-xs text-[#5E000B]">
+            <div className="rounded-xl bg-[#FFF6E5] border border-[#FFA800]/50 p-3 space-y-1 text-xs text-[#3F0007]">
               {result.warnings.map((w, i) => (
                 <div key={i} className="flex items-start gap-2 leading-relaxed">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-[#960112] mt-0.5" />
+                  <AlertCircle className="h-4 w-4 shrink-0 text-[#6A000C] mt-0.5" />
                   <span>{w}</span>
                 </div>
               ))}
@@ -783,7 +783,7 @@ export function CalculatorWorkspace({
             <div className="space-y-1.5 sm:space-y-2">
               {[
                 {
-                  icon: <TrendingUp className="h-4 w-4 text-[#960112]" />,
+                  icon: <TrendingUp className="h-4 w-4 text-[#6A000C]" />,
                   label: 'المعدل الفصلي',
                   value:
                     result.mode === 'target_planner'
@@ -800,7 +800,7 @@ export function CalculatorWorkspace({
                     ]
                   : []),
                 {
-                  icon: <Layers className="h-4 w-4 text-[#5E000B]" />,
+                  icon: <Layers className="h-4 w-4 text-[#3F0007]" />,
                   label:
                     result.mode === 'semester_only'
                       ? 'ساعات الفصل المسجلة'
@@ -823,13 +823,13 @@ export function CalculatorWorkspace({
                 <div
                   key={row.label}
                   style={{ animationDelay: `${idx * 55}ms` }}
-                  className="eng-breakdown-row flex items-center justify-between gap-2 rounded-xl border border-[rgba(94,0,11,0.12)] bg-[#FAF3F2] px-3 py-2 sm:px-3.5 sm:py-2.5"
+                  className="eng-breakdown-row flex items-center justify-between gap-2 rounded-xl border border-[rgba(63,0,7,0.12)] bg-[#FAF3F2] px-3 py-2 sm:px-3.5 sm:py-2.5"
                 >
                   <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#5C3A3E]">
                     {row.icon}
                     <span>{row.label}</span>
                   </div>
-                  <span className="text-xs sm:text-base font-extrabold tabular-nums-strict text-[#5E000B]">
+                  <span className="text-xs sm:text-base font-extrabold tabular-nums-strict text-[#3F0007]">
                     {row.value}
                   </span>
                 </div>
@@ -841,7 +841,7 @@ export function CalculatorWorkspace({
                   className={`rounded-xl p-2.5 sm:p-3 text-xs font-bold flex items-center gap-2 ${
                     result.targetAchievable
                       ? 'bg-[#EDF8F1] text-[#174E2B] border border-[#174E2B]/20'
-                      : 'bg-[#FFF0F1] text-[#B40014] border border-[#B40014]/20'
+                      : 'bg-[#FFF0F1] text-[#82000E] border border-[#82000E]/20'
                   }`}
                 >
                   {result.targetAchievable ? (
@@ -866,7 +866,7 @@ export function CalculatorWorkspace({
               type="button"
               onClick={onPrintCertificate}
               disabled={!result.isValid}
-              className="min-h-[40px] sm:min-h-[46px] px-2.5 sm:px-4 py-2 bg-[#960112] hover:bg-[#5E000B] disabled:opacity-45 text-white text-[11px] sm:text-sm font-bold eng-btn-radius inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+              className="min-h-[40px] sm:min-h-[46px] px-2.5 sm:px-4 py-2 bg-[#6A000C] hover:bg-[#3F0007] disabled:opacity-45 text-white text-[11px] sm:text-sm font-bold eng-btn-radius inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
             >
               <Printer className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
               طباعة الشهادة
@@ -876,7 +876,7 @@ export function CalculatorWorkspace({
               type="button"
               onClick={onDownloadOfflineHtml}
               disabled={!result.isValid}
-              className="min-h-[40px] sm:min-h-[46px] px-2.5 sm:px-4 py-2 bg-[#FFF6E5] hover:bg-[#FFA800]/30 disabled:opacity-45 text-[#5E000B] border border-[#FFA800] text-[11px] sm:text-sm font-bold eng-btn-radius inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+              className="min-h-[40px] sm:min-h-[46px] px-2.5 sm:px-4 py-2 bg-[#FFF6E5] hover:bg-[#FFA800]/30 disabled:opacity-45 text-[#3F0007] border border-[#FFA800] text-[11px] sm:text-sm font-bold eng-btn-radius inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
             >
               <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4 shrink-0" />
               تنزيل للطباعة

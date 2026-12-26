@@ -161,7 +161,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-5 left-5 p-2 bg-[#5E000B] hover:bg-[#FFA800] hover:text-[#5E000B] text-[#FFA800] rounded-full transition shadow"
+          className="absolute top-5 left-5 p-2 bg-[#3F0007] hover:bg-[#FFA800] hover:text-[#3F0007] text-[#FFA800] rounded-full transition shadow"
           title="إغلاق"
           aria-label="إغلاق"
         >
@@ -169,7 +169,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
         </button>
 
         <div className="text-center mb-6">
-          <div className="w-14 h-14 bg-[#FFA800] text-[#5E000B] rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg border-2 border-white">
+          <div className="w-14 h-14 bg-[#FFA800] text-[#3F0007] rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg border-2 border-white">
             <KeyRound className="w-7 h-7" />
           </div>
           <h2 className="text-xl font-black text-[#FFA800]">
@@ -221,7 +221,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
-                className="w-full min-h-[44px] pr-10 pl-4 py-2.5 bg-[#480007] text-white rounded-xl text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
+                className="w-full min-h-[44px] pr-10 pl-4 py-2.5 bg-[#2E0005] text-white rounded-xl text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
               />
             </div>
           </div>
@@ -244,7 +244,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
-                className="w-full min-h-[44px] pr-10 pl-12 py-2.5 bg-[#480007] text-white rounded-xl text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
+                className="w-full min-h-[44px] pr-10 pl-12 py-2.5 bg-[#2E0005] text-white rounded-xl text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
               />
               <button
                 type="button"
@@ -277,7 +277,7 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
-                  className="w-full min-h-[44px] pr-10 pl-12 py-2.5 bg-[#480007] text-white rounded-xl text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
+                  className="w-full min-h-[44px] pr-10 pl-12 py-2.5 bg-[#2E0005] text-white rounded-xl text-sm border border-[#FFA800]/40 focus:outline-none focus:ring-2 focus:ring-[#FFA800] text-left placeholder:text-right font-mono"
                 />
                 <button
                   type="button"
@@ -296,14 +296,14 @@ export const MasterLoginModal: React.FC<MasterLoginModalProps> = ({ onClose, onL
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 min-h-[44px] py-3 bg-[#5E000B] hover:bg-[#74000E] text-[#FFFCF6] font-bold rounded-xl text-xs transition"
+              className="flex-1 min-h-[44px] py-3 bg-[#3F0007] hover:bg-[#480008] text-[#FFFCF6] font-bold rounded-xl text-xs transition"
             >
               العودة للبوابة
             </button>
             <button
               type="submit"
               disabled={!isReady || isSubmitting || lockSeconds > 0}
-              className="flex-1 min-h-[44px] py-3 bg-[#FFA800] hover:bg-[#e69800] disabled:opacity-60 text-[#5E000B] font-black rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 text-xs active:scale-95"
+              className="flex-1 min-h-[44px] py-3 bg-[#FFA800] hover:bg-[#e69800] disabled:opacity-60 text-[#3F0007] font-black rounded-xl shadow-lg transition flex items-center justify-center gap-1.5 text-xs active:scale-95"
             >
               <KeyRound className="w-4 h-4" />
               <span>

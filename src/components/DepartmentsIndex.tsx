@@ -3,7 +3,7 @@ import { ArrowLeft } from 'lucide-react';
 import { PORTAL_CONFIG } from '../data/portalConfig';
 import { DepartmentConfig, SiteConfig } from '../types';
 import { Reveal } from './Reveal';
-import { InterlockedRingsIcon } from './InterlockedRingsIcon';
+import { AnimatedSectionHeading } from './AnimatedSectionHeading';
 
 interface DepartmentsIndexProps {
   config?: SiteConfig;
@@ -206,33 +206,28 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
       aria-label={compassTitle}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
-        {/* رأس القسم بخط ذهبي تحت العنوان مع ظهور سينمائي */}
-        <Reveal variant="blur">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-            <div className="space-y-2 min-w-0">
-              <h2 className="section-heading-underline !inline-flex items-center gap-2 sm:gap-2.5 text-[clamp(0.96rem,4.1vw,1.12rem)] sm:text-2xl font-black text-[#1F0A0C] whitespace-nowrap">
-                <InterlockedRingsIcon className="w-[15px] h-[22px] sm:w-[20px] sm:h-[29px] text-[#FFA800] shrink-0" />
-                <span>{compassTitle}</span>
-              </h2>
-              {compassSubtitle && (
-                <p className="text-[11px] sm:text-sm text-[#5C5253] max-w-2xl">
-                  {compassSubtitle}
-                </p>
-              )}
-            </div>
-
-            {onOpenHub && (
-              <button
-                type="button"
-                onClick={onOpenHub}
-                className="self-start sm:self-auto text-[11.5px] sm:text-sm font-bold text-[#6A000C] hover:text-[#480008] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
-              >
-                <span>{compassAllLabel}</span>
-                <ArrowLeft strokeWidth={1.75} className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
-              </button>
+        {/* رأس القسم بحركة خروج العنوان من الحلقتين ثم نطة صغيرة على الخط السفلي */}
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div className="space-y-2 min-w-0">
+            <AnimatedSectionHeading title={compassTitle} />
+            {compassSubtitle && (
+              <p className="text-[11px] sm:text-sm text-[#5C5253] max-w-2xl">
+                {compassSubtitle}
+              </p>
             )}
           </div>
-        </Reveal>
+
+          {onOpenHub && (
+            <button
+              type="button"
+              onClick={onOpenHub}
+              className="self-start sm:self-auto text-[11.5px] sm:text-sm font-bold text-[#6A000C] hover:text-[#480008] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+            >
+              <span>{compassAllLabel}</span>
+              <ArrowLeft strokeWidth={1.75} className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+            </button>
+          )}
+        </div>
 
         {/* الدائرة الهندسية (Radial Dial / Compass) تعرض على الجوال واللابتوب بنفس التصميم الدائري */}
         <div className="flex items-center justify-center pt-1 sm:pt-2">

@@ -24,7 +24,7 @@ import { TiltCard } from './components/TiltCard';
 import { ScrollBackground } from './components/ScrollBackground';
 import { ScrollSpineLine } from './components/ScrollSpineLine';
 import { TopCalendarReminders } from './components/TopCalendarReminders';
-import { InterlockedRingsIcon } from './components/InterlockedRingsIcon';
+import { AnimatedSectionHeading } from './components/AnimatedSectionHeading';
 import { isCalendarCategory } from './data/academicEvents';
 import { renderSocialIcon } from './utils/socialIcons';
 import { renderCategoryIcon as renderPortalCategoryIcon } from './utils/categoryIcons';
@@ -657,10 +657,7 @@ export default function App() {
             <section id="official-links" className="relative z-10 w-full py-10 sm:py-14">
               <div className="space-y-6">
                 <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-1.5">
-                  <h2 className="section-heading-underline !inline-flex items-center gap-2 sm:gap-2.5 text-[clamp(0.96rem,4.1vw,1.12rem)] sm:text-2xl font-black text-[#1F0A0C] whitespace-nowrap">
-                    <InterlockedRingsIcon className="w-[15px] h-[22px] sm:w-[20px] sm:h-[29px] text-[#FFA800] shrink-0" />
-                    <span>{config.socialSectionTitle || 'روابط اللجنة'}</span>
-                  </h2>
+                  <AnimatedSectionHeading title={config.socialSectionTitle || 'روابط اللجنة'} />
                 </div>
 
                 <div className="max-w-5xl mx-auto px-0 sm:px-6 lg:px-8">
@@ -1279,21 +1276,21 @@ export default function App() {
 
                   return (
                     <div className="max-w-3xl mx-auto">
-                      <div className="relative pr-3.5 sm:pr-5 text-right space-y-2.5 sm:space-y-3.5">
-                        {/* الخط العمودي الأصفر الذي يخرج منه العنوان والوصف من اليمين لليسار */}
-                        <span
-                          aria-hidden="true"
-                          className={`pointer-events-none absolute right-0 top-0.5 bottom-0.5 w-[3.5px] sm:w-[4px] rounded-full bg-[linear-gradient(180deg,#FFD066_0%,#FFA800_55%,#E69200_100%)] shadow-[0_0_14px_rgba(255,168,0,0.45)] ${
-                            playHeroMotion ? 'hero-origin-line' : ''
-                          }`}
-                          style={playHeroMotion ? { animationDelay: `${heroMotionDelayMs}ms` } : undefined}
-                        />
+                      <div className="relative text-center space-y-3 sm:space-y-3.5">
+                        {/* الخط العمودي الأصفر المؤقت الذي يخرج منه العنوان والوصف ثم يتمركزون بالمنتصف ويختفي الخط */}
+                        {playHeroMotion && (
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute right-0 top-0.5 bottom-0.5 w-[3.5px] sm:w-[4px] rounded-full bg-[linear-gradient(180deg,#FFD066_0%,#FFA800_55%,#E69200_100%)] shadow-[0_0_14px_rgba(255,168,0,0.45)] hero-origin-line"
+                            style={{ animationDelay: `${heroMotionDelayMs}ms` }}
+                          />
+                        )}
 
                         <div
                           className={playHeroMotion ? 'hero-rtl-emerge' : ''}
-                          style={playHeroMotion ? { animationDelay: `${heroMotionDelayMs + 120}ms` } : undefined}
+                          style={playHeroMotion ? { animationDelay: `${heroMotionDelayMs + 90}ms` } : undefined}
                         >
-                          <h1 className="text-[clamp(1rem,4.05vw,2.65rem)] font-black text-white leading-[1.3] whitespace-nowrap">
+                          <h1 className="text-[clamp(1.02rem,4.1vw,2.7rem)] font-black text-white leading-[1.3] whitespace-nowrap">
                             <span>{heroBeforeText}</span>
                             {heroHighlightText && (
                               <>
@@ -1307,13 +1304,9 @@ export default function App() {
                         {heroSubtitleText && (
                           <div
                             className={playHeroMotion ? 'hero-rtl-emerge' : ''}
-                            style={
-                              playHeroMotion
-                                ? { animationDelay: `${heroMotionDelayMs + 320}ms`, animationDuration: '760ms' }
-                                : undefined
-                            }
+                            style={playHeroMotion ? { animationDelay: `${heroMotionDelayMs + 210}ms` } : undefined}
                           >
-                            <p className="text-[11px] sm:text-[15px] font-medium text-[#FFFCF6]/90 leading-[1.75] max-w-3xl line-clamp-3">
+                            <p className="text-[11px] sm:text-[15px] font-medium text-[#FFFCF6]/90 leading-[1.75] max-w-3xl mx-auto line-clamp-3">
                               {heroSubtitleText}
                             </p>
                           </div>
@@ -1362,23 +1355,25 @@ export default function App() {
               />
             )}
 
-            {/* 3) الحاسبات (Spotlight Cards) */}
+            {/* 3) الحاسبات (Spotlight Cards — ممتدة لحواف الشاشة على الهاتف) */}
             {(config.showGpaCalculator !== false || config.showLoansCalculator !== false) && (
               <section id="calculators" className="relative z-10 w-full bg-transparent py-8 sm:py-12 scroll-mt-24">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
-                  <Reveal variant="blur">
+                <div className="space-y-5">
+                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="space-y-2">
-                      <h2 className="section-heading-underline !inline-flex items-center gap-2 sm:gap-2.5 text-[clamp(0.96rem,4.1vw,1.12rem)] sm:text-2xl font-black text-[#1F0A0C] whitespace-nowrap">
-                        <InterlockedRingsIcon className="w-[15px] h-[22px] sm:w-[20px] sm:h-[29px] text-[#FFA800] shrink-0" />
-                        <span>{config.calculatorsSectionTitle || PORTAL_CONFIG.calculators.sectionTitle}</span>
-                      </h2>
+                      <AnimatedSectionHeading
+                        title={config.calculatorsSectionTitle || PORTAL_CONFIG.calculators.sectionTitle}
+                        disabled={hasExitedHomeOnce}
+                      />
                       {(config.calculatorsSectionSubtitle ?? '').trim() && (
                         <p className="text-[11px] sm:text-sm text-[#5C5253]">
                           {(config.calculatorsSectionSubtitle ?? '').trim()}
                         </p>
                       )}
                     </div>
-                  </Reveal>
+                  </div>
+
+                  <div className="max-w-7xl mx-auto px-0 sm:px-6 lg:px-8">
 
                   {(() => {
                     const showGpa = config.showGpaCalculator !== false;
@@ -1515,10 +1510,10 @@ export default function App() {
 
                     return (
                       <>
-                        {/* عرض الهاتف: بطاقة خمرية واحدة موحّدة مفصولة بخط */}
+                        {/* عرض الهاتف: بطاقة خمرية واحدة موحّدة ممتدة لنهاية الشاشة يميناً ويساراً */}
                         <div className="md:hidden">
                           <Reveal variant="scale" delayMs={40} disabled={hasExitedHomeOnce}>
-                            <div className="calc-banner relative overflow-hidden w-full bg-[linear-gradient(135deg,#480008_0%,#6A000C_62%,#440007_100%)] text-[#FFFCF6] border border-[#3F0007]">
+                            <div className="calc-banner relative overflow-hidden w-full bg-[linear-gradient(135deg,#480008_0%,#6A000C_62%,#440007_100%)] text-[#FFFCF6] border-y border-x-0 sm:border border-[#3F0007] !rounded-none sm:!rounded-[20px]">
                               <div
                                 aria-hidden="true"
                                 className="pointer-events-none absolute inset-0 calc-golden-dots opacity-55"
@@ -1579,6 +1574,7 @@ export default function App() {
                       </>
                     );
                   })()}
+                  </div>
                 </div>
               </section>
             )}
@@ -1592,19 +1588,17 @@ export default function App() {
                 <section id="sections" className="relative z-10 w-full bg-transparent py-9 sm:py-14 scroll-mt-24">
                   <div className="space-y-5 sm:space-y-6">
                     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                      <Reveal variant="blur">
-                        <div className="space-y-2">
-                          <h2 className="section-heading-underline !inline-flex items-center gap-2 sm:gap-2.5 text-[clamp(0.96rem,4.1vw,1.12rem)] sm:text-2xl font-black text-[#1F0A0C] whitespace-nowrap">
-                            <InterlockedRingsIcon className="w-[15px] h-[22px] sm:w-[20px] sm:h-[29px] text-[#FFA800] shrink-0" />
-                            <span>{servicesTitle}</span>
-                          </h2>
-                          {servicesSubtitle && (
-                            <p className="text-[11px] sm:text-sm text-[#5C5253]">
-                              {servicesSubtitle}
-                            </p>
-                          )}
-                        </div>
-                      </Reveal>
+                      <div className="space-y-2">
+                        <AnimatedSectionHeading
+                          title={servicesTitle}
+                          disabled={hasExitedHomeOnce}
+                        />
+                        {servicesSubtitle && (
+                          <p className="text-[11px] sm:text-sm text-[#5C5253]">
+                            {servicesSubtitle}
+                          </p>
+                        )}
+                      </div>
                     </div>
 
                     {activeCategories.length > 0 ? (
@@ -1716,19 +1710,17 @@ export default function App() {
               <section id="official-links" className="relative z-10 w-full bg-transparent pt-6 pb-14 sm:pt-8 sm:pb-16 scroll-mt-24">
                 <div className="space-y-5">
                   <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <Reveal variant="blur">
-                      <div className="space-y-2">
-                        <h2 className="section-heading-underline !inline-flex items-center gap-2 sm:gap-2.5 text-[clamp(0.96rem,4.1vw,1.12rem)] sm:text-2xl font-black text-[#1F0A0C] whitespace-nowrap">
-                          <InterlockedRingsIcon className="w-[15px] h-[22px] sm:w-[20px] sm:h-[29px] text-[#FFA800] shrink-0" />
-                          <span>{config.socialSectionTitle || PORTAL_CONFIG.officialLinksTitle}</span>
-                        </h2>
-                        {(config.socialSectionSubtitle ?? '').trim() && (
-                          <p className="text-[11px] sm:text-sm text-[#5C5253]">
-                            {(config.socialSectionSubtitle ?? '').trim()}
-                          </p>
-                        )}
-                      </div>
-                    </Reveal>
+                    <div className="space-y-2">
+                      <AnimatedSectionHeading
+                        title={config.socialSectionTitle || PORTAL_CONFIG.officialLinksTitle}
+                        disabled={hasExitedHomeOnce}
+                      />
+                      {(config.socialSectionSubtitle ?? '').trim() && (
+                        <p className="text-[11px] sm:text-sm text-[#5C5253]">
+                          {(config.socialSectionSubtitle ?? '').trim()}
+                        </p>
+                      )}
+                    </div>
                   </div>
 
                   <div className="max-w-7xl mx-auto px-0 sm:px-6 lg:px-8">

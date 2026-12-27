@@ -499,70 +499,60 @@ export const Footer: React.FC<FooterProps> = ({
                   isUnionUnited ? 'is-united' : ''
                 }`}
               >
-                {/* الحلقتان المتشابكتان المتحركتان باتجاه الاتحاد */}
+                {/* الحلقتان المتشابكتان: تبدآن كرقم 8 عمودياً ثم تنقلبان 90 درجة وتصغران على قد الشعارين */}
                 <svg
-                  viewBox="0 0 230 124"
+                  viewBox="-90 -54 180 108"
                   fill="none"
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 w-full h-full overflow-visible"
                 >
-                  {/* الطبقة السفلية: الدائرتان الكاملتان المتطابقتان تماماً */}
-                  <g className="footer-union-ring-right">
-                    <circle
-                      cx="158"
-                      cy="62"
-                      r="52"
-                      stroke={accentColor}
-                      strokeWidth="7.5"
-                    />
-                  </g>
-                  <g className="footer-union-ring-left">
-                    <circle
-                      cx="72"
-                      cy="62"
-                      r="52"
-                      stroke={accentColor}
-                      strokeWidth="7.5"
-                    />
-                  </g>
+                  <defs>
+                    <mask id="footer-union-mask-top">
+                      <rect x="-120" y="-120" width="240" height="240" fill="white" />
+                      <g clipPath="url(#footer-union-clip-right)">
+                        <circle cx="0" cy="34" r="40" stroke="black" strokeWidth="10.5" fill="none" />
+                      </g>
+                    </mask>
+                    <mask id="footer-union-mask-bottom">
+                      <rect x="-120" y="-120" width="240" height="240" fill="white" />
+                      <g clipPath="url(#footer-union-clip-left)">
+                        <circle cx="0" cy="-34" r="40" stroke="black" strokeWidth="10.5" fill="none" />
+                      </g>
+                    </mask>
+                    <clipPath id="footer-union-clip-left">
+                      <rect x="-120" y="-120" width="120" height="240" />
+                    </clipPath>
+                    <clipPath id="footer-union-clip-right">
+                      <rect x="0" y="-120" width="120" height="240" />
+                    </clipPath>
+                  </defs>
 
-                  {/* الطبقة العلوية للتشابك: تقاطع علوي (الحلقة اليمنى فوق اليسرى) وتقاطع سفلي (الحلقة اليسرى فوق اليمنى) */}
-                  <g className="footer-union-ring-right">
-                    <path
-                      d="M 107.1 51.2 A 52 52 0 0 1 132 17"
-                      stroke={isDefaultBurgundyBg ? '#460008' : rawBgColor}
-                      strokeWidth="13.5"
-                      strokeLinecap="butt"
-                    />
-                    <path
-                      d="M 106.3 54 A 52 52 0 0 1 136 14.8"
+                  <g className="footer-union-pair">
+                    <circle
+                      cx="0"
+                      cy="-34"
+                      r="40"
                       stroke={accentColor}
-                      strokeWidth="7.5"
-                      strokeLinecap="butt"
+                      strokeWidth="5.6"
+                      mask="url(#footer-union-mask-top)"
                     />
-                  </g>
-                  <g className="footer-union-ring-left">
-                    <path
-                      d="M 122.9 72.8 A 52 52 0 0 1 98 107"
-                      stroke={isDefaultBurgundyBg ? '#460008' : rawBgColor}
-                      strokeWidth="13.5"
-                      strokeLinecap="butt"
-                    />
-                    <path
-                      d="M 123.5 70 A 52 52 0 0 1 94 109.2"
+                    <circle
+                      cx="0"
+                      cy="34"
+                      r="40"
                       stroke={accentColor}
-                      strokeWidth="7.5"
-                      strokeLinecap="butt"
+                      strokeWidth="5.6"
+                      mask="url(#footer-union-mask-bottom)"
                     />
                   </g>
                 </svg>
 
-                {/* شعار تشارك داخل الحلقة اليسرى */}
+                {/* شعار تشارك داخل الحلقة اليسرى على قدّها */}
                 <div
                   className="absolute flex items-center justify-center"
-                  style={{ left: '31.3%', top: '50%', transform: 'translate(-50%, -50%)' }}
+                  style={{ left: '31.11%', top: '50%', transform: 'translate(-50%, -50%)' }}
                 >
-                  <div className="footer-union-logo-left flex items-center justify-center">
+                  <div className="footer-union-logo flex items-center justify-center">
                     <button
                       type="button"
                       onClick={onTasharukSecretClick}
@@ -570,8 +560,8 @@ export const Footer: React.FC<FooterProps> = ({
                       aria-label="شعار تشارك"
                       className={`transition-transform duration-200 hover:scale-[1.06] active:scale-95 cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent] flex items-center justify-center ${
                         showBadge
-                          ? 'w-[56px] h-[56px] sm:w-[68px] sm:h-[68px] rounded-full bg-[#FCFBF7] p-2 shadow-md'
-                          : 'w-[58px] h-[58px] sm:w-[70px] sm:h-[70px] p-1 overflow-visible'
+                          ? 'w-[46px] h-[46px] sm:w-[54px] sm:h-[54px] rounded-full bg-[#FCFBF7] p-1.5 shadow-md'
+                          : 'w-[48px] h-[48px] sm:w-[56px] sm:h-[56px] p-0.5 overflow-visible'
                       }`}
                     >
                       <img
@@ -587,12 +577,12 @@ export const Footer: React.FC<FooterProps> = ({
                   </div>
                 </div>
 
-                {/* شعار لجنة كلية الهندسة داخل الحلقة اليمنى */}
+                {/* شعار لجنة كلية الهندسة داخل الحلقة اليمنى على قدّها */}
                 <div
                   className="absolute flex items-center justify-center"
-                  style={{ left: '68.7%', top: '50%', transform: 'translate(-50%, -50%)' }}
+                  style={{ left: '68.89%', top: '50%', transform: 'translate(-50%, -50%)' }}
                 >
-                  <div className="footer-union-logo-right flex items-center justify-center">
+                  <div className="footer-union-logo flex items-center justify-center">
                     <button
                       type="button"
                       onClick={onLogoSecretClick}
@@ -600,8 +590,8 @@ export const Footer: React.FC<FooterProps> = ({
                       aria-label="شعار لجنة كلية الهندسة"
                       className={`transition-transform duration-200 hover:scale-[1.06] active:scale-95 cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent] flex items-center justify-center ${
                         showBadge
-                          ? 'w-[56px] h-[56px] sm:w-[68px] sm:h-[68px] rounded-full bg-[#FCFBF7] p-2 shadow-md'
-                          : 'w-[58px] h-[58px] sm:w-[70px] sm:h-[70px] p-1 overflow-visible'
+                          ? 'w-[46px] h-[46px] sm:w-[54px] sm:h-[54px] rounded-full bg-[#FCFBF7] p-1.5 shadow-md'
+                          : 'w-[48px] h-[48px] sm:w-[56px] sm:h-[56px] p-0.5 overflow-visible'
                       }`}
                     >
                       <img

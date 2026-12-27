@@ -85,6 +85,98 @@ body {
   padding-bottom: 6px;
 }
 
+/* حركة العناوين الرئيسية: خروج تدريجي من الحلقتين ثم نطة صغيرة للحلقتين على الخط الأصفر */
+@keyframes sectionHeadingLineGrow {
+  0% {
+    opacity: 0;
+    transform: scaleX(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes sectionHeadingTextEmerge {
+  0% {
+    opacity: 0;
+    transform: translate3d(14px, 0, 0);
+    clip-path: inset(-8px 0 -8px 100%);
+  }
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    clip-path: inset(-8px 0 -8px 0);
+  }
+}
+
+@keyframes sectionHeadingRingsHop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.84);
+  }
+  16% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  60% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  74% {
+    opacity: 1;
+    transform: translate3d(0, -8px, 0) scale(1.06);
+  }
+  86% {
+    opacity: 1;
+    transform: translate3d(0, 3.5px, 0) scaleY(0.9) scaleX(1.06);
+  }
+  94% {
+    opacity: 1;
+    transform: translate3d(0, -1.5px, 0) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.section-heading-animated .section-heading-rings-hop,
+.section-heading-animated .section-heading-text,
+.section-heading-animated .section-heading-bottom-line {
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.section-heading-animated .section-heading-bottom-line {
+  transform-origin: right center;
+}
+
+.section-heading-animated.is-visible .section-heading-bottom-line {
+  animation: sectionHeadingLineGrow 720ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.section-heading-animated.is-visible .section-heading-text {
+  animation: sectionHeadingTextEmerge 720ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both;
+  will-change: transform, opacity, clip-path;
+}
+
+.section-heading-animated.is-visible .section-heading-rings-hop {
+  animation: sectionHeadingRingsHop 1420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.section-heading-animated.is-static .section-heading-rings-hop,
+.section-heading-animated.is-static .section-heading-text,
+.section-heading-animated.is-static .section-heading-bottom-line {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  clip-path: none !important;
+}
+
 .logo-white-outline-sm {
   filter:
     drop-shadow(0.55px 0 0 #FFFFFF)
@@ -110,128 +202,90 @@ body {
     drop-shadow(0 4px 10px rgba(31, 10, 12, 0.24));
 }
 
-/* حركة حلقات الاتحاد المتشابكة للشعارين في الذيل (الشكل النهائي ثابت ومتشابك) */
+/* حركة حلقات الاتحاد المتشابكة للشعارين في الذيل: تبدأ بشكل رقم 8 ثم تنقلب 90 درجة وتصغر على قد الشعارين */
 .footer-union-stage {
-  width: 230px;
-  height: 124px;
-  --union-px: 22px;
-  --union-svg: 22;
+  width: 184px;
+  height: 110px;
 }
 
 @media (min-width: 640px) {
   .footer-union-stage {
-    width: 276px;
-    height: 149px;
-    --union-px: 26.4px;
-    --union-svg: 22;
+    width: 216px;
+    height: 130px;
   }
 }
 
-.footer-union-ring-right {
+.footer-union-pair {
   transform-box: view-box;
-  transform-origin: 158px 62px;
+  transform-origin: 0px 0px;
   opacity: 0;
   will-change: transform, opacity;
 }
 
-.footer-union-ring-left {
-  transform-box: view-box;
-  transform-origin: 72px 62px;
+.footer-union-logo {
   opacity: 0;
   will-change: transform, opacity;
 }
 
-.footer-union-logo-right,
-.footer-union-logo-left {
-  opacity: 0;
-  will-change: transform, opacity;
-}
-
-@keyframes footerUnionRingRightIn {
+@keyframes footerUnionFigure8ToLogos {
   0% {
     opacity: 0;
-    transform: translate(calc(var(--union-svg) * 1.1px), 0px) scale(0.84) rotate(14deg);
+    transform: rotate(0deg) scale(0.82);
   }
-  38% {
+  18% {
     opacity: 1;
-    transform: translate(calc(var(--union-svg) * 1px), 0px) scale(0.97) rotate(6deg);
+    transform: rotate(0deg) scale(1.24);
+  }
+  30% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1.24);
+  }
+  62% {
+    opacity: 1;
+    transform: rotate(90deg) scale(1.18);
+  }
+  84% {
+    opacity: 1;
+    transform: rotate(90deg) scale(0.97);
   }
   100% {
     opacity: 1;
-    transform: translate(0px, 0px) scale(1) rotate(0deg);
+    transform: rotate(90deg) scale(1);
   }
 }
 
-@keyframes footerUnionRingLeftIn {
-  0% {
+@keyframes footerUnionLogoSettle {
+  0%, 54% {
     opacity: 0;
-    transform: translate(calc(var(--union-svg) * -1.1px), 0px) scale(0.84) rotate(-14deg);
+    transform: scale(0.66);
   }
-  38% {
+  82% {
     opacity: 1;
-    transform: translate(calc(var(--union-svg) * -1px), 0px) scale(0.97) rotate(-6deg);
+    transform: scale(1.04);
   }
   100% {
     opacity: 1;
-    transform: translate(0px, 0px) scale(1) rotate(0deg);
-  }
-}
-
-@keyframes footerUnionLogoRightIn {
-  0% {
-    opacity: 0;
-    transform: translate3d(calc(var(--union-px) * 1.1), 0, 0) scale(0.84);
-  }
-  38% {
-    opacity: 1;
-    transform: translate3d(var(--union-px), 0, 0) scale(0.97);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes footerUnionLogoLeftIn {
-  0% {
-    opacity: 0;
-    transform: translate3d(calc(var(--union-px) * -1.1), 0, 0) scale(0.84);
-  }
-  38% {
-    opacity: 1;
-    transform: translate3d(calc(var(--union-px) * -1), 0, 0) scale(0.97);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: scale(1);
   }
 }
 
 @keyframes footerUnionSingleIn {
   0% {
     opacity: 0;
-    transform: scale(0.86) rotate(-10deg);
+    transform: scale(1.22);
   }
   100% {
     opacity: 1;
-    transform: scale(1) rotate(0deg);
+    transform: scale(1);
   }
 }
 
-.footer-union-stage.is-united .footer-union-ring-right {
-  animation: footerUnionRingRightIn 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.footer-union-stage.is-united .footer-union-pair {
+  animation: footerUnionFigure8ToLogos 2.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.footer-union-stage.is-united .footer-union-ring-left {
-  animation: footerUnionRingLeftIn 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.footer-union-stage.is-united .footer-union-logo-right {
-  animation: footerUnionLogoRightIn 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-
-.footer-union-stage.is-united .footer-union-logo-left {
-  animation: footerUnionLogoLeftIn 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.footer-union-stage.is-united .footer-union-logo {
+  animation: footerUnionLogoSettle 2.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .footer-union-single {
@@ -313,26 +367,39 @@ body {
   animation: softFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* حركة خروج عنوان الهيرو والوصف من اليمين إلى اليسار من الخط العمودي الأصفر */
-@keyframes heroOriginLineIn {
+/* حركة خروج عنوان الهيرو والوصف من الخط العمودي الأصفر ثم تمركزهما بالمنتصف واختفاء الخط */
+@keyframes heroOriginLineSweepFade {
   0% {
     opacity: 0;
     transform: scaleY(0);
   }
-  100% {
+  16% {
     opacity: 1;
     transform: scaleY(1);
   }
+  70% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(0.15);
+  }
 }
 
-@keyframes heroRtlEmerge {
+@keyframes heroRtlToCenter {
   0% {
     opacity: 0;
     transform: translate3d(26px, 0, 0);
     clip-path: inset(-10px 0 -10px 100%);
   }
-  22% {
+  20% {
     opacity: 1;
+  }
+  66% {
+    opacity: 1;
+    transform: translate3d(14px, 0, 0);
+    clip-path: inset(-10px 0 -10px 0);
   }
   100% {
     opacity: 1;
@@ -342,13 +409,13 @@ body {
 }
 
 .hero-origin-line {
-  transform-origin: center top;
-  animation: heroOriginLineIn 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: center;
+  animation: heroOriginLineSweepFade 1300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
   will-change: transform, opacity;
 }
 
 .hero-rtl-emerge {
-  animation: heroRtlEmerge 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: heroRtlToCenter 1250ms cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: transform, opacity, clip-path;
 }
 
@@ -1043,19 +1110,29 @@ body {
   .bg-silk-drift-a,
   .bg-silk-drift-b,
   .bg-silk-drift-c,
-  .hero-origin-line,
   .hero-rtl-emerge,
-  .footer-union-ring-right,
-  .footer-union-ring-left,
-  .footer-union-logo-right,
-  .footer-union-logo-left,
-  .footer-union-single {
+  .footer-union-logo,
+  .footer-union-single,
+  .section-heading-animated .section-heading-rings-hop,
+  .section-heading-animated .section-heading-text,
+  .section-heading-animated .section-heading-bottom-line {
     transition: none !important;
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
     clip-path: none !important;
     filter: none !important;
+  }
+  .hero-origin-line {
+    transition: none !important;
+    animation: none !important;
+    opacity: 0 !important;
+  }
+  .footer-union-pair {
+    transition: none !important;
+    animation: none !important;
+    opacity: 1 !important;
+    transform: rotate(90deg) scale(1) !important;
   }
   .dept-draw,
   .dept-ecg,

@@ -18,9 +18,9 @@ type EventFilter = 'all' | AcademicEventType;
 
 const FILTER_OPTIONS: { id: EventFilter; label: string }[] = [
   { id: 'all', label: 'الكل' },
+  { id: 'holiday', label: 'عطل رسمية' },
   { id: 'academic', label: 'أكاديمية' },
   { id: 'islamic', label: 'مناسبات إسلامية' },
-  { id: 'holiday', label: 'عطل رسمية' },
 ];
 
 const REFRESH_INTERVAL_MS = 30_000;
@@ -60,26 +60,26 @@ export const CalendarCountdownRect: React.FC<{
     <div
       dir="rtl"
       aria-label={ariaLabel}
-      className="inline-flex items-stretch rounded-xl border border-[#6A000C] bg-[#FFFCF6] overflow-hidden shrink-0 shadow-[0_2px_8px_-4px_rgba(90,0,10,0.16)]"
+      className="flex flex-col rounded-xl border border-[#6A000C] bg-[#FFFCF6] overflow-hidden shrink-0 min-w-[70px] sm:min-w-[82px] shadow-[0_2px_8px_-4px_rgba(90,0,10,0.16)]"
     >
-      <div className="min-w-[40px] sm:min-w-[52px] px-1.5 sm:px-2.5 py-1 sm:py-1.5 text-center">
-        <div className="text-[12px] sm:text-[15px] font-black text-[#6A000C] leading-none tabular-nums">
+      <div className="flex items-baseline justify-center gap-1 px-2 sm:px-2.5 py-1.5 whitespace-nowrap">
+        <span className="text-[12px] sm:text-[13.5px] font-black text-[#6A000C] leading-none tabular-nums">
           {primaryValue}
-        </div>
-        <div className="text-[9.5px] sm:text-[10px] font-bold text-[#5C5253] mt-0.5 leading-none">
+        </span>
+        <span className="text-[10px] sm:text-[11px] font-bold text-[#5C5253] leading-none">
           {primaryLabel}
-        </div>
+        </span>
       </div>
 
-      <span aria-hidden="true" className="w-px self-stretch my-1.5 bg-[#6A000C]/35" />
+      <span aria-hidden="true" className="h-px w-full bg-[#6A000C]/20" />
 
-      <div className="min-w-[40px] sm:min-w-[52px] px-1.5 sm:px-2.5 py-1 sm:py-1.5 text-center">
-        <div className="text-[12px] sm:text-[15px] font-black text-[#6A000C] leading-none tabular-nums">
+      <div className="flex items-baseline justify-center gap-1 px-2 sm:px-2.5 py-1.5 whitespace-nowrap">
+        <span className="text-[12px] sm:text-[13.5px] font-black text-[#6A000C] leading-none tabular-nums">
           {secondaryValue}
-        </div>
-        <div className="text-[9.5px] sm:text-[10px] font-bold text-[#5C5253] mt-0.5 leading-none">
+        </span>
+        <span className="text-[10px] sm:text-[11px] font-bold text-[#5C5253] leading-none">
           {secondaryLabel}
-        </div>
+        </span>
       </div>
     </div>
   );
@@ -87,9 +87,8 @@ export const CalendarCountdownRect: React.FC<{
 
 /**
  * لوحة المواعيد والتقويم الجامعي:
- * - كل حدث يُعرض كصف موحّد: العنوان -> خط خفيف -> اليوم والتاريخ والوقت وبجانبه العدّاد -> خط خمري واضح يفصله عن الحدث التالي.
- * - العدّاد يعرض (أيام وساعات) أو (ساعات ودقائق) تلقائياً عند تبقي أقل من 24 ساعة.
- * - خيار فرعي للتصفية: الكل / أكاديمية / مناسبات إسلامية / عطل رسمية.
+ * - على الهاتف: الأحداث ممتدة إلى حافتي البطاقة الكبيرة دون بطاقة داخلية، مع شريط تصفية في سطر واحد يظهر فيه طرف الخيار الأخير للتنبيه بوجود خيارات إضافية.
+ * - على اللابتوب: 3 بطاقات منفصلة بالصف.
  */
 export const AcademicCalendarSection: React.FC<AcademicCalendarSectionProps> = ({
   config,
@@ -98,12 +97,37 @@ export const AcademicCalendarSection: React.FC<AcademicCalendarSectionProps> = (
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const [showPastEvents, setShowPastEvents] = useState<boolean>(false);
   const [activeFilter, setActiveFilter] = useState<EventFilter>('all');
+  const [canScrollTabsMore, setCanScrollTabsMore] = useState<boolean>(false);
+  const tabsRef = React.useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
       setNowMs(Date.now());
     }, REFRESH_INTERVAL_MS);
     return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    const el = tabsRef.current;
+    if (!el) return;
+
+    const updateOverflow = () => {
+      const hasOverflow = el.scrollWidth - el.clientWidth > 4;
+      const scrolledDistance = Math.abs(el.scrollLeft);
+      setCanScrollTabsMore(hasOverflow && scrolledDistance + el.clientWidth < el.scrollWidth - 4);
+    };
+
+    updateOverflow();
+    el.addEventListener('scroll', updateOverflow, { passive: true });
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateOverflow) : null;
+    observer?.observe(el);
+    window.addEventListener('resize', updateOverflow);
+
+    return () => {
+      el.removeEventListener('scroll', updateOverflow);
+      observer?.disconnect();
+      window.removeEventListener('resize', updateOverflow);
+    };
   }, []);
 
   const sourceEvents: AcademicEvent[] =
@@ -157,14 +181,14 @@ export const AcademicCalendarSection: React.FC<AcademicCalendarSectionProps> = (
     return (
       <article
         key={event.id}
-        className={`px-4 sm:px-6 py-4 sm:py-5 lg:p-5 flex flex-col justify-between gap-3 ${
+        className={`px-4 sm:px-6 py-4 sm:py-5 lg:p-5 flex items-center justify-between gap-3 sm:gap-4 ${
           isPast
             ? 'bg-[#FCFBF7] lg:border lg:border-[#6A000C]/60 lg:rounded-[18px]'
             : 'bg-[#F9F1E2] lg:border lg:border-[#6A000C] lg:rounded-[18px] lg:shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)]'
         }`}
       >
-        {/* العنوان (مع وصف خفيف أو رابط إن وجد) */}
-        <div className="space-y-1.5">
+        {/* تفاصيل الحدث: العنوان، الوصف، واليوم والتاريخ والوقت كاملين وواضحين */}
+        <div className="min-w-0 flex-1 space-y-1.5">
           <h4
             className={`text-[13.5px] sm:text-base font-black leading-snug ${
               isPast ? 'text-[#5C5253]' : 'text-[#1F0A0C]'
@@ -177,22 +201,7 @@ export const AcademicCalendarSection: React.FC<AcademicCalendarSectionProps> = (
               {event.description}
             </p>
           )}
-          {hasLink && (
-            <a
-              href={safeUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-black text-[#6A000C] hover:text-[#440007] transition-colors pt-0.5"
-            >
-              <span>{event.actionLabel?.trim() || 'فتح التفاصيل'}</span>
-              <ExternalLink strokeWidth={1.8} className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-            </a>
-          )}
-        </div>
-
-        {/* خط خفيف تحت العنوان ثم الوقت باليوم والتاريخ وبجانبه العدّاد */}
-        <div className="pt-3 border-t border-[#6A000C]/15 flex items-center justify-between gap-2.5 sm:gap-3">
-          <span className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[13px] lg:text-[12px] font-bold text-[#1F0A0C] min-w-0">
+          <div className="inline-flex items-center gap-1.5 text-[11px] min-[390px]:text-[11.5px] sm:text-[13px] lg:text-[12px] font-bold text-[#1F0A0C]">
             <Calendar
               strokeWidth={1.85}
               className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${
@@ -200,14 +209,28 @@ export const AcademicCalendarSection: React.FC<AcademicCalendarSectionProps> = (
               }`}
             />
             <span className="leading-snug">{fullDateTime}</span>
-          </span>
-
-          <CalendarCountdownRect
-            title={event.title}
-            parts={parts}
-            endedLabel={endedLabel}
-          />
+          </div>
+          {hasLink && (
+            <div>
+              <a
+                href={safeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-black text-[#6A000C] hover:text-[#440007] transition-colors pt-0.5"
+              >
+                <span>{event.actionLabel?.trim() || 'فتح التفاصيل'}</span>
+                <ExternalLink strokeWidth={1.8} className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+              </a>
+            </div>
+          )}
         </div>
+
+        {/* العدّاد على يسار الحدث من سطرين متناسقين (أيام / ساعات) */}
+        <CalendarCountdownRect
+          title={event.title}
+          parts={parts}
+          endedLabel={endedLabel}
+        />
       </article>
     );
   };
@@ -215,48 +238,66 @@ export const AcademicCalendarSection: React.FC<AcademicCalendarSectionProps> = (
   return (
     <section
       aria-label={headingTitle}
-      className="bg-[#FFFCF6] border border-[#6A000C] rounded-[18px] p-4 sm:p-6 shadow-[0_8px_28px_-12px_rgba(31,10,12,0.07)] space-y-5"
+      className="bg-[#FFFCF6] border border-[#6A000C] rounded-[18px] overflow-hidden shadow-[0_8px_28px_-12px_rgba(31,10,12,0.07)]"
     >
-      {/* خيار التصفية الفرعي */}
-      <div
-        role="tablist"
-        aria-label="تصفية أحداث التقويم"
-        className="flex flex-wrap items-center gap-2 pb-4 border-b border-[#6A000C]/20"
-      >
-        {FILTER_OPTIONS.map((opt) => {
-          const isSelected = activeFilter === opt.id;
-          return (
-            <button
-              key={opt.id}
-              type="button"
-              role="tab"
-              aria-selected={isSelected}
-              onClick={() => setActiveFilter(opt.id)}
-              className={`min-h-[34px] sm:min-h-[38px] px-3 sm:px-4 rounded-xl text-[11px] sm:text-[13px] font-black border transition-colors cursor-pointer whitespace-nowrap ${
-                isSelected
-                  ? 'bg-[#6A000C] border-[#480008] text-[#FFFCF6] shadow-sm'
-                  : 'bg-[#F9F1E2] border-[#6A000C]/45 text-[#1F0A0C] hover:bg-[#F3E6CE]'
-              }`}
-            >
-              {opt.label}
-            </button>
-          );
-        })}
+      {/* خيار التصفية الفرعي في سطر واحد مع إظهار طرف الخيار الأخير للتنبيه بوجود خيارات إضافية */}
+      <div className="relative border-b border-[#6A000C]/20">
+        <div
+          ref={tabsRef}
+          role="tablist"
+          aria-label="تصفية أحداث التقويم"
+          className="flex flex-nowrap items-center gap-2 overflow-x-auto px-4 sm:px-6 py-3.5 sm:py-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          {FILTER_OPTIONS.map((opt) => {
+            const isSelected = activeFilter === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={(e) => {
+                  setActiveFilter(opt.id);
+                  e.currentTarget.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'nearest',
+                    inline: 'nearest',
+                  });
+                }}
+                className={`min-h-[36px] sm:min-h-[38px] px-4 sm:px-4 rounded-xl text-[12px] sm:text-[13px] font-black border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  isSelected
+                    ? 'bg-[#6A000C] border-[#480008] text-[#FFFCF6] shadow-sm'
+                    : 'bg-[#F9F1E2] border-[#6A000C]/45 text-[#1F0A0C] hover:bg-[#F3E6CE]'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+
+        {/* تلاشي خفيف على الحافة اليسرى عند وجود خيار مخفي جزئياً للتلميح بإمكانية التمرير */}
+        {canScrollTabsMore && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-0 w-7 bg-gradient-to-r from-[#FFFCF6] via-[#FFFCF6]/65 to-transparent"
+          />
+        )}
       </div>
 
       {/* أولاً: خيار عرض الأحداث التي مضت */}
       {pastEvents.length > 0 && (
-        <div className="space-y-3">
+        <div className="lg:px-6 lg:pt-5">
           <button
             type="button"
             onClick={() => setShowPastEvents((prev) => !prev)}
             aria-expanded={showPastEvents}
-            className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-[#F9F1E2] hover:bg-[#F3E6CE] border border-[#6A000C]/45 transition-colors cursor-pointer text-right"
+            className="w-full flex items-center justify-between gap-3 px-4 sm:px-6 lg:px-4 py-3 sm:py-3.5 bg-[#F9F1E2] hover:bg-[#F3E6CE] border-b border-[#6A000C]/40 lg:rounded-xl lg:border lg:border-[#6A000C]/45 transition-colors cursor-pointer text-right"
           >
             <div className="flex items-center gap-2 min-w-0">
               <CheckCircle2 strokeWidth={1.85} className="w-4 h-4 text-[#6A000C] shrink-0" />
               <span className="text-xs sm:text-sm font-black text-[#1F0A0C]">
-                أحداث قد مضت ({pastEvents.length})
+                أحداث مضت ({pastEvents.length})
               </span>
             </div>
             <ChevronDown
@@ -268,16 +309,16 @@ export const AcademicCalendarSection: React.FC<AcademicCalendarSectionProps> = (
           </button>
 
           {showPastEvents && (
-            <div className="rounded-2xl border border-[#6A000C]/70 overflow-hidden divide-y-2 divide-[#6A000C]/65 lg:border-0 lg:rounded-none lg:overflow-visible lg:divide-y-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:items-stretch">
+            <div className="divide-y divide-[#6A000C]/45 border-b-2 border-[#6A000C]/70 lg:border-b-0 lg:pt-3 lg:divide-y-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:items-stretch">
               {pastEvents.map(({ event, parts }) => renderEventRow(event, parts, true))}
             </div>
           )}
         </div>
       )}
 
-      {/* ثانياً: الأحداث الحالية والقادمة (قائمة متصلة على الهاتف و3 بطاقات بالصف على اللابتوب) */}
+      {/* ثانياً: الأحداث الحالية والقادمة (ممتدة لحواف البطاقة الكبيرة على الهاتف، و3 بطاقات بالصف على اللابتوب) */}
       {upcomingEvents.length === 0 ? (
-        <div className="rounded-2xl bg-[#FCFBF7] border border-[#6A000C]/45 p-8 text-center space-y-1.5">
+        <div className="px-4 sm:px-6 py-8 sm:py-10 text-center space-y-1.5 bg-[#FCFBF7]">
           <p className="text-sm font-black text-[#1F0A0C]">
             {activeFilter === 'all'
               ? emptyText
@@ -290,7 +331,7 @@ export const AcademicCalendarSection: React.FC<AcademicCalendarSectionProps> = (
           </p>
         </div>
       ) : (
-        <div className="rounded-2xl border border-[#6A000C] overflow-hidden divide-y-2 divide-[#6A000C]/80 lg:border-0 lg:rounded-none lg:overflow-visible lg:divide-y-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:items-stretch">
+        <div className="divide-y divide-[#6A000C]/55 lg:p-6 lg:pt-5 lg:divide-y-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:items-stretch">
           {upcomingEvents.map(({ event, parts }) => renderEventRow(event, parts, false))}
         </div>
       )}

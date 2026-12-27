@@ -1284,7 +1284,7 @@ export default function App() {
                       </h1>
 
                       {heroSubtitleWords.length > 0 && (
-                        <p className="text-[11px] sm:text-[15px] font-medium text-[#FFFCF6]/90 leading-[1.8] max-w-3xl mx-auto">
+                        <p className="text-[11px] sm:text-[15px] font-medium text-[#FFFCF6]/90 leading-[1.75] max-w-3xl mx-auto line-clamp-3">
                           {heroSubtitleWords.map((word, idx) => (
                             <React.Fragment key={`sub-${idx}`}>
                               <span

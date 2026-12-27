@@ -291,24 +291,26 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
 
   return (
     <div className="space-y-6">
-      {/* شريط العودة ومسار القسم الواضح */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={onBack}
-          className="min-h-[44px] px-4 rounded-[10px] bg-white border border-[#64000B]/30 hover:bg-[#6A000C] hover:text-[#FFFBF5] text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer group"
-        >
-          <ArrowRight
-            strokeWidth={1.8}
-            className="w-4 h-4 text-[#6A000C] group-hover:text-[#E8A800] transition-colors"
-          />
-          <span>العودة للرئيسية</span>
-        </button>
+      {/* شريط العودة وتحته المسار (الرئيسية / اسم القسم) + أيقونة المفضلة */}
+      <div className="space-y-3 pb-5 border-b border-[#64000B]/25">
+        <div>
+          <button
+            type="button"
+            onClick={onBack}
+            className="min-h-[46px] px-5 rounded-[12px] bg-white border border-[#6A000C]/45 hover:bg-[#6A000C] hover:text-[#FFFBF5] text-[14.5px] sm:text-base font-extrabold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer group"
+          >
+            <ArrowRight
+              strokeWidth={2}
+              className="w-4 h-4 sm:w-[18px] sm:h-[18px] text-[#6A000C] group-hover:text-[#E8A800] transition-colors"
+            />
+            <span>العودة للقائمة الرئيسية</span>
+          </button>
+        </div>
 
-        <div className="flex items-center gap-2.5">
-          <div className="text-xs sm:text-sm font-bold text-[#1F0A0C]/75 flex items-center gap-1.5">
+        <div className="flex items-center justify-between gap-3 pt-1">
+          <div className="text-[15.5px] sm:text-[19px] font-bold text-[#1F0A0C]/80 flex flex-wrap items-center gap-2 leading-snug min-w-0">
             <span>الرئيسية</span>
-            <span aria-hidden="true">/</span>
+            <span aria-hidden="true" className="text-[#6A000C]/60">/</span>
             <span className="text-[#6A000C] font-black">{category.name}</span>
           </div>
 
@@ -325,30 +327,20 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
                 className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
                   isFav
                     ? 'bg-[#6A000C] border-[#480008] text-[#FFFCF6]'
-                    : 'bg-white/80 border-[#6A000C]/30 text-[#6A000C]/70 hover:text-[#6A000C] hover:border-[#6A000C]/65'
+                    : 'bg-white/85 border-[#6A000C]/35 text-[#6A000C]/75 hover:text-[#6A000C] hover:border-[#6A000C]'
                 }`}
               >
-                <Heart strokeWidth={1.85} className={`w-3.5 h-3.5 ${isFav ? 'fill-current text-[#FFA800]' : ''}`} />
+                <Heart strokeWidth={1.9} className={`w-4 h-4 ${isFav ? 'fill-current text-[#FFA800]' : ''}`} />
               </button>
             );
           })()}
         </div>
-      </div>
 
-      {/* عنوان القسم ووصفه */}
-      <div className="space-y-2 pb-6 border-b border-[#64000B]/25">
-        <div className="inline-block">
-          <h2 className="text-[18px] sm:text-3xl font-black text-[#1F0A0C]">
-            {category.name}
-          </h2>
-          <div
-            className="w-full h-[3px] bg-[#FFA800] mt-1.5 section-underline-grow"
-            aria-hidden="true"
-          />
-        </div>
-        <p className="text-xs sm:text-base text-[#5C5253] max-w-2xl leading-relaxed pt-1">
-          {category.description}
-        </p>
+        {category.description && (
+          <p className="text-[12.5px] sm:text-[15px] text-[#5C5253] max-w-2xl leading-relaxed pt-0.5">
+            {category.description}
+          </p>
+        )}
       </div>
 
       {/* نص تمهيدي مخصص للقسم (إذا أضافه الأدمن/السوبر أدمن) */}

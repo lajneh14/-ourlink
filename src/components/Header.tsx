@@ -113,7 +113,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onBrandReset}
-            className="text-[11.5px] min-[380px]:text-[12.5px] min-[420px]:text-[13.5px] sm:text-[16px] md:text-[17px] lg:text-[18px] font-black text-[#FFFCF6] hover:text-[#FFA800] transition-colors leading-[1.2] text-right whitespace-normal sm:whitespace-nowrap cursor-pointer"
+            className="text-[13px] min-[380px]:text-[14px] min-[420px]:text-[15px] sm:text-[16.5px] md:text-[17.5px] lg:text-[18.5px] font-black text-[#FFFCF6] hover:text-[#FFA800] transition-colors leading-[1.2] text-right whitespace-normal sm:whitespace-nowrap cursor-pointer"
           >
             {config.siteTitle || PORTAL_CONFIG.siteTitle}
           </button>

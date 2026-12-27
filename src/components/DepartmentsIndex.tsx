@@ -146,7 +146,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
     }
     const intervalId = window.setInterval(() => {
       setAutoIndex((prev) => (prev + 1) % count);
-    }, 2800);
+    }, 1500);
     return () => window.clearInterval(intervalId);
   }, [prefersReducedMotion, isVisible, hoveredIndex, count]);
 

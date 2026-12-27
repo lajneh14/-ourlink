@@ -884,25 +884,25 @@ body {
 .compass-ring-slow {
   transform-box: view-box;
   transform-origin: 290px 290px;
-  animation: compassRingSpinSlow 80s linear infinite;
+  animation: compassRingSpinSlow 36s linear infinite;
 }
 
 .compass-ring-reverse {
   transform-box: view-box;
   transform-origin: 290px 290px;
-  animation: compassRingSpinReverse 42s linear infinite;
+  animation: compassRingSpinReverse 20s linear infinite;
 }
 
 .compass-sweep-arc {
   transform-box: view-box;
   transform-origin: 290px 290px;
-  animation: compassSweepArc 14s linear infinite;
+  animation: compassSweepArc 7s linear infinite;
 }
 
 .compass-hub-halo {
   transform-box: view-box;
   transform-origin: 290px 290px;
-  animation: compassHubBreath 3.6s ease-in-out infinite;
+  animation: compassHubBreath 3s ease-in-out infinite;
 }
 
 .compass-dial-enter {
@@ -917,22 +917,22 @@ body {
 }
 
 .compass-sector-group {
-  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .compass-rim-active {
   stroke-dasharray: 220;
-  animation: compassRimDraw 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: compassRimDraw 360ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 .compass-center-text {
-  animation: compassTextSwap 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: compassTextSwap 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .compass-needle-arm {
   transform-box: view-box;
   transform-origin: 290px 290px;
-  transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 :focus-visible {

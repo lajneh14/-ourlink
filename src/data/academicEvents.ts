@@ -93,20 +93,20 @@ export function formatAcademicEventDate(targetDateIso: string): string {
   if (Number.isNaN(date.getTime())) return targetDateIso;
 
   try {
-    const datePart = new Intl.DateTimeFormat('ar-JO-u-nu-latn', {
+    const weekday = new Intl.DateTimeFormat('ar-JO-u-nu-latn', {
       weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
     }).format(date);
+    const day = date.getDate();
+    const month = date.getMonth() + 1;
+    const year = date.getFullYear();
 
     const timePart = new Intl.DateTimeFormat('ar-JO-u-nu-latn', {
-      hour: '2-digit',
+      hour: 'numeric',
       minute: '2-digit',
       hour12: true,
     }).format(date);
 
-    return `${datePart} • ${timePart}`;
+    return `${weekday} ${day}/${month}/${year} · ${timePart}`;
   } catch {
     return targetDateIso.replace('T', ' ').slice(0, 16);
   }

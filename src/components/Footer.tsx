@@ -169,7 +169,6 @@ export const Footer: React.FC<FooterProps> = ({
 }) => {
   const [noticeDismissed, setNoticeDismissed] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const [isLogoMerging, setIsLogoMerging] = useState(false);
   const logosRowRef = useRef<HTMLDivElement | null>(null);
   const wasFooterIntersectingRef = useRef<boolean>(false);
   const mergeTimerRef = useRef<number | null>(null);
@@ -222,23 +221,32 @@ export const Footer: React.FC<FooterProps> = ({
   const showCommitteeLogo = config.footerShowCommitteeLogo !== false;
   const showTasharukLogo = config.footerShowTasharukLogo !== false;
 
+  const [isUnionUnited, setIsUnionUnited] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+  });
+
   useEffect(() => {
-    if (!showCommitteeLogo || !showTasharukLogo) return;
-    if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (!showCommitteeLogo && !showTasharukLogo) return;
+    if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') {
+      setIsUnionUnited(true);
+      return;
+    }
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setIsUnionUnited(true);
+      return;
+    }
 
     const target = logosRowRef.current;
     if (!target) return;
 
-    const triggerMerge = () => {
+    const triggerUnion = () => {
       if (mergeTimerRef.current) window.clearTimeout(mergeTimerRef.current);
-      setIsLogoMerging(false);
+      setIsUnionUnited(false);
       requestAnimationFrame(() => {
-        setIsLogoMerging(true);
-        mergeTimerRef.current = window.setTimeout(() => {
-          setIsLogoMerging(false);
-          mergeTimerRef.current = null;
-        }, 1900);
+        requestAnimationFrame(() => {
+          setIsUnionUnited(true);
+        });
       });
     };
 
@@ -249,12 +257,12 @@ export const Footer: React.FC<FooterProps> = ({
         const nowIntersecting = entry.isIntersecting;
         if (nowIntersecting && !wasFooterIntersectingRef.current) {
           wasFooterIntersectingRef.current = true;
-          triggerMerge();
+          triggerUnion();
         } else if (!nowIntersecting) {
           wasFooterIntersectingRef.current = false;
         }
       },
-      { threshold: 0.35 }
+      { threshold: 0.25 }
     );
 
     observer.observe(target);
@@ -477,77 +485,200 @@ export const Footer: React.FC<FooterProps> = ({
               : 'md:grid-cols-1'
           }`}
         >
-          {/* العمود الأيمن: الشعاران الطبيعيان فقط بدون أي كتابة أو شرح إضافي */}
+          {/* العمود الأيمن: الشعاران كل شعار داخل حلقة متداخلة توحي بالاتحاد */}
           <div
             className={`flex flex-col items-center justify-center md:justify-start ${
               hasBrowse || hasSocials ? 'md:items-start md:text-right' : 'items-center text-center'
             } ${hasBrowse && hasSocials ? 'md:col-span-4' : ''}`}
           >
-            {hasAnyLogo && (
+            {hasAnyLogo && showCommitteeLogo && showTasharukLogo ? (
               <div
                 ref={logosRowRef}
-                className="footer-logos-merge-wrap flex items-center gap-3.5 shrink-0"
+                dir="ltr"
+                className={`footer-union-stage relative shrink-0 select-none ${
+                  isUnionUnited ? 'is-united' : ''
+                }`}
               >
-                {showCommitteeLogo && (
+                {/* الحلقتان المتشابكتان المتحركتان باتجاه الاتحاد */}
+                <svg
+                  viewBox="0 0 230 124"
+                  fill="none"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 w-full h-full overflow-visible"
+                >
+                  {/* الطبقة السفلية: الدائرتان الكاملتان المتطابقتان تماماً */}
+                  <g className="footer-union-ring-right">
+                    <circle
+                      cx="158"
+                      cy="62"
+                      r="52"
+                      stroke={accentColor}
+                      strokeWidth="7.5"
+                    />
+                  </g>
+                  <g className="footer-union-ring-left">
+                    <circle
+                      cx="72"
+                      cy="62"
+                      r="52"
+                      stroke={accentColor}
+                      strokeWidth="7.5"
+                    />
+                  </g>
+
+                  {/* الطبقة العلوية للتشابك: تقاطع علوي (الحلقة اليمنى فوق اليسرى) وتقاطع سفلي (الحلقة اليسرى فوق اليمنى) */}
+                  <g className="footer-union-ring-right">
+                    <path
+                      d="M 107.1 51.2 A 52 52 0 0 1 132 17"
+                      stroke={isDefaultBurgundyBg ? '#460008' : rawBgColor}
+                      strokeWidth="13.5"
+                      strokeLinecap="butt"
+                    />
+                    <path
+                      d="M 106.3 54 A 52 52 0 0 1 136 14.8"
+                      stroke={accentColor}
+                      strokeWidth="7.5"
+                      strokeLinecap="butt"
+                    />
+                  </g>
+                  <g className="footer-union-ring-left">
+                    <path
+                      d="M 122.9 72.8 A 52 52 0 0 1 98 107"
+                      stroke={isDefaultBurgundyBg ? '#460008' : rawBgColor}
+                      strokeWidth="13.5"
+                      strokeLinecap="butt"
+                    />
+                    <path
+                      d="M 123.5 70 A 52 52 0 0 1 94 109.2"
+                      stroke={accentColor}
+                      strokeWidth="7.5"
+                      strokeLinecap="butt"
+                    />
+                  </g>
+                </svg>
+
+                {/* شعار تشارك داخل الحلقة اليسرى */}
+                <div
+                  className="absolute flex items-center justify-center"
+                  style={{ left: '31.3%', top: '50%', transform: 'translate(-50%, -50%)' }}
+                >
+                  <div className="footer-union-logo-left flex items-center justify-center">
+                    <button
+                      type="button"
+                      onClick={onTasharukSecretClick}
+                      title="شعار تشارك"
+                      aria-label="شعار تشارك"
+                      className={`transition-transform duration-200 hover:scale-[1.06] active:scale-95 cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent] flex items-center justify-center ${
+                        showBadge
+                          ? 'w-[56px] h-[56px] sm:w-[68px] sm:h-[68px] rounded-full bg-[#FCFBF7] p-2 shadow-md'
+                          : 'w-[58px] h-[58px] sm:w-[70px] sm:h-[70px] p-1 overflow-visible'
+                      }`}
+                    >
+                      <img
+                        src={tasharukSrc}
+                        alt="شعار تشارك"
+                        referrerPolicy="no-referrer"
+                        draggable={false}
+                        className={`pointer-events-none select-none object-contain w-full h-full ${
+                          showBadge ? '' : 'logo-white-outline-sm'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </div>
+
+                {/* شعار لجنة كلية الهندسة داخل الحلقة اليمنى */}
+                <div
+                  className="absolute flex items-center justify-center"
+                  style={{ left: '68.7%', top: '50%', transform: 'translate(-50%, -50%)' }}
+                >
+                  <div className="footer-union-logo-right flex items-center justify-center">
+                    <button
+                      type="button"
+                      onClick={onLogoSecretClick}
+                      title="شعار لجنة كلية الهندسة"
+                      aria-label="شعار لجنة كلية الهندسة"
+                      className={`transition-transform duration-200 hover:scale-[1.06] active:scale-95 cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent] flex items-center justify-center ${
+                        showBadge
+                          ? 'w-[56px] h-[56px] sm:w-[68px] sm:h-[68px] rounded-full bg-[#FCFBF7] p-2 shadow-md'
+                          : 'w-[58px] h-[58px] sm:w-[70px] sm:h-[70px] p-1 overflow-visible'
+                      }`}
+                    >
+                      <img
+                        src={committeeSrc}
+                        alt="شعار لجنة كلية الهندسة"
+                        referrerPolicy="no-referrer"
+                        draggable={false}
+                        className={`pointer-events-none select-none object-contain w-full h-full ${
+                          !showBadge && mode !== 'white' ? 'logo-white-outline-sm' : ''
+                        } ${showBadge && mode === 'colored_full' ? 'rounded-full' : ''}`}
+                      />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : hasAnyLogo ? (
+              <div
+                ref={logosRowRef}
+                className={`footer-union-single relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center select-none ${
+                  isUnionUnited ? 'is-united' : ''
+                }`}
+              >
+                <svg
+                  viewBox="0 0 124 124"
+                  fill="none"
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 w-full h-full"
+                >
+                  <circle cx="62" cy="62" r="52" stroke={accentColor} strokeWidth="7.5" />
+                </svg>
+                {showCommitteeLogo ? (
                   <button
                     type="button"
                     onClick={onLogoSecretClick}
                     title="شعار لجنة كلية الهندسة"
                     aria-label="شعار لجنة كلية الهندسة"
-                    className={`relative transition-transform duration-200 hover:scale-[1.04] active:scale-95 cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent] flex items-center justify-center ${
+                    className={`relative transition-transform duration-200 hover:scale-[1.06] active:scale-95 cursor-pointer flex items-center justify-center ${
                       showBadge
-                        ? 'w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#FCFBF7] p-2 shadow-md'
-                        : 'h-20 sm:h-24 w-auto p-1 overflow-visible'
-                    } ${isLogoMerging ? 'footer-logo-merge-right z-10' : ''}`}
+                        ? 'w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full bg-[#FCFBF7] p-2 shadow-md'
+                        : 'w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] p-1'
+                    }`}
                   >
                     <img
                       src={committeeSrc}
                       alt="شعار لجنة كلية الهندسة"
                       referrerPolicy="no-referrer"
                       draggable={false}
-                      className={`pointer-events-none select-none object-contain ${
-                        showBadge ? 'w-full h-full' : 'h-full w-auto'
-                      } ${!showBadge && mode !== 'white' ? 'logo-white-outline' : ''} ${
-                        showBadge && mode === 'colored_full' ? 'rounded-lg' : ''
+                      className={`pointer-events-none select-none object-contain w-full h-full ${
+                        !showBadge && mode !== 'white' ? 'logo-white-outline-sm' : ''
                       }`}
                     />
                   </button>
-                )}
-
-                {showCommitteeLogo && showTasharukLogo && (
-                  <span
-                    className={`h-14 w-px bg-white/15 shrink-0 ${
-                      isLogoMerging ? 'footer-logo-merge-divider' : ''
-                    }`}
-                    aria-hidden="true"
-                  />
-                )}
-
-                {showTasharukLogo && (
+                ) : (
                   <button
                     type="button"
                     onClick={onTasharukSecretClick}
                     title="شعار تشارك"
                     aria-label="شعار تشارك"
-                    className={`relative transition-transform duration-200 hover:scale-[1.04] active:scale-95 cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent] flex items-center justify-center ${
+                    className={`relative transition-transform duration-200 hover:scale-[1.06] active:scale-95 cursor-pointer flex items-center justify-center ${
                       showBadge
-                        ? 'w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-[#FCFBF7] p-2 shadow-md'
-                        : 'h-20 sm:h-24 w-auto p-1 overflow-visible'
-                    } ${isLogoMerging ? 'footer-logo-merge-left' : ''}`}
+                        ? 'w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full bg-[#FCFBF7] p-2 shadow-md'
+                        : 'w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] p-1'
+                    }`}
                   >
                     <img
                       src={tasharukSrc}
                       alt="شعار تشارك"
                       referrerPolicy="no-referrer"
                       draggable={false}
-                      className={`pointer-events-none select-none object-contain ${
-                        showBadge ? 'w-full h-full' : 'h-full w-auto logo-white-outline'
+                      className={`pointer-events-none select-none object-contain w-full h-full ${
+                        showBadge ? '' : 'logo-white-outline-sm'
                       }`}
                     />
                   </button>
                 )}
               </div>
-            )}
+            ) : null}
           </div>
 
           {/* العمود الأوسط: روابط التصفّح */}

@@ -110,71 +110,137 @@ body {
     drop-shadow(0 4px 10px rgba(31, 10, 12, 0.24));
 }
 
-/* حركة اندماج وانفصال شعاري اللجنة وتشارك عند الوصول للذيل */
-.footer-logos-merge-wrap {
-  --footer-merge-x: 48px;
+/* حركة حلقات الاتحاد المتشابكة للشعارين في الذيل (الشكل النهائي ثابت ومتشابك) */
+.footer-union-stage {
+  width: 230px;
+  height: 124px;
+  --union-px: 22px;
+  --union-svg: 22;
 }
 
 @media (min-width: 640px) {
-  .footer-logos-merge-wrap {
-    --footer-merge-x: 56px;
+  .footer-union-stage {
+    width: 276px;
+    height: 149px;
+    --union-px: 26.4px;
+    --union-svg: 22;
   }
 }
 
-@keyframes footerLogoMergeCommittee {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    filter: brightness(1);
-  }
-  36% {
-    transform: translate3d(calc(-1 * var(--footer-merge-x)), 0, 0) scale(1.05);
-    filter: brightness(1.06);
-  }
-  56% {
-    transform: translate3d(calc(-1 * var(--footer-merge-x)), -2px, 0) scale(1.07);
-    filter: brightness(1.1);
-  }
+.footer-union-ring-right {
+  transform-box: view-box;
+  transform-origin: 158px 62px;
+  opacity: 0;
+  will-change: transform, opacity;
 }
 
-@keyframes footerLogoMergeTasharuk {
-  0%, 100% {
-    transform: translate3d(0, 0, 0) scale(1);
-    filter: brightness(1);
-  }
-  36% {
-    transform: translate3d(var(--footer-merge-x), 0, 0) scale(1.05);
-    filter: brightness(1.06);
-  }
-  56% {
-    transform: translate3d(var(--footer-merge-x), -2px, 0) scale(1.07);
-    filter: brightness(1.1);
-  }
+.footer-union-ring-left {
+  transform-box: view-box;
+  transform-origin: 72px 62px;
+  opacity: 0;
+  will-change: transform, opacity;
 }
 
-@keyframes footerLogoMergeDivider {
-  0%, 100% {
-    opacity: 1;
-    transform: scaleY(1);
-  }
-  26%, 66% {
+.footer-union-logo-right,
+.footer-union-logo-left {
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+@keyframes footerUnionRingRightIn {
+  0% {
     opacity: 0;
-    transform: scaleY(0.15);
+    transform: translate(calc(var(--union-svg) * 1.1px), 0px) scale(0.84) rotate(14deg);
+  }
+  38% {
+    opacity: 1;
+    transform: translate(calc(var(--union-svg) * 1px), 0px) scale(0.97) rotate(6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0px, 0px) scale(1) rotate(0deg);
   }
 }
 
-.footer-logo-merge-right {
-  animation: footerLogoMergeCommittee 1.85s cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform;
+@keyframes footerUnionRingLeftIn {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--union-svg) * -1.1px), 0px) scale(0.84) rotate(-14deg);
+  }
+  38% {
+    opacity: 1;
+    transform: translate(calc(var(--union-svg) * -1px), 0px) scale(0.97) rotate(-6deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0px, 0px) scale(1) rotate(0deg);
+  }
 }
 
-.footer-logo-merge-left {
-  animation: footerLogoMergeTasharuk 1.85s cubic-bezier(0.22, 1, 0.36, 1) both;
-  will-change: transform;
+@keyframes footerUnionLogoRightIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(calc(var(--union-px) * 1.1), 0, 0) scale(0.84);
+  }
+  38% {
+    opacity: 1;
+    transform: translate3d(var(--union-px), 0, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
 }
 
-.footer-logo-merge-divider {
-  animation: footerLogoMergeDivider 1.85s cubic-bezier(0.22, 1, 0.36, 1) both;
-  transform-origin: center;
+@keyframes footerUnionLogoLeftIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(calc(var(--union-px) * -1.1), 0, 0) scale(0.84);
+  }
+  38% {
+    opacity: 1;
+    transform: translate3d(calc(var(--union-px) * -1), 0, 0) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes footerUnionSingleIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.86) rotate(-10deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+.footer-union-stage.is-united .footer-union-ring-right {
+  animation: footerUnionRingRightIn 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.footer-union-stage.is-united .footer-union-ring-left {
+  animation: footerUnionRingLeftIn 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.footer-union-stage.is-united .footer-union-logo-right {
+  animation: footerUnionLogoRightIn 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.footer-union-stage.is-united .footer-union-logo-left {
+  animation: footerUnionLogoLeftIn 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.footer-union-single {
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.footer-union-single.is-united {
+  animation: footerUnionSingleIn 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 /* الأزرار الأساسية العنابية */
@@ -247,63 +313,43 @@ body {
   animation: softFadeIn 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* حركة كتابة عنوان الهيرو والوصف (ظهور تدريجي واضح وأنيق) */
-@keyframes heroWordReveal {
+/* حركة خروج عنوان الهيرو والوصف من اليمين إلى اليسار من الخط العمودي الأصفر */
+@keyframes heroOriginLineIn {
   0% {
     opacity: 0;
-    transform: translate3d(0, 12px, 0);
+    transform: scaleY(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes heroRtlEmerge {
+  0% {
+    opacity: 0;
+    transform: translate3d(26px, 0, 0);
+    clip-path: inset(-10px 0 -10px 100%);
+  }
+  22% {
+    opacity: 1;
   }
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0);
+    clip-path: inset(-10px 0 -10px 0);
   }
 }
 
-@keyframes heroHighlightReveal {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 14px, 0) scale(0.96);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes heroGoldTextSweep {
-  0%, 100% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-}
-
-@keyframes heroDescWordReveal {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 8px, 0);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-.hero-word-reveal {
-  animation: heroWordReveal 440ms cubic-bezier(0.16, 1, 0.3, 1) both;
+.hero-origin-line {
+  transform-origin: center top;
+  animation: heroOriginLineIn 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform, opacity;
 }
 
-.hero-highlight-reveal {
-  color: #FFA800;
-  animation: heroHighlightReveal 500ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: transform, opacity;
-}
-
-.hero-desc-word-reveal {
-  animation: heroDescWordReveal 360ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: transform, opacity;
+.hero-rtl-emerge {
+  animation: heroRtlEmerge 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity, clip-path;
 }
 
 /* حركة دخول القسم والشاشة الخمرية المنسحبة */
@@ -997,21 +1043,19 @@ body {
   .bg-silk-drift-a,
   .bg-silk-drift-b,
   .bg-silk-drift-c,
-  .hero-word-reveal,
-  .hero-highlight-reveal,
-  .hero-desc-word-reveal,
-  .footer-logo-merge-right,
-  .footer-logo-merge-left,
-  .footer-logo-merge-divider {
+  .hero-origin-line,
+  .hero-rtl-emerge,
+  .footer-union-ring-right,
+  .footer-union-ring-left,
+  .footer-union-logo-right,
+  .footer-union-logo-left,
+  .footer-union-single {
     transition: none !important;
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
+    clip-path: none !important;
     filter: none !important;
-  }
-  .hero-highlight-reveal {
-    color: #FFA800 !important;
-    background: none !important;
   }
   .dept-draw,
   .dept-ecg,

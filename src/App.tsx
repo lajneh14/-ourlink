@@ -1275,61 +1275,50 @@ export default function App() {
                   const heroBeforeText = (config.heroTitleBefore ?? PORTAL_CONFIG.hero.titleBefore).trim();
                   const heroHighlightText = (config.heroTitleHighlight ?? PORTAL_CONFIG.hero.titleHighlight).trim();
                   const heroSubtitleText = (config.heroSubtitle ?? config.introText ?? PORTAL_CONFIG.hero.subtitle).trim();
-                  const heroBeforeWords = heroBeforeText ? heroBeforeText.split(/\s+/) : [];
-                  const heroSubtitleWords = heroSubtitleText ? heroSubtitleText.split(/\s+/) : [];
-                  const highlightDelayMs = heroMotionDelayMs + heroBeforeWords.length * 65 + 70;
-                  const playHeroWords = !hasExitedHomeOnce;
+                  const playHeroMotion = !hasExitedHomeOnce;
 
                   return (
-                    <div className="max-w-3xl mx-auto text-center space-y-3.5">
-                      <h1 className="text-[clamp(1.02rem,4.1vw,2.7rem)] font-black text-white leading-[1.3] whitespace-nowrap">
-                        <span className="inline-block">
-                          {heroBeforeWords.map((word, idx) => (
-                            <React.Fragment key={`${word}-${idx}`}>
-                              <span
-                                className={`inline-block ${playHeroWords ? 'hero-word-reveal' : ''}`}
-                                style={playHeroWords ? { animationDelay: `${heroMotionDelayMs + idx * 65}ms` } : undefined}
-                              >
-                                {word}
-                              </span>
-                              {idx < heroBeforeWords.length - 1 ? ' ' : ''}
-                            </React.Fragment>
-                          ))}
-                        </span>
-                        {heroHighlightText && (
-                          <>
-                            {' '}
-                            <span className="inline-block ms-1.5 sm:ms-2.5">
-                              <span
-                                className={`inline-block ${playHeroWords ? 'hero-highlight-reveal' : 'text-[#FFA800]'}`}
-                                style={playHeroWords ? { animationDelay: `${highlightDelayMs}ms` } : undefined}
-                              >
-                                {heroHighlightText}
-                              </span>
-                            </span>
-                          </>
-                        )}
-                      </h1>
+                    <div className="max-w-3xl mx-auto">
+                      <div className="relative pr-3.5 sm:pr-5 text-right space-y-2.5 sm:space-y-3.5">
+                        {/* الخط العمودي الأصفر الذي يخرج منه العنوان والوصف من اليمين لليسار */}
+                        <span
+                          aria-hidden="true"
+                          className={`pointer-events-none absolute right-0 top-0.5 bottom-0.5 w-[3.5px] sm:w-[4px] rounded-full bg-[linear-gradient(180deg,#FFD066_0%,#FFA800_55%,#E69200_100%)] shadow-[0_0_14px_rgba(255,168,0,0.45)] ${
+                            playHeroMotion ? 'hero-origin-line' : ''
+                          }`}
+                          style={playHeroMotion ? { animationDelay: `${heroMotionDelayMs}ms` } : undefined}
+                        />
 
-                      {heroSubtitleWords.length > 0 && (
-                        <p className="text-[11px] sm:text-[15px] font-medium text-[#FFFCF6]/90 leading-[1.75] max-w-3xl mx-auto line-clamp-3">
-                          {heroSubtitleWords.map((word, idx) => (
-                            <React.Fragment key={`sub-${idx}`}>
-                              <span
-                                className={`inline-block ${playHeroWords ? 'hero-desc-word-reveal' : ''}`}
-                                style={
-                                  playHeroWords
-                                    ? { animationDelay: `${highlightDelayMs + 90 + Math.min(idx, 32) * 18}ms` }
-                                    : undefined
-                                }
-                              >
-                                {word}
-                              </span>
-                              {idx < heroSubtitleWords.length - 1 ? ' ' : ''}
-                            </React.Fragment>
-                          ))}
-                        </p>
-                      )}
+                        <div
+                          className={playHeroMotion ? 'hero-rtl-emerge' : ''}
+                          style={playHeroMotion ? { animationDelay: `${heroMotionDelayMs + 120}ms` } : undefined}
+                        >
+                          <h1 className="text-[clamp(1rem,4.05vw,2.65rem)] font-black text-white leading-[1.3] whitespace-nowrap">
+                            <span>{heroBeforeText}</span>
+                            {heroHighlightText && (
+                              <>
+                                {' '}
+                                <span className="text-[#FFA800]">{heroHighlightText}</span>
+                              </>
+                            )}
+                          </h1>
+                        </div>
+
+                        {heroSubtitleText && (
+                          <div
+                            className={playHeroMotion ? 'hero-rtl-emerge' : ''}
+                            style={
+                              playHeroMotion
+                                ? { animationDelay: `${heroMotionDelayMs + 320}ms`, animationDuration: '760ms' }
+                                : undefined
+                            }
+                          >
+                            <p className="text-[11px] sm:text-[15px] font-medium text-[#FFFCF6]/90 leading-[1.75] max-w-3xl line-clamp-3">
+                              {heroSubtitleText}
+                            </p>
+                          </div>
+                        )}
+                      </div>
                     </div>
                   );
                 })()}

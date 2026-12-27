@@ -3846,7 +3846,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               {/* 3. Calculators Section & Cards */}
               <div className="bg-[#FFFCF6] p-5 rounded-2xl border-2 border-[#ECDBC0] space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h3 className="text-sm font-black text-[#3F0007]">🧮 قسم الحاسبات الأكاديمية</h3>
+                  <h3 className="text-sm font-black text-[#3F0007]">🧮 قسم الحاسبات</h3>
                   <span className="text-[10px] bg-emerald-100 text-emerald-800 border border-emerald-300 px-2.5 py-0.5 rounded-md font-bold">
                     تحكم كامل
                   </span>
@@ -4211,7 +4211,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         </label>
                         <input
                           type="text"
-                          value={config.menuCalculatorsTitle ?? config.calculatorsSectionTitle ?? 'الحاسبات الأكاديمية'}
+                          value={config.menuCalculatorsTitle ?? config.calculatorsSectionTitle ?? 'الحاسبات'}
                           onChange={(e) => setConfig({ ...config, menuCalculatorsTitle: e.target.value })}
                           placeholder="عنوان قسم الحاسبات في الدليل"
                           className="w-full px-3 py-1.5 bg-[#FFFDF8] rounded-lg text-xs font-bold border border-gray-300"

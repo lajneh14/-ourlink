@@ -166,8 +166,8 @@ export const PORTAL_CONFIG = {
 
   // الحاسبتان الرئيسيتان
   calculators: {
-    sectionTitle: 'الحاسبات الأكاديمية',
-    sectionSubtitle: 'الأداتان الأكثر استخداماً لدى طلبة الكلية يومياً.',
+    sectionTitle: 'الحاسبات',
+    sectionSubtitle: '',
     gpa: {
       title: 'حاسبة المعدل الجامعي',
       description: 'احسب معدلك الفصلي والتراكمي بدقة لجميع التخصصات والجامعات الحكومية الأردنية.',
@@ -187,7 +187,7 @@ export const PORTAL_CONFIG = {
 
   // الروابط الرسمية الأربعة (شبكة 2×2)
   officialLinksTitle: 'الروابط الرسمية',
-  officialLinksSubtitle: 'تابع أخبار اللجنة وانضم إلى مجموعات الطلبة الرسمية.',
+  officialLinksSubtitle: '',
   officialLinks: [
     {
       id: 'soc-1',

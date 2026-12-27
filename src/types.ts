@@ -352,6 +352,7 @@ export interface SiteConfig {
   calendarCategoryInitialized?: boolean;
   defaultSubSpecsInitializedV1?: boolean;
   servicesRenamedV1?: boolean;
+  homeSubtitlesClearedV2?: boolean;
   customCategoryIcons?: CustomCategoryIcon[];
 }
 

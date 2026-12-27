@@ -758,6 +758,33 @@ export const db = {
             if (typeof d.config.showDeptDescription !== 'boolean') {
               normCfg.showDeptDescription = false;
             }
+            if (!d.config.homeSubtitlesClearedV2) {
+              normCfg.deptCompassSubtitle = '';
+              normCfg.calculatorsSectionSubtitle = '';
+              normCfg.sectionsSubtitle = '';
+              normCfg.socialSectionSubtitle = '';
+              if (!normCfg.calculatorsSectionTitle || normCfg.calculatorsSectionTitle === 'الحاسبات الأكاديمية') {
+                normCfg.calculatorsSectionTitle = 'الحاسبات';
+              }
+              if (normCfg.menuCalculatorsTitle === 'الحاسبات الأكاديمية') {
+                normCfg.menuCalculatorsTitle = 'الحاسبات';
+              }
+              if (Array.isArray(normCfg.menuTopics)) {
+                normCfg.menuTopics = normCfg.menuTopics.map((t) =>
+                  t.id === 'topic-calcs' && t.label === 'الحاسبات الأكاديمية'
+                    ? { ...t, label: 'الحاسبات' }
+                    : t
+                );
+              }
+              if (Array.isArray(normCfg.footerBrowseLinks)) {
+                normCfg.footerBrowseLinks = normCfg.footerBrowseLinks.map((lnk) =>
+                  lnk.label === 'الحاسبات الأكاديمية'
+                    ? { ...lnk, label: 'الحاسبات' }
+                    : lnk
+                );
+              }
+              normCfg.homeSubtitlesClearedV2 = true;
+            }
             trySetLocalStorage(STORAGE_KEYS.CONFIG, JSON.stringify(normCfg));
           }
           if (Array.isArray(d.categories)) {
@@ -1271,6 +1298,34 @@ export const db = {
       parsed.servicesRenamedV1 = true;
       changed = true;
     }
+    if (!parsed.homeSubtitlesClearedV2) {
+      parsed.deptCompassSubtitle = '';
+      parsed.calculatorsSectionSubtitle = '';
+      parsed.sectionsSubtitle = '';
+      parsed.socialSectionSubtitle = '';
+      if (!parsed.calculatorsSectionTitle || parsed.calculatorsSectionTitle === 'الحاسبات الأكاديمية') {
+        parsed.calculatorsSectionTitle = 'الحاسبات';
+      }
+      if (parsed.menuCalculatorsTitle === 'الحاسبات الأكاديمية') {
+        parsed.menuCalculatorsTitle = 'الحاسبات';
+      }
+      if (Array.isArray(parsed.menuTopics)) {
+        parsed.menuTopics = parsed.menuTopics.map((t) =>
+          t.id === 'topic-calcs' && t.label === 'الحاسبات الأكاديمية'
+            ? { ...t, label: 'الحاسبات' }
+            : t
+        );
+      }
+      if (Array.isArray(parsed.footerBrowseLinks)) {
+        parsed.footerBrowseLinks = parsed.footerBrowseLinks.map((lnk) =>
+          lnk.label === 'الحاسبات الأكاديمية'
+            ? { ...lnk, label: 'الحاسبات' }
+            : lnk
+        );
+      }
+      parsed.homeSubtitlesClearedV2 = true;
+      changed = true;
+    }
     if (changed) {
       trySetLocalStorage(STORAGE_KEYS.CONFIG, JSON.stringify(parsed));
     }
@@ -1306,6 +1361,7 @@ export const db = {
       calendarCategoryInitialized: true,
       defaultSubSpecsInitializedV1: true,
       servicesRenamedV1: true,
+      homeSubtitlesClearedV2: true,
     });
     if (isDraftOnly) {
       const draft = db.getDraft();

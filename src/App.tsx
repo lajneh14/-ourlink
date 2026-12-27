@@ -24,6 +24,7 @@ import { TiltCard } from './components/TiltCard';
 import { ScrollBackground } from './components/ScrollBackground';
 import { ScrollSpineLine } from './components/ScrollSpineLine';
 import { TopCalendarReminders } from './components/TopCalendarReminders';
+import { InterlockedRingsIcon } from './components/InterlockedRingsIcon';
 import { isCalendarCategory } from './data/academicEvents';
 import { renderSocialIcon } from './utils/socialIcons';
 import { renderCategoryIcon as renderPortalCategoryIcon } from './utils/categoryIcons';
@@ -656,8 +657,9 @@ export default function App() {
             <section id="official-links" className="relative z-10 w-full py-10 sm:py-14">
               <div className="space-y-6">
                 <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-1.5">
-                  <h2 className="section-heading-underline text-[17px] sm:text-2xl font-black text-[#1F0A0C]">
-                    {config.socialSectionTitle || 'روابط اللجنة'}
+                  <h2 className="section-heading-underline !inline-flex items-center gap-2 sm:gap-2.5 text-[clamp(0.96rem,4.1vw,1.12rem)] sm:text-2xl font-black text-[#1F0A0C] whitespace-nowrap">
+                    <InterlockedRingsIcon className="w-[15px] h-[22px] sm:w-[20px] sm:h-[29px] text-[#FFA800] shrink-0" />
+                    <span>{config.socialSectionTitle || 'روابط اللجنة'}</span>
                   </h2>
                 </div>
 
@@ -824,7 +826,7 @@ export default function App() {
               <div className="space-y-8">
                 {searchResults.calcs.length > 0 && (
                   <div className="space-y-3">
-                    <h3 className="text-sm font-bold text-[#5C5253]">الحاسبات الأكاديمية</h3>
+                    <h3 className="text-sm font-bold text-[#5C5253]">الحاسبات</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {searchResults.calcs.map((calc) => (
                         <a
@@ -1371,18 +1373,19 @@ export default function App() {
               />
             )}
 
-            {/* 3) الحاسبات الأكاديمية (Spotlight Cards) */}
+            {/* 3) الحاسبات (Spotlight Cards) */}
             {(config.showGpaCalculator !== false || config.showLoansCalculator !== false) && (
               <section id="calculators" className="relative z-10 w-full bg-transparent py-8 sm:py-12 scroll-mt-24">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
                   <Reveal variant="blur">
                     <div className="space-y-2">
-                      <h2 className="section-heading-underline text-[17px] sm:text-2xl font-black text-[#1F0A0C]">
-                        {config.calculatorsSectionTitle || PORTAL_CONFIG.calculators.sectionTitle}
+                      <h2 className="section-heading-underline !inline-flex items-center gap-2 sm:gap-2.5 text-[clamp(0.96rem,4.1vw,1.12rem)] sm:text-2xl font-black text-[#1F0A0C] whitespace-nowrap">
+                        <InterlockedRingsIcon className="w-[15px] h-[22px] sm:w-[20px] sm:h-[29px] text-[#FFA800] shrink-0" />
+                        <span>{config.calculatorsSectionTitle || PORTAL_CONFIG.calculators.sectionTitle}</span>
                       </h2>
-                      {(config.calculatorsSectionSubtitle ?? PORTAL_CONFIG.calculators.sectionSubtitle) && (
+                      {(config.calculatorsSectionSubtitle ?? '').trim() && (
                         <p className="text-[11px] sm:text-sm text-[#5C5253]">
-                          {config.calculatorsSectionSubtitle ?? PORTAL_CONFIG.calculators.sectionSubtitle}
+                          {(config.calculatorsSectionSubtitle ?? '').trim()}
                         </p>
                       )}
                     </div>
@@ -1591,36 +1594,36 @@ export default function App() {
               </section>
             )}
 
-            {/* 5) خدماتنا: بطاقة واحدة موحّدة على الهاتف، وبطاقات منفصلة على اللابتوب بأيقونات مفرغة خمرية */}
+            {/* 5) خدماتنا: بطاقة واحدة موحّدة ممتدة للحواف على الهاتف، وبطاقات منفصلة على اللابتوب بأيقونات مفرغة خمرية */}
             {config.showSidebar !== false && (() => {
               const servicesTitle = config.sectionsTitle || PORTAL_CONFIG.sectionsTitle;
-              const servicesSubtitle = (
-                config.sectionsSubtitle ??
-                'اختر الخدمة التي تحتاجها للوصول إلى الخطط والأدلة والملفات الأكاديمية المعتمدة.'
-              ).trim();
+              const servicesSubtitle = (config.sectionsSubtitle ?? '').trim();
 
               return (
                 <section id="sections" className="relative z-10 w-full bg-transparent py-9 sm:py-14 scroll-mt-24">
-                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
-                    <Reveal variant="blur">
-                      <div className="space-y-2">
-                        <h2 className="section-heading-underline text-[17px] sm:text-2xl font-black text-[#1F0A0C]">
-                          {servicesTitle}
-                        </h2>
-                        {servicesSubtitle && (
-                          <p className="text-[11px] sm:text-sm text-[#5C5253]">
-                            {servicesSubtitle}
-                          </p>
-                        )}
-                      </div>
-                    </Reveal>
+                  <div className="space-y-5 sm:space-y-6">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                      <Reveal variant="blur">
+                        <div className="space-y-2">
+                          <h2 className="section-heading-underline !inline-flex items-center gap-2 sm:gap-2.5 text-[clamp(0.96rem,4.1vw,1.12rem)] sm:text-2xl font-black text-[#1F0A0C] whitespace-nowrap">
+                            <InterlockedRingsIcon className="w-[15px] h-[22px] sm:w-[20px] sm:h-[29px] text-[#FFA800] shrink-0" />
+                            <span>{servicesTitle}</span>
+                          </h2>
+                          {servicesSubtitle && (
+                            <p className="text-[11px] sm:text-sm text-[#5C5253]">
+                              {servicesSubtitle}
+                            </p>
+                          )}
+                        </div>
+                      </Reveal>
+                    </div>
 
                     {activeCategories.length > 0 ? (
-                      <>
-                        {/* عرض الهاتف: كل الخدمات في بطاقة بيج واحدة موحّدة */}
+                      <div className="max-w-7xl mx-auto px-0 sm:px-6 lg:px-8">
+                        {/* عرض الهاتف: كل الخدمات في بطاقة بيج واحدة ممتدة لنهاية الشاشة يميناً ويساراً */}
                         <div className="md:hidden">
                           <Reveal variant="scale" disabled={hasExitedHomeOnce}>
-                            <div className="bg-[#F9F1E2] border border-[#6A000C] rounded-[18px] shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] overflow-hidden divide-y divide-[#6A000C]/45">
+                            <div className="bg-[#F9F1E2] border-y border-x-0 border-[#6A000C] rounded-none sm:border sm:rounded-[18px] sm:shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] overflow-hidden divide-y divide-[#6A000C]/45">
                               {activeCategories.map((cat) => (
                                 <button
                                   key={cat.id}
@@ -1641,7 +1644,7 @@ export default function App() {
                                   </span>
 
                                   <div className="min-w-0 flex-1 space-y-0.5">
-                                    <h3 className="text-[13.5px] font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug">
+                                    <h3 className="text-[13px] sm:text-[14px] font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug whitespace-nowrap truncate">
                                       {cat.name}
                                     </h3>
                                     {cat.description && (
@@ -1691,7 +1694,7 @@ export default function App() {
                                   </div>
 
                                   <div className="min-w-0 space-y-1 w-full">
-                                    <h3 className="text-base font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug line-clamp-2">
+                                    <h3 className="text-base font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug whitespace-nowrap truncate">
                                       {cat.name}
                                     </h3>
 
@@ -1706,10 +1709,12 @@ export default function App() {
                             </Reveal>
                           ))}
                         </div>
-                      </>
+                      </div>
                     ) : (
-                      <div className="portal-card p-6 text-center text-sm font-bold text-[#5C5253]">
-                        لا توجد خدمات مفعّلة حالياً. يمكن تفعيلها أو إضافتها من لوحة التحكم.
+                      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="portal-card p-6 text-center text-sm font-bold text-[#5C5253]">
+                          لا توجد خدمات مفعّلة حالياً. يمكن تفعيلها أو إضافتها من لوحة التحكم.
+                        </div>
                       </div>
                     )}
                   </div>
@@ -1724,12 +1729,13 @@ export default function App() {
                   <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <Reveal variant="blur">
                       <div className="space-y-2">
-                        <h2 className="section-heading-underline text-[17px] sm:text-2xl font-black text-[#1F0A0C]">
-                          {config.socialSectionTitle || PORTAL_CONFIG.officialLinksTitle}
+                        <h2 className="section-heading-underline !inline-flex items-center gap-2 sm:gap-2.5 text-[clamp(0.96rem,4.1vw,1.12rem)] sm:text-2xl font-black text-[#1F0A0C] whitespace-nowrap">
+                          <InterlockedRingsIcon className="w-[15px] h-[22px] sm:w-[20px] sm:h-[29px] text-[#FFA800] shrink-0" />
+                          <span>{config.socialSectionTitle || PORTAL_CONFIG.officialLinksTitle}</span>
                         </h2>
-                        {(config.socialSectionSubtitle ?? 'القنوات والمجموعات الرسمية للجنة كلية الهندسة لمتابعة كل جديد.') && (
+                        {(config.socialSectionSubtitle ?? '').trim() && (
                           <p className="text-[11px] sm:text-sm text-[#5C5253]">
-                            {config.socialSectionSubtitle ?? 'القنوات والمجموعات الرسمية للجنة كلية الهندسة لمتابعة كل جديد.'}
+                            {(config.socialSectionSubtitle ?? '').trim()}
                           </p>
                         )}
                       </div>

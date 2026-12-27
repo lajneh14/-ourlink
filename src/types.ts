@@ -69,6 +69,8 @@ export interface Resource {
   viewsCount?: number;
 }
 
+export type AcademicEventType = 'academic' | 'islamic' | 'holiday';
+
 export interface AcademicEvent {
   id: string;
   title: string;
@@ -76,6 +78,7 @@ export interface AcademicEvent {
   description?: string;
   isActive?: boolean;
   pinToTop?: boolean;
+  eventType?: AcademicEventType;
   actionLabel?: string;
   actionUrl?: string;
   categoryId?: string;

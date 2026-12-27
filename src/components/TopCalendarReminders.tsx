@@ -7,7 +7,7 @@ import {
   getCountdownParts,
   resolveTopCalendarEvents,
 } from '../data/academicEvents';
-
+import { CalendarCountdownRect } from './AcademicCalendarSection';
 import { Reveal } from './Reveal';
 
 interface TopCalendarRemindersProps {
@@ -17,9 +17,8 @@ interface TopCalendarRemindersProps {
 }
 
 /**
- * شريط تذكير بأهم 1 إلى 3 أحداث من التقويم الجامعي:
- * يظهر أسفل الهيرو (العنوان والوصف) وقبل البوصلة الهندسية مع كلمة «تذكير»،
- * وتحت عنوان كل حدث يظهر كم متبقي والتاريخ على نفس السطر وبجانبه مربع السهم المؤدي للتقويم.
+ * شريط تذكير بأهم 1 إلى 3 أحداث من التقويم الجامعي بنفس أسلوب التقويم التفاعلي:
+ * العنوان + سهم الانتقال -> خط خفيف -> اليوم والتاريخ والوقت وبجانبه العدّاد -> خط خمري واضح بين كل حدث والآخر.
  */
 export const TopCalendarReminders: React.FC<TopCalendarRemindersProps> = ({
   config,
@@ -31,7 +30,7 @@ export const TopCalendarReminders: React.FC<TopCalendarRemindersProps> = ({
   useEffect(() => {
     const timer = window.setInterval(() => {
       setNowMs(Date.now());
-    }, 60_000);
+    }, 30_000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -52,12 +51,7 @@ export const TopCalendarReminders: React.FC<TopCalendarRemindersProps> = ({
     return null;
   }
 
-  const gridColsClass =
-    pinnedEvents.length === 1
-      ? 'grid-cols-1 max-w-2xl mx-auto'
-      : pinnedEvents.length === 2
-      ? 'grid-cols-1 md:grid-cols-2'
-      : 'grid-cols-1 md:grid-cols-3';
+  const endedLabel = config.calendarEndedBadgeText?.trim() || 'انتهى الموعد';
 
   return (
     <section
@@ -65,70 +59,71 @@ export const TopCalendarReminders: React.FC<TopCalendarRemindersProps> = ({
       className="relative z-10 w-full bg-transparent pt-6 sm:pt-7 pb-1"
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5">
-        <div className={`flex items-center gap-2 ${pinnedEvents.length === 1 ? 'max-w-2xl mx-auto' : ''}`}>
+        <div className="flex items-center gap-2">
           <Bell strokeWidth={2} className="w-4 h-4 text-[#6A000C] shrink-0" />
           <span className="text-xs sm:text-sm font-black text-[#1F0A0C]">تذكير</span>
         </div>
 
-        <div className={`grid ${gridColsClass} gap-3 sm:gap-4`}>
-          {pinnedEvents.map((ev, idx) => {
-            const parts = getCountdownParts(ev.targetDate, nowMs);
-            const dateLabel = formatAcademicEventDate(ev.targetDate).split(' • ')[0];
+        <Reveal variant="scale" disabled={skipMotion}>
+          <div
+            className={`bg-[#F9F1E2] border border-[#6A000C] rounded-[18px] shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] overflow-hidden divide-y-2 divide-[#6A000C]/80 ${
+              pinnedEvents.length >= 3
+                ? 'lg:bg-transparent lg:border-0 lg:rounded-none lg:shadow-none lg:overflow-visible lg:divide-y-0 lg:grid lg:grid-cols-3 lg:gap-4 lg:items-stretch'
+                : pinnedEvents.length === 2
+                ? 'lg:bg-transparent lg:border-0 lg:rounded-none lg:shadow-none lg:overflow-visible lg:divide-y-0 lg:grid lg:grid-cols-2 lg:gap-4 lg:items-stretch'
+                : ''
+            }`}
+          >
+            {pinnedEvents.map((ev) => {
+              const parts = getCountdownParts(ev.targetDate, nowMs);
+              const fullDateTime = formatAcademicEventDate(ev.targetDate);
 
-            const countdownText = parts.isEnded
-              ? config.calendarEndedBadgeText?.trim() || 'انتهى الموعد'
-              : parts.days >= 1
-              ? `متبقي ${parts.days} ${parts.days === 1 ? 'يوم' : parts.days === 2 ? 'يومان' : parts.days <= 10 ? 'أيام' : 'يوماً'}`
-              : parts.hours >= 1
-              ? `متبقي ${parts.hours} ${parts.hours === 1 ? 'ساعة' : parts.hours <= 10 ? 'ساعات' : 'ساعة'}`
-              : `متبقي ${parts.minutes} دقيقة`;
-
-            return (
-              <Reveal
-                key={ev.id}
-                variant="scale"
-                delayMs={idx * 70}
-                animateOnMount
-                disabled={skipMotion}
-                className="h-full"
-              >
+              return (
                 <button
+                  key={ev.id}
                   type="button"
                   onClick={onOpenCalendar}
-                  className="portal-card group w-full h-full p-3.5 sm:p-4 text-right flex items-center justify-between gap-3 cursor-pointer"
                   aria-label={`${ev.title} — الانتقال إلى التقويم الجامعي`}
+                  className={`group w-full px-4 sm:px-6 py-4 text-right hover:bg-[#F3E6D1] transition-colors cursor-pointer flex flex-col justify-between gap-2.5 ${
+                    pinnedEvents.length >= 2
+                      ? 'lg:bg-[#F9F1E2] lg:border lg:border-[#6A000C] lg:rounded-[18px] lg:p-5 lg:shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)]'
+                      : ''
+                  }`}
                 >
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <h3 className="text-[13.5px] sm:text-[15px] font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug line-clamp-1">
+                  {/* العنوان ومربع السهم */}
+                  <div className="w-full flex items-center justify-between gap-3">
+                    <h3 className="text-[14.5px] sm:text-base font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug">
                       {ev.title}
                     </h3>
-                    <div className="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-[#5C5253] whitespace-nowrap overflow-hidden">
-                      <span className={`shrink-0 ${parts.isEnded ? 'text-[#5C5253]' : 'text-[#6A000C] font-extrabold'}`}>
-                        {countdownText}
-                      </span>
-                      <span className="text-[#6A000C]/45 shrink-0" aria-hidden="true">|</span>
-                      <span className="inline-flex items-center gap-1 min-w-0 truncate">
-                        <Calendar strokeWidth={1.85} className="w-3.5 h-3.5 text-[#6A000C] shrink-0" />
-                        <span className="truncate">{dateLabel}</span>
-                      </span>
-                    </div>
+                    <span
+                      aria-hidden="true"
+                      className="w-9 h-9 rounded-xl bg-[#6A000C] group-hover:bg-[#480008] text-[#FFFCF6] flex items-center justify-center shrink-0 transition-colors shadow-sm"
+                    >
+                      <ArrowLeft
+                        strokeWidth={2}
+                        className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-0.5"
+                      />
+                    </span>
                   </div>
 
-                  {/* مربع سهم يودي للتقويم */}
-                  <span
-                    aria-hidden="true"
-                    className="w-10 h-10 rounded-xl bg-[#6A000C] group-hover:bg-[#480008] text-[#FFFCF6] flex items-center justify-center shrink-0 transition-colors shadow-sm"
-                  >
-                    <ArrowLeft
-                      strokeWidth={2}
-                      className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-0.5"
+                  {/* خط خفيف تحت العنوان ثم الوقت باليوم والتاريخ وبجانبه العدّاد */}
+                  <div className="w-full pt-2.5 border-t border-[#6A000C]/15 flex items-center justify-between gap-2.5 sm:gap-3">
+                    <span className="inline-flex items-center gap-1.5 text-[11.5px] sm:text-[13px] lg:text-[12px] font-bold text-[#1F0A0C] min-w-0">
+                      <Calendar strokeWidth={1.85} className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#6A000C] shrink-0" />
+                      <span className="leading-snug">{fullDateTime}</span>
+                    </span>
+
+                    <CalendarCountdownRect
+                      title={ev.title}
+                      parts={parts}
+                      endedLabel={endedLabel}
                     />
-                  </span>
+                  </div>
                 </button>
-              </Reveal>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        </Reveal>
       </div>
     </section>
   );

@@ -7,22 +7,22 @@ interface RevealProps {
   className?: string;
   delayMs?: number;
   variant?: RevealVariant;
-  /** عند التفعيل يظهر بموشن هادئ عند أول فتح للموقع حتى إن كان داخل الشاشة */
+  /** reserved for compatibility */
   animateOnMount?: boolean;
-  /** تعطيل الموشن (يُستخدم بعد العودة من صفحات الأقسام كي يعمل مرة واحدة فقط عند أول فتح) */
+  /** تعطيل الموشن (يُستخدم بعد العودة من صفحات الأقسام كي يعمل مرة واحدة فقط) */
   disabled?: boolean;
 }
 
 /**
- * ظهور سينمائي هادئ للبطاقات لأول مرة فقط عند فتح الموقع،
- * مع ضمان عدم إخفاء العناوين أبداً واحترام كامل لـ prefers-reduced-motion.
+ * حركة ظهور تدريجية مشروطة بوجود الزائر ووصول العنصر إلى الشاشة أثناء التمرير:
+ * - لا تبدأ الحركة إلا عندما يصبح العنصر مرئياً أمام الزائر.
+ * - تُعرض مرة واحدة فقط ثم يبقى العنصر ثابتاً وظاهراً دائماً.
  */
 export const Reveal: React.FC<RevealProps> = ({
   children,
   className = '',
   delayMs = 0,
   variant = 'rise',
-  animateOnMount = false,
   disabled = false,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
@@ -37,35 +37,49 @@ export const Reveal: React.FC<RevealProps> = ({
     const el = ref.current;
     if (!el) return;
 
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (typeof window === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       setVisible(true);
       return;
     }
 
-    const rect = el.getBoundingClientRect();
-    const isInitiallyInView = rect.top < window.innerHeight + 60 && rect.bottom > -60;
-    if (isInitiallyInView) {
-      if (animateOnMount) {
-        const raf = window.requestAnimationFrame(() => setVisible(true));
-        return () => window.cancelAnimationFrame(raf);
-      }
-      setVisible(true);
-      return;
-    }
+    let revealed = false;
+    const triggerReveal = () => {
+      if (revealed) return;
+      revealed = true;
+      window.requestAnimationFrame(() => setVisible(true));
+    };
 
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
-          setVisible(true);
+          triggerReveal();
           observer.disconnect();
         }
       },
-      { threshold: 0.01, rootMargin: '60px 0px -10px 0px' }
+      { threshold: 0.08, rootMargin: '0px 0px -36px 0px' }
     );
 
     observer.observe(el);
-    return () => observer.disconnect();
-  }, [animateOnMount, disabled]);
+
+    const onScrollSafety = () => {
+      if (revealed) return;
+      const rect = el.getBoundingClientRect();
+      const atBottom =
+        window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 24;
+      if (rect.top < window.innerHeight - 24 || atBottom) {
+        triggerReveal();
+        observer.disconnect();
+        window.removeEventListener('scroll', onScrollSafety);
+      }
+    };
+
+    window.addEventListener('scroll', onScrollSafety, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', onScrollSafety);
+    };
+  }, [disabled]);
 
   const variantClass =
     variant === 'scale'

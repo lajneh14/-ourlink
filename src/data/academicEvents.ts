@@ -1,10 +1,10 @@
-import type { AcademicEvent, Category } from '../types';
+import type { AcademicEvent, AcademicEventType, Category } from '../types';
 
-export type { AcademicEvent };
+export type { AcademicEvent, AcademicEventType };
 
 /**
  * مصفوفة المواعيد الأكاديمية للفصل الأول 2026/2027 (عدّل أو أضف المواعيد من هنا بسهولة أو من لوحة الإدارة):
- * - يعرض كل موعد عدّاداً تنازلياً مستقلاً (الأيام، الساعات، الدقائق فقط دون ثوانٍ).
+ * - يعرض كل موعد عدّاداً تنازلياً مستقلاً (الأيام والساعات، أو الساعات والدقائق عند تبقي أقل من 24 ساعة).
  * - إذا انتهى تاريخ الموعد مقارنة بالوقت الحالي، يظهر بشكله الهادئ مع شارة "انتهى الموعد" دون عدّاد.
  */
 export const ACADEMIC_EVENTS: AcademicEvent[] = [
@@ -13,6 +13,7 @@ export const ACADEMIC_EVENTS: AcademicEvent[] = [
     title: 'بداية التدريس للفصل الأول',
     targetDate: '2026-10-11T08:00:00',
     description: 'انطلاق المحاضرات والدراسة الفعلية لطلبة كلية الهندسة للفصل الدراسي الأول 2026/2027.',
+    eventType: 'academic',
     isActive: true,
   },
   {
@@ -20,6 +21,7 @@ export const ACADEMIC_EVENTS: AcademicEvent[] = [
     title: 'فترة الامتحانات النصفية (Midterms)',
     targetDate: '2026-11-29T08:00:00',
     description: 'بدء عقد الامتحانات النصفية لمواد الكلية وفق الجداول المعلنة من الأقسام.',
+    eventType: 'academic',
     isActive: true,
   },
   {
@@ -27,6 +29,7 @@ export const ACADEMIC_EVENTS: AcademicEvent[] = [
     title: 'بداية الامتحانات النهائية (Finals)',
     targetDate: '2027-01-23T08:00:00',
     description: 'انطلاق فترة الامتحانات النهائية للفصل الدراسي الأول — استعد مبكراً عبر الملخصات وبنوك الأسئلة.',
+    eventType: 'academic',
     isActive: true,
     pinToTop: true,
   },
@@ -35,6 +38,7 @@ export const ACADEMIC_EVENTS: AcademicEvent[] = [
     title: 'نهاية الامتحانات النهائية',
     targetDate: '2027-02-06T16:00:00',
     description: 'ختام الامتحانات النهائية للفصل الأول وبداية التحضير لإجازة ما بين الفصلين.',
+    eventType: 'academic',
     isActive: true,
     pinToTop: true,
   },
@@ -46,6 +50,20 @@ export interface CountdownParts {
   minutes: number;
   isEnded: boolean;
   totalMs: number;
+}
+
+export function resolveAcademicEventType(event: Pick<AcademicEvent, 'eventType' | 'title' | 'description'>): AcademicEventType {
+  if (event.eventType === 'academic' || event.eventType === 'islamic' || event.eventType === 'holiday') {
+    return event.eventType;
+  }
+  const text = `${event.title || ''} ${event.description || ''}`;
+  if (/رمضان|عيد الفطر|عيد الأضحى|المولد|إسراء|معراج|هجر|عاشوراء|عرفه|عرفة|إسلام|ديني/u.test(text)) {
+    return 'islamic';
+  }
+  if (/عطلة|عطل|إجازة رسمية|استقلال|عمال|رسمية|عطله|رأس السنة/u.test(text)) {
+    return 'holiday';
+  }
+  return 'academic';
 }
 
 export function isCalendarCategory(category?: Pick<Category, 'id' | 'name' | 'showAcademicCalendar'> | null): boolean {
@@ -91,6 +109,21 @@ export function formatAcademicEventDate(targetDateIso: string): string {
     return `${datePart} • ${timePart}`;
   } catch {
     return targetDateIso.replace('T', ' ').slice(0, 16);
+  }
+}
+
+export function formatAcademicEventDayDateShort(targetDateIso: string): string {
+  const date = new Date(targetDateIso);
+  if (Number.isNaN(date.getTime())) return targetDateIso.slice(0, 10);
+
+  try {
+    const weekday = new Intl.DateTimeFormat('ar-JO-u-nu-latn', { weekday: 'long' }).format(date);
+    const day = date.getDate();
+    const month = date.getMonth() + 1;
+    const year = date.getFullYear();
+    return `${weekday} ${day}/${month}/${year}`;
+  } catch {
+    return targetDateIso.slice(0, 10);
   }
 }
 

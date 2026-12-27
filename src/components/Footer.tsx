@@ -207,7 +207,7 @@ export const Footer: React.FC<FooterProps> = ({
     !config.footerBgColor ||
     ['#3A0309', '#62000C', '#5C000B', '#420007', '#3F0007'].includes(rawBgColor.toUpperCase());
   const bgStyle = isDefaultBurgundyBg
-    ? 'linear-gradient(90deg, #420007 0%, #63000C 50%, #420007 100%)'
+    ? 'linear-gradient(90deg, #420007 0%, #4E0008 50%, #420007 100%)'
     : `linear-gradient(135deg, ${rawBgColor} 0%, ${rawBgColor} 100%)`;
 
   const rawNoticeBg = safeHexColor(config.footerNoticeBgColor, '#2E0005');

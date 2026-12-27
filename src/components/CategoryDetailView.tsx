@@ -305,10 +305,33 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
           <span>العودة للرئيسية</span>
         </button>
 
-        <div className="text-xs sm:text-sm font-bold text-[#1F0A0C]/75 flex items-center gap-1.5">
-          <span>الرئيسية</span>
-          <span aria-hidden="true">/</span>
-          <span className="text-[#6A000C] font-black">{category.name}</span>
+        <div className="flex items-center gap-2.5">
+          <div className="text-xs sm:text-sm font-bold text-[#1F0A0C]/75 flex items-center gap-1.5">
+            <span>الرئيسية</span>
+            <span aria-hidden="true">/</span>
+            <span className="text-[#6A000C] font-black">{category.name}</span>
+          </div>
+
+          {(() => {
+            const catFavId = `cat:${category.id}`;
+            const isFav = favourites.includes(catFavId);
+            return (
+              <button
+                type="button"
+                onClick={() => onToggleFavourite(catFavId)}
+                aria-label={isFav ? 'إزالة القسم من المفضلة' : 'إضافة القسم إلى المفضلة'}
+                aria-pressed={isFav}
+                title={isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
+                className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                  isFav
+                    ? 'bg-[#6A000C] border-[#480008] text-[#FFFCF6]'
+                    : 'bg-white/80 border-[#6A000C]/30 text-[#6A000C]/70 hover:text-[#6A000C] hover:border-[#6A000C]/65'
+                }`}
+              >
+                <Heart strokeWidth={1.85} className={`w-3.5 h-3.5 ${isFav ? 'fill-current text-[#FFA800]' : ''}`} />
+              </button>
+            );
+          })()}
         </div>
       </div>
 

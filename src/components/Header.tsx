@@ -74,18 +74,18 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full bg-[linear-gradient(90deg,#420007_0%,#63000C_50%,#420007_100%)] text-[#FFFCF6] border-b border-black transition-shadow duration-200 ${
+      className={`sticky top-0 z-40 w-full bg-[linear-gradient(90deg,#420007_0%,#4E0008_50%,#420007_100%)] text-[#FFFCF6] border-b border-black transition-shadow duration-200 ${
         scrolled ? 'shadow-[0_10px_28px_-10px_rgba(0,0,0,0.45)]' : ''
       }`}
     >
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-[64px] sm:h-[72px] flex items-center justify-between gap-4 sm:gap-8">
-        {/* المنطقة 1: الشعار الأبيض بدون نص + خط عمودي صغير + اسم البوابة */}
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 md:flex-initial">
+      <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-[64px] sm:h-[72px] flex items-center justify-between gap-2 sm:gap-8">
+        {/* المنطقة 1: الشعار الأبيض بدون نص + خط عمودي صغير + اسم البوابة كامل على الهاتف */}
+        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1 md:flex-initial">
           <button
             type="button"
             onClick={onLogoSecretClick}
             aria-label="شعار لجنة كلية الهندسة"
-            className="w-10 h-10 sm:w-11 sm:h-11 shrink-0 p-1 cursor-pointer overflow-visible flex items-center justify-center"
+            className="w-9 h-9 sm:w-11 sm:h-11 shrink-0 p-0.5 sm:p-1 cursor-pointer overflow-visible flex items-center justify-center"
           >
             {(!config.logoUrl ||
               config.logoUrl === PORTAL_CONFIG.logoUrl ||
@@ -108,12 +108,12 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
           <span
             aria-hidden="true"
-            className="h-6 sm:h-7 w-px bg-[#FFFCF6]/40 shrink-0 rounded-full"
+            className="h-5 sm:h-7 w-px bg-[#FFFCF6]/40 shrink-0 rounded-full"
           />
           <button
             type="button"
             onClick={onBrandReset}
-            className="text-[14px] sm:text-[16px] md:text-[17px] lg:text-[18px] font-black text-[#FFFCF6] hover:text-[#FFA800] transition-colors leading-tight text-right whitespace-nowrap truncate min-w-0 cursor-pointer"
+            className="text-[11.5px] min-[380px]:text-[12.5px] min-[420px]:text-[13.5px] sm:text-[16px] md:text-[17px] lg:text-[18px] font-black text-[#FFFCF6] hover:text-[#FFA800] transition-colors leading-[1.2] text-right whitespace-normal sm:whitespace-nowrap cursor-pointer"
           >
             {config.siteTitle || PORTAL_CONFIG.siteTitle}
           </button>
@@ -187,9 +187,9 @@ export const Header: React.FC<HeaderProps> = ({
                 onClick={onOpenMenu}
                 aria-label={config.menuTitle || 'فتح دليل الموقع'}
                 title={config.menuTitle || 'دليل الموقع'}
-                className="h-10 md:h-11 w-10 md:w-auto px-0 md:px-4 shrink-0 rounded-xl bg-[#FFFCF6]/12 hover:bg-[#FFA800] border border-[#3F0007]/80 text-[#FFFCF6] hover:text-[#1F0A0C] inline-flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+                className="h-9 md:h-11 w-9 md:w-auto px-0 md:px-4 shrink-0 rounded-xl bg-[#FFFCF6]/12 hover:bg-[#FFA800] border border-[#3F0007]/80 text-[#FFFCF6] hover:text-[#1F0A0C] inline-flex items-center justify-center gap-2 active:scale-95 transition-all cursor-pointer whitespace-nowrap"
               >
-                <Menu strokeWidth={2} className="w-5 h-5" />
+                <Menu strokeWidth={2} className="w-[18px] h-[18px] sm:w-5 sm:h-5" />
                 <span className="hidden md:inline text-[13px] font-bold whitespace-nowrap">
                   {config.menuTitle || 'دليل الموقع'}
                 </span>

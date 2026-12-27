@@ -470,46 +470,12 @@ body {
   }
 }
 
-.bg-blueprint-beam {
-  background: linear-gradient(
-    90deg,
-    transparent 35%,
-    rgba(255, 168, 0, 0.09) 48%,
-    rgba(255, 249, 239, 0.24) 50%,
-    rgba(255, 168, 0, 0.09) 52%,
-    transparent 65%
-  );
-  animation: blueprintBeamSweep 14s ease-in-out infinite;
-}
-
-@keyframes silkDriftA {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(-14px, 10px, 0) scale(1.03); }
-}
-
-@keyframes silkDriftB {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(15px, -11px, 0) scale(1.025); }
-}
-
-@keyframes silkDriftC {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(-10px, -12px, 0) scale(1.035); }
-}
-
-.bg-silk-drift-a {
-  animation: silkDriftA 30s ease-in-out infinite;
-  will-change: transform;
-}
-
-.bg-silk-drift-b {
-  animation: silkDriftB 36s ease-in-out infinite;
-  will-change: transform;
-}
-
+.bg-blueprint-beam,
+.bg-silk-drift-a,
+.bg-silk-drift-b,
 .bg-silk-drift-c {
-  animation: silkDriftC 32s ease-in-out infinite;
-  will-change: transform;
+  animation: none !important;
+  will-change: auto;
 }
 
 @keyframes introRingDraw {

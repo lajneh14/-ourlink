@@ -8,6 +8,7 @@ import {
   ExternalLink,
   FolderOpen,
   GitBranch,
+  Heart,
   Layers,
   Maximize2,
   Users,
@@ -43,6 +44,8 @@ interface SpecializationsHubViewProps {
   onBackHome: () => void;
   onSelectDepartment: (dept: DepartmentConfig) => void;
   onSelectResource: (res: Resource) => void;
+  favourites?: string[];
+  onToggleFavourite?: (id: string) => void;
 }
 
 export const formatDeptTitle = (name: string): string => {
@@ -61,6 +64,8 @@ export const SpecializationsHubView: React.FC<SpecializationsHubViewProps> = ({
   onBackHome,
   onSelectDepartment,
   onSelectResource,
+  favourites = [],
+  onToggleFavourite,
 }) => {
   const visibleDepartments = departments.filter((d) => d.isActive !== false);
   const title = config.deptHubTitle || 'أقسام كلية الهندسة';
@@ -110,56 +115,81 @@ export const SpecializationsHubView: React.FC<SpecializationsHubViewProps> = ({
       </div>
 
       {visibleDepartments.length > 0 ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 items-stretch auto-rows-fr">
+        <div className="bg-[#F9F1E2] border border-[#6A000C] rounded-[18px] shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] overflow-hidden divide-y divide-[#6A000C]/65">
           {visibleDepartments.map((dept) => {
             const activeSubs = (dept.subSpecializations || []).filter(
               (s) => s.isActive !== false
             );
+            const deptFavId = `dept:${dept.id}`;
+            const isFav = favourites.includes(deptFavId);
             return (
-              <button
+              <div
                 key={dept.id}
-                type="button"
                 onClick={() => onSelectDepartment(dept)}
-                className="portal-card w-full h-full min-h-[210px] p-5 text-right flex flex-col gap-4 cursor-pointer group"
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectDepartment(dept);
+                  }
+                }}
+                className="w-full px-4 sm:px-6 pt-4 sm:pt-5 pb-2.5 sm:pb-3 text-right flex flex-col hover:bg-[#F3E6D1] transition-colors cursor-pointer group"
               >
-                <div className="flex-1 flex flex-col gap-3">
-                  <div className="flex items-center gap-3 min-h-[44px]">
-                    <div className="w-10 h-10 rounded-[10px] bg-[#6A000C] text-white flex items-center justify-center shrink-0">
-                      <AnimatedDepartmentIcon type={dept.icon} className="w-5 h-5" />
-                    </div>
-                    <h3 className="text-base font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug">
+                <div className="flex items-center justify-between gap-4">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <h3 className="text-[15px] sm:text-base font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug">
                       {formatDeptTitle(dept.name)}
                     </h3>
+                    {showDescriptions && isRealText(dept.description) && (
+                      <p className="text-xs sm:text-[13px] font-medium text-[#5C5253] leading-relaxed">
+                        {dept.description}
+                      </p>
+                    )}
+                    {activeSubs.length > 0 ? (
+                      <ul className="space-y-0.5 text-xs sm:text-[13px] font-medium text-[#5C5253] leading-relaxed">
+                        {activeSubs.map((s) => (
+                          <li key={s.id} className="flex items-start gap-1.5">
+                            <span aria-hidden="true" className="shrink-0 font-bold text-[#6A000C]">-</span>
+                            <span>{s.name}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-xs sm:text-[13px] font-medium text-[#5C5253] leading-relaxed">
+                        {noSubsText}
+                      </p>
+                    )}
                   </div>
-                  {activeSubs.length > 0 ? (
-                    <ul className="space-y-1 text-[11px] sm:text-xs font-medium text-[#5C5253]/75 leading-relaxed">
-                      {activeSubs.map((s) => (
-                        <li key={s.id} className="flex items-start gap-1.5">
-                          <span aria-hidden="true" className="shrink-0">-</span>
-                          <span>{s.name}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="text-[11px] sm:text-xs font-medium text-[#5C5253]/75 leading-relaxed">
-                      {noSubsText}
-                    </p>
-                  )}
-                  {showDescriptions && isRealText(dept.description) && (
-                    <p className="text-xs text-[#1F0A0C]/75 line-clamp-2 leading-relaxed">
-                      {dept.description}
-                    </p>
-                  )}
-                </div>
 
-                <div className="mt-auto shrink-0 flex items-center justify-between text-xs pt-2.5 border-t border-[#6A000C]/60 text-[#1F0A0C]/80 font-bold">
-                  <span>عرض التخصصات</span>
                   <ArrowLeft
-                    strokeWidth={1.8}
-                    className="w-4 h-4 text-[#6A000C] transition-transform duration-150 group-hover:-translate-x-1"
+                    strokeWidth={1.9}
+                    className="w-5 h-5 text-[#6A000C] shrink-0 transition-transform duration-150 group-hover:-translate-x-1.5"
                   />
                 </div>
-              </button>
+
+                {onToggleFavourite && (
+                  <div className="flex justify-end -mx-1 mt-0.5">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleFavourite(deptFavId);
+                      }}
+                      aria-label={isFav ? 'إزالة القسم من المفضلة' : 'إضافة القسم إلى المفضلة'}
+                      aria-pressed={isFav}
+                      title={isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
+                      className={`w-6 h-6 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+                        isFav
+                          ? 'text-[#6A000C]'
+                          : 'text-[#6A000C]/40 hover:text-[#6A000C] hover:bg-[#6A000C]/8'
+                      }`}
+                    >
+                      <Heart strokeWidth={1.85} className={`w-3.5 h-3.5 ${isFav ? 'fill-[#6A000C]' : ''}`} />
+                    </button>
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>
@@ -214,6 +244,8 @@ interface DepartmentDetailViewProps {
   onSelectSub: (sub: SubSpecializationConfig | null) => void;
   onBack: () => void;
   onBackToHub?: () => void;
+  favourites?: string[];
+  onToggleFavourite?: (id: string) => void;
 }
 
 /**
@@ -229,6 +261,8 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
   onSelectSub,
   onBack,
   onBackToHub,
+  favourites = [],
+  onToggleFavourite,
 }) => {
   const activeSubs = (department.subSpecializations || []).filter(
     (s) => s.isActive !== false
@@ -313,28 +347,49 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
             )}
           </div>
 
-          <div className="text-xs sm:text-sm font-bold text-[#1F0A0C]/75 flex items-center gap-1.5">
-            <span>{config.deptHubTitle || 'أقسام كلية الهندسة'}</span>
-            <span aria-hidden="true">/</span>
-            <span className="text-[#6A000C] font-black">{deptHeading}</span>
+          <div className="flex items-center gap-2.5">
+            <div className="text-xs sm:text-sm font-bold text-[#1F0A0C]/75 flex items-center gap-1.5">
+              <span>{config.deptHubTitle || 'أقسام كلية الهندسة'}</span>
+              <span aria-hidden="true">/</span>
+              <span className="text-[#6A000C] font-black">{deptHeading}</span>
+            </div>
+
+            {onToggleFavourite && (() => {
+              const deptFavId = `dept:${department.id}`;
+              const isFav = favourites.includes(deptFavId);
+              return (
+                <button
+                  type="button"
+                  onClick={() => onToggleFavourite(deptFavId)}
+                  aria-label={isFav ? 'إزالة القسم من المفضلة' : 'إضافة القسم إلى المفضلة'}
+                  aria-pressed={isFav}
+                  title={isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
+                  className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                    isFav
+                      ? 'bg-[#6A000C] border-[#480008] text-[#FFFCF6]'
+                      : 'bg-white/80 border-[#6A000C]/30 text-[#6A000C]/70 hover:text-[#6A000C] hover:border-[#6A000C]/65'
+                  }`}
+                >
+                  <Heart strokeWidth={1.85} className={`w-3.5 h-3.5 ${isFav ? 'fill-current text-[#FFA800]' : ''}`} />
+                </button>
+              );
+            })()}
           </div>
         </div>
 
-        <div className="space-y-2 pb-5 border-b border-[#6A000C]/60">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-[12px] bg-[#6A000C] text-white flex items-center justify-center shrink-0">
-              <AnimatedDepartmentIcon type={department.icon} className="w-7 h-7" />
-            </div>
-            <div>
-              <div className="inline-block">
-                <h2 className="text-xl sm:text-2xl font-black text-[#1F0A0C]">
-                  {deptHeading}
-                </h2>
-                <div
-                  className="w-full h-[3px] bg-[#FFA800] mt-1.5 section-underline-grow"
-                  aria-hidden="true"
-                />
-              </div>
+        <div className="flex items-center gap-3.5 pb-5 border-b border-[#6A000C]/60">
+          <div className="w-12 h-12 rounded-[12px] bg-[#6A000C] text-white flex items-center justify-center shrink-0">
+            <AnimatedDepartmentIcon type={department.icon} className="w-7 h-7" />
+          </div>
+          <div>
+            <div className="inline-block">
+              <h2 className="text-xl sm:text-2xl font-black text-[#1F0A0C]">
+                {deptHeading}
+              </h2>
+              <div
+                className="w-full h-[3px] bg-[#FFA800] mt-1.5 section-underline-grow"
+                aria-hidden="true"
+              />
             </div>
           </div>
         </div>
@@ -350,41 +405,67 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
           </div>
 
           {activeSubs.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 items-stretch">
-              {activeSubs.map((sub) => (
-                <button
-                  key={sub.id}
-                  type="button"
-                  onClick={() => {
-                    onSelectSub(sub);
-                  }}
-                  className="portal-card w-full h-full min-h-[128px] p-5 text-right flex flex-col justify-between gap-4 cursor-pointer group"
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-start gap-3">
-                      <div className="w-9 h-9 rounded-[10px] bg-[#6A000C] text-white flex items-center justify-center shrink-0 mt-0.5">
-                        <AnimatedDepartmentIcon type={department.icon} className="w-5 h-5" />
+            <div className="bg-[#F9F1E2] border border-[#6A000C] rounded-[18px] shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] overflow-hidden divide-y divide-[#6A000C]/65">
+              {activeSubs.map((sub) => {
+                const subDesc = isRealText(sub.description)
+                  ? sub.description
+                  : subCtaLabel;
+                const subFavId = `sub:${department.id}:${sub.id}`;
+                const isFav = favourites.includes(subFavId);
+                return (
+                  <div
+                    key={sub.id}
+                    onClick={() => onSelectSub(sub)}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onSelectSub(sub);
+                      }
+                    }}
+                    className="w-full px-4 sm:px-6 pt-4 sm:pt-5 pb-2.5 sm:pb-3 text-right flex flex-col hover:bg-[#F3E6D1] transition-colors cursor-pointer group"
+                  >
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <h4 className="text-[15px] sm:text-base font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug">
+                          {sub.name}
+                        </h4>
+                        <p className="text-xs sm:text-[13px] font-medium text-[#5C5253] leading-relaxed line-clamp-2">
+                          {subDesc}
+                        </p>
                       </div>
-                      <h4 className="text-base font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug pt-1">
-                        {sub.name}
-                      </h4>
+
+                      <ArrowLeft
+                        strokeWidth={1.9}
+                        className="w-5 h-5 text-[#6A000C] shrink-0 transition-transform duration-150 group-hover:-translate-x-1.5"
+                      />
                     </div>
-                    {showDescriptions && isRealText(sub.description) && (
-                      <p className="text-xs sm:text-[13px] text-[#1F0A0C]/75 line-clamp-2 leading-relaxed">
-                        {sub.description}
-                      </p>
+
+                    {onToggleFavourite && (
+                      <div className="flex justify-end -mx-1 mt-0.5">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onToggleFavourite(subFavId);
+                          }}
+                          aria-label={isFav ? 'إزالة التخصص من المفضلة' : 'إضافة التخصص إلى المفضلة'}
+                          aria-pressed={isFav}
+                          title={isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
+                          className={`w-6 h-6 rounded-md flex items-center justify-center transition-colors cursor-pointer ${
+                            isFav
+                              ? 'text-[#6A000C]'
+                              : 'text-[#6A000C]/40 hover:text-[#6A000C] hover:bg-[#6A000C]/8'
+                          }`}
+                        >
+                          <Heart strokeWidth={1.85} className={`w-3.5 h-3.5 ${isFav ? 'fill-[#6A000C]' : ''}`} />
+                        </button>
+                      </div>
                     )}
                   </div>
-
-                  <div className="flex items-center justify-between text-xs pt-2.5 border-t border-[#6A000C]/60 text-[#6A000C] font-bold">
-                    <span>{subCtaLabel}</span>
-                    <ArrowLeft
-                      strokeWidth={1.8}
-                      className="w-4 h-4 transition-transform duration-150 group-hover:-translate-x-1"
-                    />
-                  </div>
-                </button>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <div className="portal-card p-8 sm:p-10 text-center space-y-2">
@@ -875,35 +956,58 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-2.5">
-        <button
-          type="button"
-          onClick={() => {
-            if (selectedSub) {
-              onSelectSub(null);
-            } else {
-              onBack();
-            }
-          }}
-          className="min-h-[44px] px-4 rounded-[10px] bg-white border border-[#6A000C]/65 hover:bg-[#6A000C] hover:text-[#FFFBF5] text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer group"
-        >
-          <ArrowRight
-            strokeWidth={1.7}
-            className="w-4 h-4 text-[#6A000C] group-hover:text-[#FFA800] transition-colors"
-          />
-          <span>{`العودة إلى ${deptHeading}`}</span>
-        </button>
-
-        {onBackToHub && (
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            onClick={onBackToHub}
-            className="min-h-[44px] px-4 rounded-[10px] bg-white border border-[#6A000C]/65 hover:bg-[#440007]/8 text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer"
+            onClick={() => {
+              if (selectedSub) {
+                onSelectSub(null);
+              } else {
+                onBack();
+              }
+            }}
+            className="min-h-[44px] px-4 rounded-[10px] bg-white border border-[#6A000C]/65 hover:bg-[#6A000C] hover:text-[#FFFBF5] text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer group"
           >
-            <Layers strokeWidth={1.7} className="w-4 h-4 text-[#6A000C]" />
-            <span>{config.deptHubTitle || 'أقسام كلية الهندسة'}</span>
+            <ArrowRight
+              strokeWidth={1.7}
+              className="w-4 h-4 text-[#6A000C] group-hover:text-[#FFA800] transition-colors"
+            />
+            <span>{`العودة إلى ${deptHeading}`}</span>
           </button>
-        )}
+
+          {onBackToHub && (
+            <button
+              type="button"
+              onClick={onBackToHub}
+              className="min-h-[44px] px-4 rounded-[10px] bg-white border border-[#6A000C]/65 hover:bg-[#440007]/8 text-sm font-bold text-[#1F0A0C] inline-flex items-center gap-2 transition-colors cursor-pointer"
+            >
+              <Layers strokeWidth={1.7} className="w-4 h-4 text-[#6A000C]" />
+              <span>{config.deptHubTitle || 'أقسام كلية الهندسة'}</span>
+            </button>
+          )}
+        </div>
+
+        {onToggleFavourite && selectedSub && (() => {
+          const subFavId = `sub:${department.id}:${selectedSub.id}`;
+          const isFav = favourites.includes(subFavId);
+          return (
+            <button
+              type="button"
+              onClick={() => onToggleFavourite(subFavId)}
+              aria-label={isFav ? 'إزالة التخصص من المفضلة' : 'إضافة التخصص إلى المفضلة'}
+              aria-pressed={isFav}
+              title={isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'}
+              className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
+                isFav
+                  ? 'bg-[#6A000C] border-[#480008] text-[#FFFCF6]'
+                  : 'bg-white/80 border-[#6A000C]/30 text-[#6A000C]/70 hover:text-[#6A000C] hover:border-[#6A000C]/65'
+              }`}
+            >
+              <Heart strokeWidth={1.85} className={`w-3.5 h-3.5 ${isFav ? 'fill-current text-[#FFA800]' : ''}`} />
+            </button>
+          );
+        })()}
       </div>
 
       {/* بطاقة معلومات التخصص المختار */}

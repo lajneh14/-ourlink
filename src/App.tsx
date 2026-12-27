@@ -626,7 +626,7 @@ export default function App() {
 
         <main className="relative z-10 flex-1 w-full">
           {/* لافتة الموقع تحت الصيانة */}
-          <section className="relative w-full overflow-hidden bg-[linear-gradient(90deg,#420007_0%,#63000C_50%,#420007_100%)] text-[#FFFCF6] border-b border-black">
+          <section className="relative w-full overflow-hidden bg-[linear-gradient(90deg,#420007_0%,#4E0008_50%,#420007_100%)] text-[#FFFCF6] border-b border-black">
             <HeroMarqueeBg enableBlueprint={config.fxEnableBlueprintHero !== false} />
             <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 text-center space-y-4">
               <div className="w-16 h-16 mx-auto rounded-2xl bg-[#440007] border border-[#FFA800]/60 flex items-center justify-center shadow-lg">
@@ -651,30 +651,40 @@ export default function App() {
                   </h2>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-stretch">
-                  {displayedSocialLinks.map((soc) => (
-                    <a
-                      key={soc.id}
-                      href={soc.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => db.trackSocialClick(soc.id, soc.title)}
-                      className="portal-card min-h-[78px] p-4 sm:px-5 flex items-center justify-between gap-3 group"
-                    >
-                      <div className="flex items-center gap-3.5 min-w-0">
-                        <span className="w-11 h-11 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
-                          {renderPlatformBrandIcon(soc.icon, soc.title)}
-                        </span>
-                        <span className="text-sm sm:text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors truncate">
-                          {soc.title}
-                        </span>
-                      </div>
-                      <ArrowLeft
-                        strokeWidth={1.75}
-                        className="w-4 h-4 sm:w-5 sm:h-5 text-[#6A000C] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
-                      />
-                    </a>
-                  ))}
+                <div className="bg-[#F9F1E2] border border-[#6A000C] rounded-[18px] shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] overflow-hidden">
+                  <div className="flex flex-col divide-y divide-[#6A000C]/65 sm:divide-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3">
+                    {displayedSocialLinks.map((soc, idx) => (
+                      <a
+                        key={soc.id}
+                        href={soc.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => db.trackSocialClick(soc.id, soc.title)}
+                        className={`min-h-[70px] sm:min-h-[78px] py-3.5 px-4 sm:p-4 sm:px-5 flex items-center justify-between gap-3 group hover:bg-[#F3E6D1] transition-colors ${
+                          idx >= 2 ? 'sm:border-t sm:border-[#6A000C]/25' : ''
+                        } ${
+                          idx % 2 === 1 ? 'sm:border-r sm:border-[#6A000C]/25' : ''
+                        } ${
+                          idx >= 3 ? 'lg:border-t lg:border-[#6A000C]/25' : 'lg:border-t-0'
+                        } ${
+                          idx % 3 !== 0 ? 'lg:border-r lg:border-[#6A000C]/25' : 'lg:border-r-0'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                            {renderPlatformBrandIcon(soc.icon, soc.title)}
+                          </span>
+                          <span className="text-sm sm:text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors truncate">
+                            {soc.title}
+                          </span>
+                        </div>
+                        <ArrowLeft
+                          strokeWidth={1.75}
+                          className="w-4 h-4 sm:w-5 sm:h-5 text-[#6A000C] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
+                        />
+                      </a>
+                    ))}
+                  </div>
                 </div>
               </div>
             </section>
@@ -969,20 +979,145 @@ export default function App() {
                 <span>العودة</span>
               </button>
             </div>
-            {favourites.length === 0 ? (
-              <div className="portal-card p-10 text-center text-sm text-[#5C5253]">
-                لم تحفظ أي ملف في المفضلة بعد.
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {resources
+            {(() => {
+              const favCategories = activeCategories.filter((c) =>
+                favourites.includes(`cat:${c.id}`)
+              );
+              const favDepts = configuredDepartments.filter((d) =>
+                favourites.includes(`dept:${d.id}`)
+              );
+              const favSubs = configuredDepartments.flatMap((d) =>
+                (d.subSpecializations || [])
                   .filter(
-                    (r) =>
-                      favourites.includes(r.id) &&
-                      r.isAvailable !== false &&
-                      activeCategoryIds.has(r.categoryId)
+                    (s) =>
+                      s.isActive !== false &&
+                      favourites.includes(`sub:${d.id}:${s.id}`)
                   )
-                  .map((res) => (
+                  .map((sub) => ({ dept: d, sub }))
+              );
+              const favResources = resources.filter(
+                (r) =>
+                  favourites.includes(r.id) &&
+                  r.isAvailable !== false &&
+                  activeCategoryIds.has(r.categoryId)
+              );
+              const totalFavs =
+                favCategories.length +
+                favDepts.length +
+                favSubs.length +
+                favResources.length;
+
+              if (totalFavs === 0) {
+                return (
+                  <div className="portal-card p-10 text-center text-sm text-[#5C5253]">
+                    لم تحفظ أي عنصر في المفضلة بعد.
+                  </div>
+                );
+              }
+
+              return (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {favCategories.map((cat) => (
+                    <div key={`fav-cat-${cat.id}`} className="portal-card p-5 flex flex-col justify-between gap-4">
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-xs font-bold text-[#6A000C]">قسم</span>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleFavourite(`cat:${cat.id}`)}
+                            aria-label="إزالة من المفضلة"
+                            className="min-w-[44px] min-h-[44px] -m-2 flex items-center justify-center text-[#6A000C] cursor-pointer"
+                          >
+                            <Heart strokeWidth={1.75} className="w-4 h-4 fill-[#6A000C]" />
+                          </button>
+                        </div>
+                        <h3 className="text-base font-bold text-[#1F0A0C]">{cat.name}</h3>
+                        {cat.description && (
+                          <p className="text-xs text-[#5C5253] mt-1.5 line-clamp-2 leading-relaxed">
+                            {cat.description}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenCategory(cat)}
+                        className="btn-burgundy min-h-[44px] w-full text-sm font-bold cursor-pointer"
+                      >
+                        فتح القسم
+                      </button>
+                    </div>
+                  ))}
+
+                  {favDepts.map((dept) => (
+                    <div key={`fav-dept-${dept.id}`} className="portal-card p-5 flex flex-col justify-between gap-4">
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-xs font-bold text-[#6A000C]">قسم هندسي</span>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleFavourite(`dept:${dept.id}`)}
+                            aria-label="إزالة من المفضلة"
+                            className="min-w-[44px] min-h-[44px] -m-2 flex items-center justify-center text-[#6A000C] cursor-pointer"
+                          >
+                            <Heart strokeWidth={1.75} className="w-4 h-4 fill-[#6A000C]" />
+                          </button>
+                        </div>
+                        <h3 className="text-base font-bold text-[#1F0A0C]">
+                          {formatDeptTitle(dept.name)}
+                        </h3>
+                        {dept.description && (
+                          <p className="text-xs text-[#5C5253] mt-1.5 line-clamp-2 leading-relaxed">
+                            {dept.description}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenDepartment(dept, false)}
+                        className="btn-burgundy min-h-[44px] w-full text-sm font-bold cursor-pointer"
+                      >
+                        عرض القسم
+                      </button>
+                    </div>
+                  ))}
+
+                  {favSubs.map(({ dept, sub }) => (
+                    <div
+                      key={`fav-sub-${dept.id}-${sub.id}`}
+                      className="portal-card p-5 flex flex-col justify-between gap-4"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-xs font-bold text-[#6A000C]">
+                            تخصص · {formatDeptTitle(dept.name)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleFavourite(`sub:${dept.id}:${sub.id}`)}
+                            aria-label="إزالة من المفضلة"
+                            className="min-w-[44px] min-h-[44px] -m-2 flex items-center justify-center text-[#6A000C] cursor-pointer"
+                          >
+                            <Heart strokeWidth={1.75} className="w-4 h-4 fill-[#6A000C]" />
+                          </button>
+                        </div>
+                        <h3 className="text-base font-bold text-[#1F0A0C]">{sub.name}</h3>
+                        {sub.description && (
+                          <p className="text-xs text-[#5C5253] mt-1.5 line-clamp-2 leading-relaxed">
+                            {sub.description}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleOpenDepartment(dept, false, sub)}
+                        className="btn-burgundy min-h-[44px] w-full text-sm font-bold cursor-pointer"
+                      >
+                        عرض التخصص
+                      </button>
+                    </div>
+                  ))}
+
+                  {favResources.map((res) => (
                     <div key={res.id} className="portal-card p-5 flex flex-col justify-between gap-4">
                       <div>
                         <div className="flex items-center justify-between mb-2">
@@ -1012,8 +1147,9 @@ export default function App() {
                       </button>
                     </div>
                   ))}
-              </div>
-            )}
+                </div>
+              );
+            })()}
           </section>
         ) : selectedDepartment ? (
           /* واجهة القسم الهندسي المختار */
@@ -1048,6 +1184,8 @@ export default function App() {
                 }
               }}
               onBackToHub={() => handleOpenSpecializationsHub('exit')}
+              favourites={favourites}
+              onToggleFavourite={handleToggleFavourite}
             />
           </section>
         ) : showSpecializationsHub ? (
@@ -1071,6 +1209,8 @@ export default function App() {
               }
               onSelectDepartment={(dept) => handleOpenDepartment(dept, true)}
               onSelectResource={(res) => handleOpenResource(res)}
+              favourites={favourites}
+              onToggleFavourite={handleToggleFavourite}
             />
           </section>
         ) : selectedCategory ? (
@@ -1099,7 +1239,7 @@ export default function App() {
           /* ======================== الصفحة الرئيسية 60-30-10 ======================== */
           <>
             {/* 1) قسم البداية (Hero) المندمج لونياً مع الهيدر */}
-            <section className="relative z-10 w-full overflow-hidden bg-[linear-gradient(90deg,#420007_0%,#63000C_50%,#420007_100%)] text-[#FFFCF6] border-b border-[#2E0005]">
+            <section className="relative z-10 w-full overflow-hidden bg-[linear-gradient(90deg,#420007_0%,#4E0008_50%,#420007_100%)] text-[#FFFCF6] border-b border-[#2E0005]">
               <HeroMarqueeBg enableBlueprint={config.fxEnableBlueprintHero !== false} />
 
               <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-13">
@@ -1222,40 +1362,39 @@ export default function App() {
                     </div>
                   </Reveal>
 
-                  <div
-                    className={`grid gap-5 items-stretch ${
-                      config.showGpaCalculator !== false && config.showLoansCalculator !== false
-                        ? 'grid-cols-1 md:grid-cols-2'
-                        : 'grid-cols-1 max-w-2xl'
-                    }`}
-                  >
-                    {/* Spotlight 1: حاسبة المعدل الجامعي */}
-                    {config.showGpaCalculator !== false && (
-                      <Reveal variant="slide-right" delayMs={40} disabled={hasExitedHomeOnce} className="h-full">
-                        <TiltCard enabled={tiltEnabled} className="h-full">
-                          <a
-                            href={gpaUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => {
-                              db.trackCalculatorUsage('gpa');
-                              if (typeof navigator !== 'undefined' && !navigator.onLine) {
-                                e.preventDefault();
-                                setShowOfflineGpa(true);
-                              }
-                            }}
-                            className="calc-banner relative overflow-hidden w-full h-full min-h-[88px] sm:min-h-[96px] bg-[linear-gradient(135deg,#480008_0%,#6A000C_62%,#440007_100%)] text-[#FFFCF6] border border-[#3F0007] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-center group"
-                          >
-                            {/* نقاط ذهبية متباعدة وخفيفة في الخلفية */}
+                  {(() => {
+                    const showGpa = config.showGpaCalculator !== false;
+                    const showLoans = config.showLoansCalculator !== false;
+                    const hasBoth = showGpa && showLoans;
+
+                    const renderGpaLink = (isDesktopCard: boolean) => (
+                      <a
+                        href={gpaUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={(e) => {
+                          db.trackCalculatorUsage('gpa');
+                          if (typeof navigator !== 'undefined' && !navigator.onLine) {
+                            e.preventDefault();
+                            setShowOfflineGpa(true);
+                          }
+                        }}
+                        className={
+                          isDesktopCard
+                            ? 'calc-banner relative overflow-hidden w-full h-full min-h-[104px] bg-[linear-gradient(135deg,#480008_0%,#6A000C_62%,#440007_100%)] text-[#FFFCF6] border border-[#3F0007] px-6 py-5 flex flex-col justify-center group'
+                            : 'w-full min-h-[92px] px-4 py-4 flex items-center justify-between gap-3 hover:bg-white/[0.04] transition-colors group'
+                        }
+                      >
+                        {isDesktopCard && (
+                          <>
                             <div
                               aria-hidden="true"
                               className="pointer-events-none absolute inset-0 calc-golden-dots opacity-55"
                             />
-                            {/* حركة أشكال هندسية بسيطة وهادئة */}
                             <svg
                               aria-hidden="true"
                               viewBox="0 0 180 180"
-                              className="pointer-events-none absolute -bottom-12 -left-10 w-36 h-36 geo-drift-slow"
+                              className="pointer-events-none absolute -bottom-12 -left-10 w-36 h-36 opacity-70"
                             >
                               <circle
                                 cx="90"
@@ -1272,49 +1411,49 @@ export default function App() {
                                 strokeWidth="1.1"
                               />
                             </svg>
+                          </>
+                        )}
+                        <div className={isDesktopCard ? 'relative z-10 flex items-center justify-between gap-4' : 'contents'}>
+                          <div className="min-w-0 space-y-1 flex-1">
+                            <h3 className="text-[clamp(0.95rem,3.6vw,1.18rem)] font-black text-white leading-tight whitespace-nowrap truncate">
+                              {gpaTitle}
+                            </h3>
+                            <p className="text-xs sm:text-[13px] text-[#FFFCF6]/85 leading-snug">
+                              {gpaDesc}
+                            </p>
+                          </div>
 
-                            <div className="relative z-10 flex items-center justify-between gap-3 sm:gap-4">
-                              <div className="min-w-0 space-y-1 flex-1">
-                                <h3 className="text-[clamp(0.95rem,3.6vw,1.18rem)] font-black text-white leading-tight whitespace-nowrap truncate">
-                                  {gpaTitle}
-                                </h3>
-                                <p className="text-xs sm:text-[13px] text-[#FFFCF6]/85 leading-snug">
-                                  {gpaDesc}
-                                </p>
-                              </div>
+                          <span className="self-center shrink-0 min-h-[38px] px-4 sm:px-5 rounded-xl bg-[#FFFCF6] group-hover:bg-[#FFA800] text-[#480008] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
+                            {gpaCta}
+                          </span>
+                        </div>
+                      </a>
+                    );
 
-                              <span className="self-center shrink-0 min-h-[38px] px-4 sm:px-5 rounded-xl bg-[#FFFCF6] group-hover:bg-[#FFA800] text-[#480008] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
-                                {gpaCta}
-                              </span>
-                            </div>
-                          </a>
-                        </TiltCard>
-                      </Reveal>
-                    )}
-
-                    {/* Spotlight 2: حاسبة نقاط القروض والمنح */}
-                    {config.showLoansCalculator !== false && (
-                      <Reveal variant="slide-left" delayMs={110} disabled={hasExitedHomeOnce} className="h-full">
-                        <TiltCard enabled={tiltEnabled} className="h-full">
-                          <a
-                            href={loansUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() => {
-                              db.trackCalculatorUsage('loans');
-                            }}
-                            className="calc-banner relative overflow-hidden w-full h-full min-h-[88px] sm:min-h-[96px] bg-[linear-gradient(135deg,#480008_0%,#6A000C_62%,#440007_100%)] text-[#FFFCF6] border border-[#3F0007] px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col justify-center group"
-                          >
-                            {/* نقاط ذهبية متباعدة وخفيفة في الخلفية */}
+                    const renderLoansLink = (isDesktopCard: boolean) => (
+                      <a
+                        href={loansUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => {
+                          db.trackCalculatorUsage('loans');
+                        }}
+                        className={
+                          isDesktopCard
+                            ? 'calc-banner relative overflow-hidden w-full h-full min-h-[104px] bg-[linear-gradient(135deg,#480008_0%,#6A000C_62%,#440007_100%)] text-[#FFFCF6] border border-[#3F0007] px-6 py-5 flex flex-col justify-center group'
+                            : 'w-full min-h-[92px] px-4 py-4 flex items-center justify-between gap-3 hover:bg-white/[0.04] transition-colors group'
+                        }
+                      >
+                        {isDesktopCard && (
+                          <>
                             <div
                               aria-hidden="true"
                               className="pointer-events-none absolute inset-0 calc-golden-dots opacity-55"
                             />
-                            {/* حركة أشكال هندسية بسيطة وهادئة */}
                             <svg
                               aria-hidden="true"
                               viewBox="0 0 180 180"
-                              className="pointer-events-none absolute -bottom-12 -left-10 w-36 h-36 geo-drift-reverse"
+                              className="pointer-events-none absolute -bottom-12 -left-10 w-36 h-36 opacity-70"
                             >
                               <circle
                                 cx="90"
@@ -1337,26 +1476,91 @@ export default function App() {
                                 strokeWidth="1.2"
                               />
                             </svg>
+                          </>
+                        )}
+                        <div className={isDesktopCard ? 'relative z-10 flex items-center justify-between gap-4' : 'contents'}>
+                          <div className="min-w-0 space-y-1 flex-1">
+                            <h3 className="text-[clamp(0.95rem,3.6vw,1.18rem)] font-black text-white leading-tight whitespace-nowrap truncate">
+                              {loansTitle}
+                            </h3>
+                            <p className="text-xs sm:text-[13px] text-[#FFFCF6]/85 leading-snug">
+                              {loansDesc}
+                            </p>
+                          </div>
 
-                            <div className="relative z-10 flex items-center justify-between gap-3 sm:gap-4">
-                              <div className="min-w-0 space-y-1 flex-1">
-                                <h3 className="text-[clamp(0.95rem,3.6vw,1.18rem)] font-black text-white leading-tight whitespace-nowrap truncate">
-                                  {loansTitle}
-                                </h3>
-                                <p className="text-xs sm:text-[13px] text-[#FFFCF6]/85 leading-snug">
-                                  {loansDesc}
-                                </p>
+                          <span className="self-center shrink-0 min-h-[38px] px-4 sm:px-5 rounded-xl bg-[#FFFCF6] group-hover:bg-[#FFA800] text-[#480008] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
+                            {loansCta}
+                          </span>
+                        </div>
+                      </a>
+                    );
+
+                    return (
+                      <>
+                        {/* عرض الهاتف: بطاقة خمرية واحدة موحّدة مفصولة بخط */}
+                        <div className="md:hidden">
+                          <Reveal variant="scale" delayMs={40} disabled={hasExitedHomeOnce}>
+                            <div className="calc-banner relative overflow-hidden w-full bg-[linear-gradient(135deg,#480008_0%,#6A000C_62%,#440007_100%)] text-[#FFFCF6] border border-[#3F0007]">
+                              <div
+                                aria-hidden="true"
+                                className="pointer-events-none absolute inset-0 calc-golden-dots opacity-55"
+                              />
+                              <svg
+                                aria-hidden="true"
+                                viewBox="0 0 180 180"
+                                className="pointer-events-none absolute -bottom-12 -left-10 w-36 h-36 opacity-70"
+                              >
+                                <circle
+                                  cx="90"
+                                  cy="90"
+                                  r="64"
+                                  fill="none"
+                                  stroke="rgba(255, 168, 0, 0.16)"
+                                  strokeWidth="1.2"
+                                />
+                                <polygon
+                                  points="90,46 134,90 90,134 46,90"
+                                  fill="none"
+                                  stroke="rgba(255, 249, 239, 0.14)"
+                                  strokeWidth="1.1"
+                                />
+                              </svg>
+                              <div
+                                className={`relative z-10 ${
+                                  hasBoth ? 'divide-y divide-[#FFFCF6]/30' : 'block'
+                                }`}
+                              >
+                                {showGpa && renderGpaLink(false)}
+                                {showLoans && renderLoansLink(false)}
                               </div>
-
-                              <span className="self-center shrink-0 min-h-[38px] px-4 sm:px-5 rounded-xl bg-[#FFFCF6] group-hover:bg-[#FFA800] text-[#480008] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
-                                {loansCta}
-                              </span>
                             </div>
-                          </a>
-                        </TiltCard>
-                      </Reveal>
-                    )}
-                  </div>
+                          </Reveal>
+                        </div>
+
+                        {/* عرض اللابتوب: بطاقتان منفصلتان جنباً إلى جنب */}
+                        <div
+                          className={`hidden md:grid gap-5 items-stretch ${
+                            hasBoth ? 'md:grid-cols-2' : 'md:grid-cols-1 max-w-2xl'
+                          }`}
+                        >
+                          {showGpa && (
+                            <Reveal variant="slide-right" delayMs={40} disabled={hasExitedHomeOnce} className="h-full">
+                              <TiltCard enabled={tiltEnabled} className="h-full">
+                                {renderGpaLink(true)}
+                              </TiltCard>
+                            </Reveal>
+                          )}
+                          {showLoans && (
+                            <Reveal variant="slide-left" delayMs={110} disabled={hasExitedHomeOnce} className="h-full">
+                              <TiltCard enabled={tiltEnabled} className="h-full">
+                                {renderLoansLink(true)}
+                              </TiltCard>
+                            </Reveal>
+                          )}
+                        </div>
+                      </>
+                    );
+                  })()}
                 </div>
               </section>
             )}
@@ -1423,7 +1627,7 @@ export default function App() {
               </section>
             )}
 
-            {/* 6) الصفحات والجروبات الرسمية: قائمة بفواصل خمرية على الهاتف وبطاقات أفقية على الشاشات الأكبر */}
+            {/* 6) الصفحات والجروبات الرسمية: جميع الروابط داخل بطاقة بيج واحدة متكاملة */}
             {showOfficialLinks && displayedSocialLinks.length > 0 && (
               <section id="official-links" className="relative z-10 w-full bg-transparent pt-6 pb-14 sm:pt-8 sm:pb-16 scroll-mt-24">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
@@ -1440,22 +1644,21 @@ export default function App() {
                     </div>
                   </Reveal>
 
-                  <div className="flex flex-col divide-y divide-[#6A000C] sm:divide-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-4 lg:gap-5 items-stretch">
-                    {displayedSocialLinks.map((soc, idx) => (
-                      <Reveal
-                        key={soc.id}
-                        variant={idx % 2 === 0 ? 'slide-right' : 'slide-left'}
-                        delayMs={idx * 65}
-                        disabled={hasExitedHomeOnce}
-                        className="h-full"
-                      >
-                        <TiltCard enabled={tiltEnabled} maxTilt={2.6} glowColor="rgba(90, 0, 10, 0.10)" className="h-full sm:rounded-[18px]">
+                  <Reveal variant="scale" disabled={hasExitedHomeOnce}>
+                    <div className="bg-[#F9F1E2] border border-[#6A000C] rounded-[18px] shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] overflow-hidden lg:bg-transparent lg:border-0 lg:rounded-none lg:shadow-none lg:overflow-visible">
+                      <div className="flex flex-col divide-y divide-[#6A000C]/65 sm:divide-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+                        {displayedSocialLinks.map((soc, idx) => (
                           <a
+                            key={soc.id}
                             href={soc.url}
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => db.trackSocialClick(soc.id, soc.title)}
-                            className="h-full py-3.5 px-1 sm:py-4 sm:px-5 sm:portal-card sm:min-h-[84px] flex items-center justify-between gap-3 group"
+                            className={`h-full py-3.5 px-4 sm:py-4 sm:px-5 min-h-[70px] sm:min-h-[82px] flex items-center justify-between gap-3 group hover:bg-[#F3E6D1] transition-all lg:bg-[#F9F1E2] lg:border lg:border-[#6A000C] lg:rounded-[18px] lg:shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] lg:hover:shadow-[0_8px_22px_-8px_rgba(90,0,10,0.16)] lg:hover:-translate-y-0.5 ${
+                              idx >= 2 ? 'sm:max-lg:border-t sm:max-lg:border-[#6A000C]/25' : ''
+                            } ${
+                              idx % 2 === 1 ? 'sm:max-lg:border-r sm:max-lg:border-[#6A000C]/25' : ''
+                            }`}
                           >
                             <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
                               <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
@@ -1471,10 +1674,10 @@ export default function App() {
                               className="w-4 h-4 sm:w-5 sm:h-5 text-[#6A000C] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
                             />
                           </a>
-                        </TiltCard>
-                      </Reveal>
-                    ))}
-                  </div>
+                        ))}
+                      </div>
+                    </div>
+                  </Reveal>
                 </div>
               </section>
             )}

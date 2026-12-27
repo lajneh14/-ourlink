@@ -5217,6 +5217,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             title: 'موعد أكاديمي جديد',
             targetDate: isoLocal,
             description: '',
+            eventType: 'academic',
             isActive: true,
           };
           setConfig({
@@ -5550,15 +5551,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                         <div>
-                          <label className="block text-[11px] font-bold text-[#3F0007] mb-1">اسم الموعد الأكاديمي</label>
+                          <label className="block text-[11px] font-bold text-[#3F0007] mb-1">اسم الموعد</label>
                           <input
                             type="text"
                             value={ev.title}
                             onChange={(e) => updateEvent(ev.id, { title: e.target.value })}
                             className="w-full px-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300"
                           />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-[#3F0007] mb-1">تصنيف الحدث</label>
+                          <select
+                            value={ev.eventType || 'academic'}
+                            onChange={(e) =>
+                              updateEvent(ev.id, {
+                                eventType: e.target.value as AcademicEvent['eventType'],
+                              })
+                            }
+                            className="w-full px-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300"
+                          >
+                            <option value="academic">أكاديمية</option>
+                            <option value="islamic">مناسبات إسلامية</option>
+                            <option value="holiday">عطل رسمية</option>
+                          </select>
                         </div>
 
                         <div>

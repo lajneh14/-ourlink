@@ -75,6 +75,8 @@ const describeOuterArc = (cx: number, cy: number, r: number, startDeg: number, e
  * - حركة هندسية ناعمة: دوران هادئ لحلقة المنقلة والقطب، مؤشر اتجاه ذهبي يدور بأقصر مسار زاوي،
  *   انتقال تلقائي لطيف بين التخصصات يتوقف فوراً عند تفاعل المستخدم، وارتفاع طفيف للقطاع النشط.
  */
+let compassHasEnteredOnce = false;
+
 export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
   config,
   departments = PORTAL_CONFIG.departments as unknown as DepartmentConfig[],
@@ -87,8 +89,8 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
   );
 
   const sectionRef = useRef<HTMLElement | null>(null);
-  const dialParallaxRef = useRef<HTMLDivElement | null>(null);
-  const [isVisible, setIsVisible] = useState(false);
+  const [hasEnteredOnce] = useState<boolean>(() => compassHasEnteredOnce);
+  const [isVisible, setIsVisible] = useState<boolean>(() => compassHasEnteredOnce);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [autoIndex, setAutoIndex] = useState<number>(0);
   const [needleAngle, setNeedleAngle] = useState<number>(() => {
@@ -110,55 +112,28 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
     return () => mq.removeEventListener?.('change', sync);
   }, []);
 
-  // حركة عمق (Parallax + Scale) ناعمة للبوصلة مرتبطة بتمرير الصفحة
+  // تفعيل حركة دخول البوصلة مرة واحدة فقط عند وصول الزائر إليها بالتمرير
   useEffect(() => {
-    if (prefersReducedMotion || typeof window === 'undefined') return;
-    let rafId = 0;
-
-    const updateParallax = () => {
-      rafId = 0;
-      const section = sectionRef.current;
-      const dial = dialParallaxRef.current;
-      if (!section || !dial) return;
-      const rect = section.getBoundingClientRect();
-      const vh = Math.max(1, window.innerHeight);
-      const centerOffset = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
-      const clamped = Math.max(-1, Math.min(1, centerOffset));
-      const yShift = clamped * -22;
-      const scale = 1 - Math.abs(clamped) * 0.04;
-      dial.style.transform = `translate3d(0, ${yShift.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`;
-    };
-
-    const schedule = () => {
-      if (!rafId) rafId = requestAnimationFrame(updateParallax);
-    };
-
-    updateParallax();
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-      if (rafId) cancelAnimationFrame(rafId);
-    };
-  }, [prefersReducedMotion]);
-
-  // تفعيل حركة الدخول مرة واحدة عند وصول البوصلة لمجال الرؤية
-  useEffect(() => {
+    if (compassHasEnteredOnce) {
+      setIsVisible(true);
+      return;
+    }
     const el = sectionRef.current;
     if (!el) return;
     if (typeof IntersectionObserver === 'undefined') {
+      compassHasEnteredOnce = true;
       setIsVisible(true);
       return;
     }
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
+          compassHasEnteredOnce = true;
           setIsVisible(true);
           observer.disconnect();
         }
       },
-      { threshold: 0.18 }
+      { threshold: 0.22, rootMargin: '0px 0px -40px 0px' }
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -209,7 +184,6 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
     return null;
   }
 
-  const activeDept = visibleDepartments[activeIndex];
   const isUserHovering = hoveredIndex !== null;
 
   const sectorGap = count > 1 ? 1.4 : 0;
@@ -262,13 +236,14 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
 
         {/* الدائرة الهندسية (Radial Dial / Compass) تعرض على الجوال واللابتوب بنفس التصميم الدائري */}
         <div className="flex items-center justify-center pt-1 sm:pt-2">
-          <div
-            ref={dialParallaxRef}
-            className="w-full max-w-[355px] sm:max-w-[460px] lg:max-w-[540px] will-change-transform"
-          >
+          <div className="w-full max-w-[355px] sm:max-w-[460px] lg:max-w-[540px]">
             <div
               className={`relative w-full aspect-square select-none ${
-                isVisible ? 'compass-dial-enter' : 'opacity-0'
+                hasEnteredOnce
+                  ? ''
+                  : isVisible
+                  ? 'compass-dial-enter'
+                  : 'opacity-0'
               }`}
             >
             <svg
@@ -323,7 +298,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
               />
 
               {/* قوس المسح الخمري الهادئ حول الإطار الخارجي */}
-              <g className="compass-sweep-arc" aria-hidden="true">
+              <g className={isVisible ? 'compass-sweep-arc' : ''} aria-hidden="true">
                 <path
                   d={describeOuterArc(cx, cy, 254, 0, 56)}
                   fill="none"
@@ -343,7 +318,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                 stroke="rgba(90, 0, 10, 0.42)"
                 strokeWidth="1.2"
                 strokeDasharray="3 6"
-                className="compass-ring-slow"
+                className={isVisible ? 'compass-ring-slow' : ''}
               />
 
               {ticks.map((t) => {
@@ -421,9 +396,15 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                 return (
                   <g
                     key={dept.id}
-                    className={isVisible ? 'compass-sector-in' : 'opacity-0'}
+                    className={
+                      hasEnteredOnce
+                        ? ''
+                        : isVisible
+                        ? 'compass-sector-in'
+                        : 'opacity-0'
+                    }
                     style={
-                      isVisible
+                      !hasEnteredOnce && isVisible
                         ? { animationDelay: `${140 + idx * 55}ms` }
                         : undefined
                     }
@@ -563,7 +544,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
                 stroke="rgba(60, 0, 7, 0.55)"
                 strokeWidth="1.15"
                 strokeDasharray="3 5"
-                className="compass-ring-reverse"
+                className={isVisible ? 'compass-ring-reverse' : ''}
               />
 
               <g>
@@ -583,44 +564,6 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
             </div>
           </div>
         </div>
-
-        {/* معاينة حية نظيفة للقسم النشط على البوصلة — تسهل التصفح والضغط على الهاتف واللابتوب */}
-        {activeDept && (() => {
-          const activeSubsCount = (activeDept.subSpecializations || []).filter((s) => s.isActive !== false).length;
-          const idxLabel = `${String(activeIndex + 1).padStart(2, '0')} / ${String(visibleDepartments.length).padStart(2, '0')}`;
-          return (
-            <div className="flex justify-center pt-2">
-              <button
-                type="button"
-                key={activeDept.id}
-                onClick={() => onSelectDepartment(activeDept)}
-                className="compass-center-text group w-full max-w-lg min-h-[52px] inline-flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-4 sm:px-5 py-2.5 text-right rounded-2xl bg-[#F9F1E2]/75 hover:bg-[#F9F1E2] border border-[#6A000C]/30 hover:border-[#6A000C] transition-all cursor-pointer touch-manipulation"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <span
-                    dir="ltr"
-                    className="text-[11px] font-black font-mono text-[#6A000C] tabular-nums shrink-0"
-                  >
-                    {idxLabel}
-                  </span>
-                  <span aria-hidden="true" className="h-4 w-px bg-[#6A000C]/25 shrink-0" />
-                  <span className="text-sm sm:text-[15px] font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors truncate">
-                    {activeDept.name}
-                  </span>
-                  {activeSubsCount > 0 && (
-                    <span className="hidden sm:inline text-xs font-semibold text-[#5C5253] tabular-nums shrink-0">
-                      · {activeSubsCount === 1 ? 'تخصص واحد' : `${activeSubsCount} تخصصات`}
-                    </span>
-                  )}
-                </div>
-                <span className="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[#6A000C] group-hover:text-[#480008] shrink-0">
-                  <span>استكشاف</span>
-                  <ArrowLeft strokeWidth={2.1} className="w-3.5 h-3.5 transition-transform group-hover:-translate-x-1" />
-                </span>
-              </button>
-            </div>
-          );
-        })()}
       </div>
     </section>
   );

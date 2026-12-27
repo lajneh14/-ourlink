@@ -26,6 +26,7 @@ import { ScrollSpineLine } from './components/ScrollSpineLine';
 import { TopCalendarReminders } from './components/TopCalendarReminders';
 import { isCalendarCategory } from './data/academicEvents';
 import { renderSocialIcon } from './utils/socialIcons';
+import { renderCategoryIcon as renderPortalCategoryIcon } from './utils/categoryIcons';
 import { sanitizeExternalUrl, sanitizeImageUrl } from './utils/sanitizeUrl';
 import {
   ArrowLeft,
@@ -34,7 +35,6 @@ import {
   Compass,
   ExternalLink,
   Heart,
-  Layers,
   MessageCircle,
   Users,
   Wrench,
@@ -72,11 +72,14 @@ const renderPlatformBrandIcon = (iconName: string, title = '') => {
 };
 
 /**
- * أيقونة موحدة وثابتة لجميع الأقسام والمصادر في شبكة Bento Grid
+ * عرض أيقونة الخدمة/القسم مفرغة الخلفية باللون الخمري (مع دعم الأيقونات المخصصة من لوحة التحكم)
  */
-const renderCategoryIcon = (_catId: string, _iconName: string, className = 'w-5 h-5') => {
-  return <Layers className={className} strokeWidth={1.75} aria-hidden="true" />;
-};
+const renderCategoryIcon = (
+  catId: string,
+  iconName: string,
+  className = 'w-6 h-6 text-[#6A000C]',
+  customIcons?: SiteConfig['customCategoryIcons']
+) => renderPortalCategoryIcon(iconName, className, { catId, customIcons, strokeWidth: 1.75 });
 
 export default function App() {
   const [config, setConfig] = useState<SiteConfig>(db.getConfig());
@@ -332,7 +335,10 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleOpenSpecializationsHub = (direction: 'enter' | 'exit' = 'enter') => {
+  const handleOpenSpecializationsHub = (direction: 'enter' | 'exit' = 'enter', skipTrack = false) => {
+    if (direction === 'enter' && !skipTrack) {
+      db.trackCategoryVisit('specializations');
+    }
     runCurtainTransition(
       direction,
       () => {
@@ -352,6 +358,10 @@ export default function App() {
     fromHub = false,
     sub: SubSpecializationConfig | null = null
   ) => {
+    db.trackDepartmentVisit(dept.id, formatDeptTitle(dept.name));
+    if (sub) {
+      db.trackSpecializationVisit(sub.id, dept.id, sub.name);
+    }
     runCurtainTransition(
       'enter',
       () => {
@@ -370,7 +380,7 @@ export default function App() {
   const handleOpenCategory = (cat: Category) => {
     db.trackCategoryVisit(cat.id);
     if (cat.id === 'specializations' || cat.name.includes('التخصصات') || cat.name.includes('الأقسام الهندسية')) {
-      handleOpenSpecializationsHub('enter');
+      handleOpenSpecializationsHub('enter', true);
       return;
     }
     runCurtainTransition(
@@ -644,46 +654,48 @@ export default function App() {
           {/* عرض روابط اللجنة فقط */}
           {displayedSocialLinks.length > 0 && (
             <section id="official-links" className="relative z-10 w-full py-10 sm:py-14">
-              <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-                <div className="text-center space-y-1.5">
+              <div className="space-y-6">
+                <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-1.5">
                   <h2 className="section-heading-underline text-[17px] sm:text-2xl font-black text-[#1F0A0C]">
                     {config.socialSectionTitle || 'روابط اللجنة'}
                   </h2>
                 </div>
 
-                <div className="bg-[#F9F1E2] border border-[#6A000C] rounded-[18px] shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] overflow-hidden">
-                  <div className="flex flex-col divide-y divide-[#6A000C]/65 sm:divide-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3">
-                    {displayedSocialLinks.map((soc, idx) => (
-                      <a
-                        key={soc.id}
-                        href={soc.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => db.trackSocialClick(soc.id, soc.title)}
-                        className={`min-h-[70px] sm:min-h-[78px] py-3.5 px-4 sm:p-4 sm:px-5 flex items-center justify-between gap-3 group hover:bg-[#F3E6D1] transition-colors ${
-                          idx >= 2 ? 'sm:border-t sm:border-[#6A000C]/25' : ''
-                        } ${
-                          idx % 2 === 1 ? 'sm:border-r sm:border-[#6A000C]/25' : ''
-                        } ${
-                          idx >= 3 ? 'lg:border-t lg:border-[#6A000C]/25' : 'lg:border-t-0'
-                        } ${
-                          idx % 3 !== 0 ? 'lg:border-r lg:border-[#6A000C]/25' : 'lg:border-r-0'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3.5 min-w-0">
-                          <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
-                            {renderPlatformBrandIcon(soc.icon, soc.title)}
-                          </span>
-                          <span className="text-[12.5px] sm:text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors truncate">
-                            {soc.title}
-                          </span>
-                        </div>
-                        <ArrowLeft
-                          strokeWidth={1.75}
-                          className="w-4 h-4 sm:w-5 sm:h-5 text-[#6A000C] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
-                        />
-                      </a>
-                    ))}
+                <div className="max-w-5xl mx-auto px-0 sm:px-6 lg:px-8">
+                  <div className="bg-[#F9F1E2] border-y border-x-0 border-[#6A000C] rounded-none sm:border sm:rounded-[18px] sm:shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] overflow-hidden">
+                    <div className="flex flex-col divide-y divide-[#6A000C]/65 sm:divide-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3">
+                      {displayedSocialLinks.map((soc, idx) => (
+                        <a
+                          key={soc.id}
+                          href={soc.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => db.trackSocialClick(soc.id, soc.title)}
+                          className={`min-h-[70px] sm:min-h-[78px] py-3.5 px-4 sm:p-4 sm:px-5 flex items-center justify-between gap-3 group hover:bg-[#F3E6D1] transition-colors ${
+                            idx >= 2 ? 'sm:border-t sm:border-[#6A000C]/25' : ''
+                          } ${
+                            idx % 2 === 1 ? 'sm:border-r sm:border-[#6A000C]/25' : ''
+                          } ${
+                            idx >= 3 ? 'lg:border-t lg:border-[#6A000C]/25' : 'lg:border-t-0'
+                          } ${
+                            idx % 3 !== 0 ? 'lg:border-r lg:border-[#6A000C]/25' : 'lg:border-r-0'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                              {renderPlatformBrandIcon(soc.icon, soc.title)}
+                            </span>
+                            <span className="text-[12.5px] sm:text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors truncate">
+                              {soc.title}
+                            </span>
+                          </div>
+                          <ArrowLeft
+                            strokeWidth={1.75}
+                            className="w-4 h-4 sm:w-5 sm:h-5 text-[#6A000C] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
+                          />
+                        </a>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -893,7 +905,9 @@ export default function App() {
 
                 {searchResults.cats.length > 0 && (
                   <div className="space-y-3">
-                    <h3 className="text-sm font-bold text-[#5C5253]">الأقسام</h3>
+                    <h3 className="text-sm font-bold text-[#5C5253]">
+                      {config.sectionsTitle || PORTAL_CONFIG.sectionsTitle}
+                    </h3>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                       {searchResults.cats.map((cat) => (
                         <button
@@ -903,9 +917,12 @@ export default function App() {
                           className="portal-card p-5 text-right flex flex-col justify-between gap-3 cursor-pointer"
                         >
                           <div className="flex items-center gap-3">
-                            <span className="w-9 h-9 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0">
-                              {renderCategoryIcon(cat.id, cat.iconName, 'w-4 h-4')}
-                            </span>
+                            {renderCategoryIcon(
+                              cat.id,
+                              cat.iconName,
+                              'w-6 h-6 text-[#6A000C] shrink-0',
+                              config.customCategoryIcons
+                            )}
                             <h4 className="text-base font-bold text-[#1F0A0C] leading-snug">{cat.name}</h4>
                           </div>
                           <p className="text-xs text-[#5C5253] line-clamp-2 leading-relaxed">
@@ -1021,7 +1038,15 @@ export default function App() {
                     <div key={`fav-cat-${cat.id}`} className="portal-card p-5 flex flex-col justify-between gap-4">
                       <div>
                         <div className="flex items-center justify-between mb-2">
-                          <span className="text-xs font-bold text-[#6A000C]">قسم</span>
+                          <span className="text-xs font-bold text-[#6A000C] inline-flex items-center gap-1.5">
+                            {renderCategoryIcon(
+                              cat.id,
+                              cat.iconName,
+                              'w-4 h-4 text-[#6A000C] shrink-0',
+                              config.customCategoryIcons
+                            )}
+                            <span>خدمة</span>
+                          </span>
                           <button
                             type="button"
                             onClick={() => handleToggleFavourite(`cat:${cat.id}`)}
@@ -1163,6 +1188,7 @@ export default function App() {
               selectedSub={selectedSubSpec}
               onSelectSub={(sub) => {
                 if (sub) {
+                  db.trackSpecializationVisit(sub.id, selectedDepartment.id, sub.name);
                   runCurtainTransition('enter', () => setSelectedSubSpec(sub), sub.name);
                 } else {
                   runCurtainTransition(
@@ -1565,119 +1591,187 @@ export default function App() {
               </section>
             )}
 
-            {/* 5) شبكة الأقسام والمصادر المتجاوبة */}
-            {config.showSidebar !== false && (
-              <section id="sections" className="relative z-10 w-full bg-transparent py-9 sm:py-14 scroll-mt-24">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
-                  <Reveal variant="blur">
-                    <div className="space-y-2">
-                      <h2 className="section-heading-underline text-[17px] sm:text-2xl font-black text-[#1F0A0C]">
-                        {config.sectionsTitle || PORTAL_CONFIG.sectionsTitle}
-                      </h2>
-                      {(config.sectionsSubtitle ?? 'اختر القسم الذي تحتاجه للوصول إلى الخطط والأدلة والملفات الأكاديمية المعتمدة.') && (
-                        <p className="text-[11px] sm:text-sm text-[#5C5253]">
-                          {config.sectionsSubtitle ?? 'اختر القسم الذي تحتاجه للوصول إلى الخطط والأدلة والملفات الأكاديمية المعتمدة.'}
-                        </p>
-                      )}
-                    </div>
-                  </Reveal>
+            {/* 5) خدماتنا: بطاقة واحدة موحّدة على الهاتف، وبطاقات منفصلة على اللابتوب بأيقونات مفرغة خمرية */}
+            {config.showSidebar !== false && (() => {
+              const servicesTitle = config.sectionsTitle || PORTAL_CONFIG.sectionsTitle;
+              const servicesSubtitle = (
+                config.sectionsSubtitle ??
+                'اختر الخدمة التي تحتاجها للوصول إلى الخطط والأدلة والملفات الأكاديمية المعتمدة.'
+              ).trim();
 
-                  {activeCategories.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5 items-stretch">
-                      {activeCategories.map((cat, idx) => (
-                        <Reveal key={cat.id} variant="scale" delayMs={(idx % 4) * 65} disabled={hasExitedHomeOnce} className="h-full">
-                          <TiltCard enabled={tiltEnabled} maxTilt={3.2} glowColor="rgba(90, 0, 10, 0.12)" className="h-full rounded-[18px]">
-                            <button
-                              type="button"
-                              onClick={() => handleOpenCategory(cat)}
-                              className="portal-card w-full h-full min-h-[86px] sm:min-h-[112px] p-3.5 sm:p-5 text-right flex items-center justify-between gap-3 cursor-pointer group"
-                            >
-                              <div className="min-w-0 flex-1 space-y-1">
-                                <h3 className="text-[13.5px] sm:text-base font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug line-clamp-2">
-                                  {cat.name}
-                                </h3>
+              return (
+                <section id="sections" className="relative z-10 w-full bg-transparent py-9 sm:py-14 scroll-mt-24">
+                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
+                    <Reveal variant="blur">
+                      <div className="space-y-2">
+                        <h2 className="section-heading-underline text-[17px] sm:text-2xl font-black text-[#1F0A0C]">
+                          {servicesTitle}
+                        </h2>
+                        {servicesSubtitle && (
+                          <p className="text-[11px] sm:text-sm text-[#5C5253]">
+                            {servicesSubtitle}
+                          </p>
+                        )}
+                      </div>
+                    </Reveal>
 
-                                {cat.description && (
-                                  <p className="text-[11px] sm:text-[13px] text-[#5C5253] line-clamp-2 leading-relaxed">
-                                    {cat.description}
-                                  </p>
-                                )}
-                              </div>
+                    {activeCategories.length > 0 ? (
+                      <>
+                        {/* عرض الهاتف: كل الخدمات في بطاقة بيج واحدة موحّدة */}
+                        <div className="md:hidden">
+                          <Reveal variant="scale" disabled={hasExitedHomeOnce}>
+                            <div className="bg-[#F9F1E2] border border-[#6A000C] rounded-[18px] shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] overflow-hidden divide-y divide-[#6A000C]/45">
+                              {activeCategories.map((cat) => (
+                                <button
+                                  key={cat.id}
+                                  type="button"
+                                  onClick={() => handleOpenCategory(cat)}
+                                  className="w-full px-4 py-3.5 text-right flex items-center gap-3.5 hover:bg-[#F3E6D1] active:bg-[#EFE0C7] transition-colors cursor-pointer group"
+                                >
+                                  <span
+                                    aria-hidden="true"
+                                    className="w-7 h-7 flex items-center justify-center shrink-0 text-[#6A000C] transition-transform duration-200 group-hover:scale-105"
+                                  >
+                                    {renderCategoryIcon(
+                                      cat.id,
+                                      cat.iconName,
+                                      'w-6 h-6 text-[#6A000C]',
+                                      config.customCategoryIcons
+                                    )}
+                                  </span>
 
-                              <span
-                                aria-hidden="true"
-                                className="w-10 h-10 rounded-full bg-[#FFFCF6] border border-[#6A000C]/45 group-hover:bg-[#6A000C] group-hover:border-[#6A000C] text-[#6A000C] group-hover:text-white flex items-center justify-center shrink-0 transition-all duration-200"
-                              >
-                                <ArrowLeft
-                                  strokeWidth={2}
-                                  className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-0.5"
-                                />
-                              </span>
-                            </button>
-                          </TiltCard>
-                        </Reveal>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="portal-card p-6 text-center text-sm font-bold text-[#5C5253]">
-                      لا توجد أقسام مفعّلة حالياً. يمكن تفعيلها أو إضافتها من لوحة التحكم.
-                    </div>
-                  )}
-                </div>
-              </section>
-            )}
+                                  <div className="min-w-0 flex-1 space-y-0.5">
+                                    <h3 className="text-[13.5px] font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug">
+                                      {cat.name}
+                                    </h3>
+                                    {cat.description && (
+                                      <p className="text-[11px] text-[#5C5253] line-clamp-2 leading-relaxed">
+                                        {cat.description}
+                                      </p>
+                                    )}
+                                  </div>
 
-            {/* 6) الصفحات والجروبات الرسمية: جميع الروابط داخل بطاقة بيج واحدة متكاملة */}
+                                  <ArrowLeft
+                                    strokeWidth={1.85}
+                                    className="w-4 h-4 text-[#6A000C] shrink-0 transition-transform duration-200 group-hover:-translate-x-1"
+                                  />
+                                </button>
+                              ))}
+                            </div>
+                          </Reveal>
+                        </div>
+
+                        {/* عرض التابلت واللابتوب: بطاقات منفصلة بأيقونة مفرغة خمرية */}
+                        <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5 items-stretch">
+                          {activeCategories.map((cat, idx) => (
+                            <Reveal key={cat.id} variant="scale" delayMs={(idx % 4) * 65} disabled={hasExitedHomeOnce} className="h-full">
+                              <TiltCard enabled={tiltEnabled} maxTilt={3.2} glowColor="rgba(90, 0, 10, 0.12)" className="h-full rounded-[18px]">
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenCategory(cat)}
+                                  className="portal-card w-full h-full min-h-[116px] p-5 text-right flex flex-col justify-between gap-3 cursor-pointer group"
+                                >
+                                  <div className="flex items-start justify-between gap-3 w-full">
+                                    <span
+                                      aria-hidden="true"
+                                      className="w-8 h-8 flex items-center justify-center shrink-0 text-[#6A000C] transition-transform duration-200 group-hover:scale-110"
+                                    >
+                                      {renderCategoryIcon(
+                                        cat.id,
+                                        cat.iconName,
+                                        'w-7 h-7 text-[#6A000C]',
+                                        config.customCategoryIcons
+                                      )}
+                                    </span>
+
+                                    <ArrowLeft
+                                      strokeWidth={1.9}
+                                      className="w-4 h-4 text-[#6A000C] shrink-0 mt-1.5 transition-transform duration-200 group-hover:-translate-x-1"
+                                    />
+                                  </div>
+
+                                  <div className="min-w-0 space-y-1 w-full">
+                                    <h3 className="text-base font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug line-clamp-2">
+                                      {cat.name}
+                                    </h3>
+
+                                    {cat.description && (
+                                      <p className="text-[13px] text-[#5C5253] line-clamp-2 leading-relaxed">
+                                        {cat.description}
+                                      </p>
+                                    )}
+                                  </div>
+                                </button>
+                              </TiltCard>
+                            </Reveal>
+                          ))}
+                        </div>
+                      </>
+                    ) : (
+                      <div className="portal-card p-6 text-center text-sm font-bold text-[#5C5253]">
+                        لا توجد خدمات مفعّلة حالياً. يمكن تفعيلها أو إضافتها من لوحة التحكم.
+                      </div>
+                    )}
+                  </div>
+                </section>
+              );
+            })()}
+
+            {/* 6) الصفحات والجروبات الرسمية: ممتدة لحواف الشاشة على الهاتف، وبطاقات منفصلة على اللابتوب */}
             {showOfficialLinks && displayedSocialLinks.length > 0 && (
               <section id="official-links" className="relative z-10 w-full bg-transparent pt-6 pb-14 sm:pt-8 sm:pb-16 scroll-mt-24">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
-                  <Reveal variant="blur">
-                    <div className="space-y-2">
-                      <h2 className="section-heading-underline text-[17px] sm:text-2xl font-black text-[#1F0A0C]">
-                        {config.socialSectionTitle || PORTAL_CONFIG.officialLinksTitle}
-                      </h2>
-                      {(config.socialSectionSubtitle ?? 'القنوات والمجموعات الرسمية للجنة كلية الهندسة لمتابعة كل جديد.') && (
-                        <p className="text-[11px] sm:text-sm text-[#5C5253]">
-                          {config.socialSectionSubtitle ?? 'القنوات والمجموعات الرسمية للجنة كلية الهندسة لمتابعة كل جديد.'}
-                        </p>
-                      )}
-                    </div>
-                  </Reveal>
-
-                  <Reveal variant="scale" disabled={hasExitedHomeOnce}>
-                    <div className="bg-[#F9F1E2] border border-[#6A000C] rounded-[18px] shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] overflow-hidden lg:bg-transparent lg:border-0 lg:rounded-none lg:shadow-none lg:overflow-visible">
-                      <div className="flex flex-col divide-y divide-[#6A000C]/65 sm:divide-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
-                        {displayedSocialLinks.map((soc, idx) => (
-                          <a
-                            key={soc.id}
-                            href={soc.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() => db.trackSocialClick(soc.id, soc.title)}
-                            className={`h-full py-3 px-4 sm:py-4 sm:px-5 min-h-[64px] sm:min-h-[82px] flex items-center justify-between gap-3 group hover:bg-[#F3E6D1] transition-all lg:bg-[#F9F1E2] lg:border lg:border-[#6A000C] lg:rounded-[18px] lg:shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] lg:hover:shadow-[0_8px_22px_-8px_rgba(90,0,10,0.16)] lg:hover:-translate-y-0.5 ${
-                              idx >= 2 ? 'sm:max-lg:border-t sm:max-lg:border-[#6A000C]/25' : ''
-                            } ${
-                              idx % 2 === 1 ? 'sm:max-lg:border-r sm:max-lg:border-[#6A000C]/25' : ''
-                            }`}
-                          >
-                            <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
-                              <span className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
-                                {renderPlatformBrandIcon(soc.icon, soc.title)}
-                              </span>
-                              <span className="text-[12.5px] sm:text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors truncate">
-                                {soc.title}
-                              </span>
-                            </div>
-
-                            <ArrowLeft
-                              strokeWidth={1.75}
-                              className="w-4 h-4 sm:w-5 sm:h-5 text-[#6A000C] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
-                            />
-                          </a>
-                        ))}
+                <div className="space-y-5">
+                  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                    <Reveal variant="blur">
+                      <div className="space-y-2">
+                        <h2 className="section-heading-underline text-[17px] sm:text-2xl font-black text-[#1F0A0C]">
+                          {config.socialSectionTitle || PORTAL_CONFIG.officialLinksTitle}
+                        </h2>
+                        {(config.socialSectionSubtitle ?? 'القنوات والمجموعات الرسمية للجنة كلية الهندسة لمتابعة كل جديد.') && (
+                          <p className="text-[11px] sm:text-sm text-[#5C5253]">
+                            {config.socialSectionSubtitle ?? 'القنوات والمجموعات الرسمية للجنة كلية الهندسة لمتابعة كل جديد.'}
+                          </p>
+                        )}
                       </div>
-                    </div>
-                  </Reveal>
+                    </Reveal>
+                  </div>
+
+                  <div className="max-w-7xl mx-auto px-0 sm:px-6 lg:px-8">
+                    <Reveal variant="scale" disabled={hasExitedHomeOnce}>
+                      <div className="bg-[#F9F1E2] border-y border-x-0 border-[#6A000C] rounded-none sm:border sm:rounded-[18px] sm:shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] overflow-hidden lg:bg-transparent lg:border-0 lg:rounded-none lg:shadow-none lg:overflow-visible">
+                        <div className="flex flex-col divide-y divide-[#6A000C]/65 sm:divide-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+                          {displayedSocialLinks.map((soc, idx) => (
+                            <a
+                              key={soc.id}
+                              href={soc.url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => db.trackSocialClick(soc.id, soc.title)}
+                              className={`h-full py-3.5 px-4 sm:py-4 sm:px-5 min-h-[64px] sm:min-h-[82px] flex items-center justify-between gap-3 group hover:bg-[#F3E6D1] transition-all lg:bg-[#F9F1E2] lg:border lg:border-[#6A000C] lg:rounded-[18px] lg:shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] lg:hover:shadow-[0_8px_22px_-8px_rgba(90,0,10,0.16)] lg:hover:-translate-y-0.5 ${
+                                idx >= 2 ? 'sm:max-lg:border-t sm:max-lg:border-[#6A000C]/25' : ''
+                              } ${
+                                idx % 2 === 1 ? 'sm:max-lg:border-r sm:max-lg:border-[#6A000C]/25' : ''
+                              }`}
+                            >
+                              <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
+                                <span className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                                  {renderPlatformBrandIcon(soc.icon, soc.title)}
+                                </span>
+                                <span className="text-[12.5px] sm:text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors truncate">
+                                  {soc.title}
+                                </span>
+                              </div>
+
+                              <ArrowLeft
+                                strokeWidth={1.75}
+                                className="w-4 h-4 sm:w-5 sm:h-5 text-[#6A000C] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
+                              />
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    </Reveal>
+                  </div>
                 </div>
               </section>
             )}

@@ -182,8 +182,8 @@ export const PORTAL_CONFIG = {
     },
   },
 
-  // قسم التصنيفات والأقسام
-  sectionsTitle: 'الأقسام والمصادر',
+  // قسم خدماتنا
+  sectionsTitle: 'خدماتنا',
 
   // الروابط الرسمية الأربعة (شبكة 2×2)
   officialLinksTitle: 'الروابط الرسمية',

@@ -115,6 +115,14 @@
           "type": "array",
           "description": "Open counters per category."
         },
+        "departmentVisits": {
+          "type": "array",
+          "description": "Open counters per engineering department."
+        },
+        "specializationVisits": {
+          "type": "array",
+          "description": "Open counters per sub-specialization."
+        },
         "updatedAt": {
           "type": "number",
           "description": "Last analytics update timestamp."

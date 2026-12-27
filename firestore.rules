@@ -72,7 +72,7 @@ service cloud.firestore {
 
     function isValidAnalytics(data) {
       return data.keys().hasAll(['totalVisits', 'deviceStats', 'loginAttempts', 'downloadsCount', 'printsCount', 'calculatorUsage', 'socialClicks', 'popularItems', 'categoryVisits', 'updatedAt'])
-        && data.keys().hasOnly(['totalVisits', 'deviceStats', 'loginAttempts', 'downloadsCount', 'printsCount', 'calculatorUsage', 'socialClicks', 'popularItems', 'categoryVisits', 'updatedAt', 'analyticsVersion'])
+        && data.keys().hasOnly(['totalVisits', 'deviceStats', 'loginAttempts', 'downloadsCount', 'printsCount', 'calculatorUsage', 'socialClicks', 'popularItems', 'categoryVisits', 'departmentVisits', 'specializationVisits', 'updatedAt', 'analyticsVersion'])
         && data.totalVisits is number && data.totalVisits >= 0
         && data.deviceStats is map
         && data.deviceStats.keys().hasAll(['mobile', 'desktop', 'tablet'])
@@ -98,6 +98,8 @@ service cloud.firestore {
         && (data.popularItems.size() == 0 || data.popularItems[0] is map)
         && data.categoryVisits is list && data.categoryVisits.size() <= 100
         && (data.categoryVisits.size() == 0 || data.categoryVisits[0] is map)
+        && (!('departmentVisits' in data) || (data.departmentVisits is list && data.departmentVisits.size() <= 50 && (data.departmentVisits.size() == 0 || data.departmentVisits[0] is map)))
+        && (!('specializationVisits' in data) || (data.specializationVisits is list && data.specializationVisits.size() <= 200 && (data.specializationVisits.size() == 0 || data.specializationVisits[0] is map)))
         && data.updatedAt is number && data.updatedAt >= 0
         && (!('analyticsVersion' in data) || data.analyticsVersion is number);
     }
@@ -181,7 +183,8 @@ service cloud.firestore {
       allow update: if isValidAnalytics(incoming())
         && incoming().diff(existing()).affectedKeys().hasOnly([
           'totalVisits', 'deviceStats', 'loginAttempts', 'downloadsCount', 'printsCount',
-          'calculatorUsage', 'socialClicks', 'popularItems', 'categoryVisits', 'updatedAt', 'analyticsVersion'
+          'calculatorUsage', 'socialClicks', 'popularItems', 'categoryVisits',
+          'departmentVisits', 'specializationVisits', 'updatedAt', 'analyticsVersion'
         ]);
     }
 

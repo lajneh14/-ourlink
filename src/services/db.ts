@@ -9,6 +9,7 @@ import {
   onSnapshot,
   orderBy,
   query,
+  runTransaction,
   setDoc,
   updateDoc,
   where,
@@ -421,9 +422,81 @@ const buildAnalyticsPayload = (a: AnalyticsData) => ({
   socialClicks: (a.socialClicks || []).slice(0, 100),
   popularItems: (a.popularItems || []).slice(0, 300),
   categoryVisits: (a.categoryVisits || []).slice(0, 100),
+  departmentVisits: (a.departmentVisits || []).slice(0, 50),
+  specializationVisits: (a.specializationVisits || []).slice(0, 200),
   updatedAt: Date.now(),
   analyticsVersion: 4,
 });
+
+const parseCloudAnalyticsDoc = (raw: Record<string, unknown>): AnalyticsData => {
+  const d = stripDangerousKeys(raw) as Partial<AnalyticsData>;
+  return {
+    ...initialAnalytics,
+    totalVisits: Math.max(0, Number(d.totalVisits || 0)),
+    deviceStats: {
+      mobile: Math.max(0, Number(d.deviceStats?.mobile || 0)),
+      desktop: Math.max(0, Number(d.deviceStats?.desktop || 0)),
+      tablet: Math.max(0, Number(d.deviceStats?.tablet || 0)),
+    },
+    loginAttempts: {
+      success: Math.max(0, Number(d.loginAttempts?.success || 0)),
+      failed: Math.max(0, Number(d.loginAttempts?.failed || 0)),
+    },
+    downloadsCount: Math.max(0, Number(d.downloadsCount || 0)),
+    printsCount: Math.max(0, Number(d.printsCount || 0)),
+    calculatorUsage: {
+      gpa: Math.max(0, Number(d.calculatorUsage?.gpa || 0)),
+      loans: Math.max(0, Number(d.calculatorUsage?.loans || 0)),
+    },
+    socialClicks: Array.isArray(d.socialClicks) ? d.socialClicks : [],
+    popularItems: Array.isArray(d.popularItems) ? d.popularItems : [],
+    categoryVisits: Array.isArray(d.categoryVisits) ? d.categoryVisits : [],
+    departmentVisits: Array.isArray(d.departmentVisits) ? d.departmentVisits : [],
+    specializationVisits: Array.isArray(d.specializationVisits) ? d.specializationVisits : [],
+    recentLogs: db.getAuditLogs(),
+  };
+};
+
+const mutateCloudAnalytics = async (
+  mutator: (current: AnalyticsData) => AnalyticsData
+): Promise<void> => {
+  const ref = doc(firestoreDb, 'portal_state', 'analytics');
+  try {
+    const updated = await withTimeout(
+      runTransaction(firestoreDb, async (tx) => {
+        const snap = await tx.get(ref);
+        const base: AnalyticsData = snap.exists()
+          ? parseCloudAnalyticsDoc(snap.data() as Record<string, unknown>)
+          : {
+              ...initialAnalytics,
+              deviceStats: { ...initialAnalytics.deviceStats },
+              loginAttempts: { ...initialAnalytics.loginAttempts },
+              calculatorUsage: { gpa: 0, loans: 0 },
+              socialClicks: [],
+              popularItems: [],
+              categoryVisits: [],
+              departmentVisits: [],
+              specializationVisits: [],
+              recentLogs: [],
+            };
+        const next = mutator(base);
+        const payload = stripUndefined(buildAnalyticsPayload(next));
+        if (snap.exists()) {
+          tx.update(ref, payload);
+        } else {
+          tx.set(ref, payload);
+        }
+        return next;
+      }),
+      CLOUD_TIMEOUT_MS
+    );
+    encryptedMemCache.analytics = { ...updated, recentLogs: db.getAuditLogs() };
+    persistEncrypted(STORAGE_KEYS.ANALYTICS, encryptedMemCache.analytics);
+    notifyLiveUpdate();
+  } catch (error) {
+    console.warn('[Analytics] Cloud sync skipped/failed:', error);
+  }
+};
 
 const stripUndefined = <T,>(value: T): T => safeJsonParse(JSON.stringify(value), value);
 
@@ -532,7 +605,6 @@ const pushAccountsToCloud = async (
 };
 
 const pushAnalyticsToCloud = async (analytics: AnalyticsData): Promise<boolean> => {
-  if (!isVerifiedCloudSession()) return false;
   const path = 'portal_state/analytics';
   try {
     await withTimeout(
@@ -803,20 +875,7 @@ export const db = {
           doc(firestoreDb, 'portal_state', 'analytics'),
           (snap) => {
             if (!snap.exists()) return;
-            const d = stripDangerousKeys(snap.data());
-            const merged: AnalyticsData = {
-              ...initialAnalytics,
-              totalVisits: Number(d.totalVisits || 0),
-              deviceStats: d.deviceStats || initialAnalytics.deviceStats,
-              loginAttempts: d.loginAttempts || initialAnalytics.loginAttempts,
-              downloadsCount: Number(d.downloadsCount || 0),
-              printsCount: Number(d.printsCount || 0),
-              calculatorUsage: d.calculatorUsage || initialAnalytics.calculatorUsage,
-              socialClicks: Array.isArray(d.socialClicks) ? d.socialClicks : [],
-              popularItems: Array.isArray(d.popularItems) ? d.popularItems : [],
-              categoryVisits: Array.isArray(d.categoryVisits) ? d.categoryVisits : [],
-              recentLogs: db.getAuditLogs(),
-            };
+            const merged = parseCloudAnalyticsDoc(snap.data() as Record<string, unknown>);
             encryptedMemCache.analytics = merged;
             persistEncrypted(STORAGE_KEYS.ANALYTICS, merged);
             localStorage.setItem(STORAGE_KEYS.ANALYTICS_V2_CLEANED, 'true');
@@ -870,6 +929,7 @@ export const db = {
     }
 
     await db.fetchLatestUsersFromCloud();
+    await db.fetchLatestAnalyticsFromCloud();
 
     if (!(auth.currentUser && auth.currentUser.emailVerified)) {
       notifyLiveUpdate();
@@ -1188,12 +1248,38 @@ export const db = {
         changed = true;
       }
     }
+    if (!parsed.servicesRenamedV1) {
+      if (!parsed.sectionsTitle || parsed.sectionsTitle === 'الأقسام والمصادر') {
+        parsed.sectionsTitle = 'خدماتنا';
+      }
+      if (parsed.menuCategoriesTitle === 'الأقسام والمصادر') {
+        parsed.menuCategoriesTitle = 'خدماتنا';
+      }
+      if (Array.isArray(parsed.menuTopics)) {
+        parsed.menuTopics = parsed.menuTopics.map((t) =>
+          t.id === 'topic-sections' && t.label === 'الأقسام والمصادر'
+            ? { ...t, label: 'خدماتنا' }
+            : t
+        );
+      }
+      if (
+        !parsed.sectionsSubtitle ||
+        parsed.sectionsSubtitle === 'اختر القسم الذي تحتاجه للوصول إلى الخطط والأدلة والملفات الأكاديمية المعتمدة.'
+      ) {
+        parsed.sectionsSubtitle = initialConfig.sectionsSubtitle;
+      }
+      parsed.servicesRenamedV1 = true;
+      changed = true;
+    }
     if (changed) {
       trySetLocalStorage(STORAGE_KEYS.CONFIG, JSON.stringify(parsed));
     }
     return {
       ...initialConfig,
       ...parsed,
+      customCategoryIcons: Array.isArray(parsed.customCategoryIcons)
+        ? parsed.customCategoryIcons
+        : [],
       departments:
         Array.isArray(parsed.departments) && parsed.departments.length > 0
           ? parsed.departments
@@ -1219,6 +1305,7 @@ export const db = {
       ...config,
       calendarCategoryInitialized: true,
       defaultSubSpecsInitializedV1: true,
+      servicesRenamedV1: true,
     });
     if (isDraftOnly) {
       const draft = db.getDraft();
@@ -1856,8 +1943,18 @@ export const db = {
 
   getAnalytics(): AnalyticsData {
     if (!localStorage.getItem('eng_comm_analytics_v4_cleaned')) {
-      encryptedMemCache.analytics = { ...initialAnalytics };
-      persistEncrypted(STORAGE_KEYS.ANALYTICS, initialAnalytics);
+      encryptedMemCache.analytics = {
+        ...initialAnalytics,
+        deviceStats: { ...initialAnalytics.deviceStats },
+        loginAttempts: { ...initialAnalytics.loginAttempts },
+        calculatorUsage: { gpa: 0, loans: 0 },
+        socialClicks: [],
+        popularItems: [],
+        categoryVisits: [],
+        departmentVisits: [],
+        specializationVisits: [],
+      };
+      persistEncrypted(STORAGE_KEYS.ANALYTICS, encryptedMemCache.analytics);
       localStorage.setItem('eng_comm_analytics_v4_cleaned', 'true');
     }
 
@@ -1868,13 +1965,20 @@ export const db = {
         ...encryptedMemCache.analytics,
         calculatorUsage: encryptedMemCache.analytics.calculatorUsage || { gpa: 0, loans: 0 },
         socialClicks: encryptedMemCache.analytics.socialClicks || [],
+        departmentVisits: encryptedMemCache.analytics.departmentVisits || [],
+        specializationVisits: encryptedMemCache.analytics.specializationVisits || [],
         recentLogs: logs,
       };
     }
 
     const parsed = readSyncFallback<AnalyticsData | null>(STORAGE_KEYS.ANALYTICS, null);
     if (!parsed) {
-      const init: AnalyticsData = { ...initialAnalytics, recentLogs: logs };
+      const init: AnalyticsData = {
+        ...initialAnalytics,
+        departmentVisits: [],
+        specializationVisits: [],
+        recentLogs: logs,
+      };
       encryptedMemCache.analytics = init;
       return init;
     }
@@ -1884,129 +1988,243 @@ export const db = {
       ...parsed,
       calculatorUsage: parsed.calculatorUsage || { gpa: 0, loans: 0 },
       socialClicks: parsed.socialClicks || [],
+      departmentVisits: parsed.departmentVisits || [],
+      specializationVisits: parsed.specializationVisits || [],
       recentLogs: logs,
     };
   },
 
+  async fetchLatestAnalyticsFromCloud(): Promise<AnalyticsData> {
+    try {
+      const snap = await withTimeout(
+        getDoc(doc(firestoreDb, 'portal_state', 'analytics')),
+        CLOUD_TIMEOUT_MS
+      );
+      if (snap.exists()) {
+        const merged = parseCloudAnalyticsDoc(snap.data() as Record<string, unknown>);
+        encryptedMemCache.analytics = merged;
+        persistEncrypted(STORAGE_KEYS.ANALYTICS, merged);
+        notifyLiveUpdate();
+        return merged;
+      }
+    } catch {
+      // offline or permission issue
+    }
+    return db.getAnalytics();
+  },
+
   resetAnalytics(): void {
-    const clean: AnalyticsData = { ...initialAnalytics, recentLogs: db.getAuditLogs() };
+    const clean: AnalyticsData = {
+      ...initialAnalytics,
+      deviceStats: { mobile: 0, desktop: 0, tablet: 0 },
+      loginAttempts: { success: 0, failed: 0 },
+      calculatorUsage: { gpa: 0, loans: 0 },
+      socialClicks: [],
+      popularItems: [],
+      categoryVisits: [],
+      departmentVisits: [],
+      specializationVisits: [],
+      recentLogs: db.getAuditLogs(),
+    };
     encryptedMemCache.analytics = clean;
     persistEncrypted(STORAGE_KEYS.ANALYTICS, clean);
     void pushAnalyticsToCloud(clean);
   },
 
   incrementVisit(): void {
-    const analytics = db.getAnalytics();
-    analytics.totalVisits += 1;
     const ua = navigator.userAgent;
-    let devKey: 'mobile' | 'tablet' | 'desktop' = 'desktop';
-    if (/mobile/i.test(ua)) {
-      devKey = 'mobile';
-      analytics.deviceStats.mobile += 1;
-    } else if (/tablet|ipad/i.test(ua)) {
-      devKey = 'tablet';
-      analytics.deviceStats.tablet += 1;
-    } else {
-      analytics.deviceStats.desktop += 1;
-    }
-    encryptedMemCache.analytics = analytics;
-    persistEncrypted(STORAGE_KEYS.ANALYTICS, analytics);
-    if (isVerifiedCloudSession()) {
-      void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
-        totalVisits: increment(1),
-        [`deviceStats.${devKey}`]: increment(1),
-        updatedAt: Date.now(),
-      }).catch(() => {});
-    }
+    const devKey: 'mobile' | 'tablet' | 'desktop' = /mobile/i.test(ua)
+      ? 'mobile'
+      : /tablet|ipad/i.test(ua)
+      ? 'tablet'
+      : 'desktop';
+
+    const local = db.getAnalytics();
+    local.totalVisits += 1;
+    local.deviceStats[devKey] += 1;
+    encryptedMemCache.analytics = local;
+    persistEncrypted(STORAGE_KEYS.ANALYTICS, local);
+
+    void mutateCloudAnalytics((curr) => ({
+      ...curr,
+      totalVisits: curr.totalVisits + 1,
+      deviceStats: {
+        ...curr.deviceStats,
+        [devKey]: (curr.deviceStats[devKey] || 0) + 1,
+      },
+    }));
   },
 
   trackLoginAttempt(success: boolean): void {
-    const analytics = db.getAnalytics();
-    if (success) {
-      analytics.loginAttempts.success += 1;
-    } else {
-      analytics.loginAttempts.failed += 1;
-    }
-    encryptedMemCache.analytics = analytics;
-    persistEncrypted(STORAGE_KEYS.ANALYTICS, analytics);
-    if (isVerifiedCloudSession()) {
-      void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
-        [`loginAttempts.${success ? 'success' : 'failed'}`]: increment(1),
-        updatedAt: Date.now(),
-      }).catch(() => {});
-    }
+    const key = success ? 'success' : 'failed';
+    const local = db.getAnalytics();
+    local.loginAttempts[key] += 1;
+    encryptedMemCache.analytics = local;
+    persistEncrypted(STORAGE_KEYS.ANALYTICS, local);
+
+    void mutateCloudAnalytics((curr) => ({
+      ...curr,
+      loginAttempts: {
+        ...curr.loginAttempts,
+        [key]: (curr.loginAttempts[key] || 0) + 1,
+      },
+    }));
   },
 
   trackCalculatorUsage(type: 'gpa' | 'loans'): void {
-    const analytics = db.getAnalytics();
-    if (!analytics.calculatorUsage) analytics.calculatorUsage = { gpa: 0, loans: 0 };
-    analytics.calculatorUsage[type] += 1;
-    encryptedMemCache.analytics = analytics;
-    persistEncrypted(STORAGE_KEYS.ANALYTICS, analytics);
-    if (isVerifiedCloudSession()) {
-      void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
-        [`calculatorUsage.${type}`]: increment(1),
-        updatedAt: Date.now(),
-      }).catch(() => {});
-    }
+    const local = db.getAnalytics();
+    if (!local.calculatorUsage) local.calculatorUsage = { gpa: 0, loans: 0 };
+    local.calculatorUsage[type] += 1;
+    encryptedMemCache.analytics = local;
+    persistEncrypted(STORAGE_KEYS.ANALYTICS, local);
+
+    void mutateCloudAnalytics((curr) => {
+      const calc = curr.calculatorUsage || { gpa: 0, loans: 0 };
+      return {
+        ...curr,
+        calculatorUsage: {
+          ...calc,
+          [type]: (calc[type] || 0) + 1,
+        },
+      };
+    });
   },
 
   trackSocialClick(id: string, title: string): void {
-    const analytics = db.getAnalytics();
-    if (!analytics.socialClicks) analytics.socialClicks = [];
-    const existing = analytics.socialClicks.find((s) => s.id === id);
+    const cleanId = safeStr(id, 80, 'link');
+    const cleanTitle = safeStr(title, 120, cleanId);
+    const local = db.getAnalytics();
+    if (!local.socialClicks) local.socialClicks = [];
+    const existing = local.socialClicks.find((s) => s.id === cleanId);
     if (existing) {
       existing.count += 1;
-      existing.title = title;
+      existing.title = cleanTitle;
     } else {
-      analytics.socialClicks.push({ id, title, count: 1 });
+      local.socialClicks.push({ id: cleanId, title: cleanTitle, count: 1 });
     }
-    encryptedMemCache.analytics = analytics;
-    persistEncrypted(STORAGE_KEYS.ANALYTICS, analytics);
-    if (isVerifiedCloudSession()) {
-      void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
-        socialClicks: analytics.socialClicks.slice(0, 100),
-        updatedAt: Date.now(),
-      }).catch(() => {});
-    }
+    encryptedMemCache.analytics = local;
+    persistEncrypted(STORAGE_KEYS.ANALYTICS, local);
+
+    void mutateCloudAnalytics((curr) => {
+      const list = [...(curr.socialClicks || [])];
+      const idx = list.findIndex((s) => s.id === cleanId);
+      if (idx >= 0) {
+        list[idx] = { ...list[idx], title: cleanTitle, count: (list[idx].count || 0) + 1 };
+      } else {
+        list.push({ id: cleanId, title: cleanTitle, count: 1 });
+      }
+      return { ...curr, socialClicks: list.slice(0, 100) };
+    });
   },
 
   trackDownload(itemId: string, title: string): void {
-    const analytics = db.getAnalytics();
-    analytics.downloadsCount += 1;
-    const item = analytics.popularItems.find((p) => p.itemId === itemId);
+    const cleanId = safeStr(itemId, 100, 'item');
+    const cleanTitle = safeStr(title, 140, cleanId);
+    const local = db.getAnalytics();
+    local.downloadsCount += 1;
+    const item = local.popularItems.find((p) => p.itemId === cleanId);
     if (item) {
       item.count += 1;
     } else {
-      analytics.popularItems.push({ itemId, title, count: 1 });
+      local.popularItems.push({ itemId: cleanId, title: cleanTitle, count: 1 });
     }
-    encryptedMemCache.analytics = analytics;
-    persistEncrypted(STORAGE_KEYS.ANALYTICS, analytics);
-    if (isVerifiedCloudSession()) {
-      void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
-        downloadsCount: increment(1),
-        popularItems: analytics.popularItems.slice(0, 300),
-        updatedAt: Date.now(),
-      }).catch(() => {});
-    }
+    encryptedMemCache.analytics = local;
+    persistEncrypted(STORAGE_KEYS.ANALYTICS, local);
+
+    void mutateCloudAnalytics((curr) => {
+      const list = [...(curr.popularItems || [])];
+      const idx = list.findIndex((p) => p.itemId === cleanId);
+      if (idx >= 0) {
+        list[idx] = { ...list[idx], title: cleanTitle, count: (list[idx].count || 0) + 1 };
+      } else {
+        list.push({ itemId: cleanId, title: cleanTitle, count: 1 });
+      }
+      return {
+        ...curr,
+        downloadsCount: (curr.downloadsCount || 0) + 1,
+        popularItems: list.slice(0, 300),
+      };
+    });
   },
 
   trackCategoryVisit(categoryId: string): void {
-    const analytics = db.getAnalytics();
-    const cat = analytics.categoryVisits.find((c) => c.categoryId === categoryId);
+    const cleanId = safeStr(categoryId, 80, 'cat');
+    const local = db.getAnalytics();
+    const cat = local.categoryVisits.find((c) => c.categoryId === cleanId);
     if (cat) {
       cat.count += 1;
     } else {
-      analytics.categoryVisits.push({ categoryId, count: 1 });
+      local.categoryVisits.push({ categoryId: cleanId, count: 1 });
     }
-    encryptedMemCache.analytics = analytics;
-    persistEncrypted(STORAGE_KEYS.ANALYTICS, analytics);
-    if (isVerifiedCloudSession()) {
-      void updateDoc(doc(firestoreDb, 'portal_state', 'analytics'), {
-        categoryVisits: analytics.categoryVisits.slice(0, 100),
-        updatedAt: Date.now(),
-      }).catch(() => {});
+    encryptedMemCache.analytics = local;
+    persistEncrypted(STORAGE_KEYS.ANALYTICS, local);
+
+    void mutateCloudAnalytics((curr) => {
+      const list = [...(curr.categoryVisits || [])];
+      const idx = list.findIndex((c) => c.categoryId === cleanId);
+      if (idx >= 0) {
+        list[idx] = { ...list[idx], count: (list[idx].count || 0) + 1 };
+      } else {
+        list.push({ categoryId: cleanId, count: 1 });
+      }
+      return { ...curr, categoryVisits: list.slice(0, 100) };
+    });
+  },
+
+  trackDepartmentVisit(deptId: string, name: string): void {
+    const cleanId = safeStr(deptId, 80, 'dept');
+    const cleanName = safeStr(name, 120, cleanId);
+    const local = db.getAnalytics();
+    if (!local.departmentVisits) local.departmentVisits = [];
+    const existing = local.departmentVisits.find((d) => d.deptId === cleanId);
+    if (existing) {
+      existing.count += 1;
+      existing.name = cleanName;
+    } else {
+      local.departmentVisits.push({ deptId: cleanId, name: cleanName, count: 1 });
     }
+    encryptedMemCache.analytics = local;
+    persistEncrypted(STORAGE_KEYS.ANALYTICS, local);
+
+    void mutateCloudAnalytics((curr) => {
+      const list = [...(curr.departmentVisits || [])];
+      const idx = list.findIndex((d) => d.deptId === cleanId);
+      if (idx >= 0) {
+        list[idx] = { ...list[idx], name: cleanName, count: (list[idx].count || 0) + 1 };
+      } else {
+        list.push({ deptId: cleanId, name: cleanName, count: 1 });
+      }
+      return { ...curr, departmentVisits: list.slice(0, 50) };
+    });
+  },
+
+  trackSpecializationVisit(subId: string, deptId: string, name: string): void {
+    const cleanSubId = safeStr(subId, 100, 'sub');
+    const cleanDeptId = safeStr(deptId, 80, 'dept');
+    const cleanName = safeStr(name, 140, cleanSubId);
+    const local = db.getAnalytics();
+    if (!local.specializationVisits) local.specializationVisits = [];
+    const existing = local.specializationVisits.find((s) => s.subId === cleanSubId);
+    if (existing) {
+      existing.count += 1;
+      existing.name = cleanName;
+      existing.deptId = cleanDeptId;
+    } else {
+      local.specializationVisits.push({ subId: cleanSubId, deptId: cleanDeptId, name: cleanName, count: 1 });
+    }
+    encryptedMemCache.analytics = local;
+    persistEncrypted(STORAGE_KEYS.ANALYTICS, local);
+
+    void mutateCloudAnalytics((curr) => {
+      const list = [...(curr.specializationVisits || [])];
+      const idx = list.findIndex((s) => s.subId === cleanSubId);
+      if (idx >= 0) {
+        list[idx] = { ...list[idx], deptId: cleanDeptId, name: cleanName, count: (list[idx].count || 0) + 1 };
+      } else {
+        list.push({ subId: cleanSubId, deptId: cleanDeptId, name: cleanName, count: 1 });
+      }
+      return { ...curr, specializationVisits: list.slice(0, 200) };
+    });
   },
 
   getFavourites(): string[] {

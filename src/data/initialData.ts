@@ -126,6 +126,8 @@ export const initialConfig: SiteConfig = {
   calendarEmptyText: 'لا توجد مواعيد مضافة حالياً',
   calendarCategoryInitialized: true,
   defaultSubSpecsInitializedV1: true,
+  servicesRenamedV1: true,
+  customCategoryIcons: [],
   showDepartments: true,
   departments: PORTAL_CONFIG.departments.map((d) => ({
     id: d.id,
@@ -200,7 +202,7 @@ export const initialConfig: SiteConfig = {
   loansCalculatorCta: PORTAL_CONFIG.calculators.loans.cta,
   loansCalculatorUrl: PORTAL_CONFIG.calculators.loans.defaultUrl,
   sectionsTitle: PORTAL_CONFIG.sectionsTitle,
-  sectionsSubtitle: 'اختر القسم الذي تحتاجه للوصول إلى الخطط والأدلة والملفات الأكاديمية المعتمدة.',
+  sectionsSubtitle: 'اختر الخدمة التي تحتاجها للوصول إلى الخطط والأدلة والملفات الأكاديمية المعتمدة.',
   sectionBrowseLabel: 'تصفح القسم',
   sectionSoonLabel: 'قريباً',
   socialSectionTitle: PORTAL_CONFIG.officialLinksTitle,
@@ -497,5 +499,7 @@ export const initialAnalytics: AnalyticsData = {
   socialClicks: [],
   popularItems: [],
   categoryVisits: [],
+  departmentVisits: [],
+  specializationVisits: [],
   recentLogs: []
 };

@@ -63,7 +63,7 @@ export const Header: React.FC<HeaderProps> = ({
       ? [{ id: 'calculators', label: config.navCalculatorsLabel || 'الحاسبات' }]
       : []),
     ...(config.showSidebar !== false
-      ? [{ id: 'sections', label: config.sectionsTitle || 'الأقسام والمصادر' }]
+      ? [{ id: 'sections', label: config.sectionsTitle || 'خدماتنا' }]
       : []),
     ...(config.showOfficialLinks !== false
       ? [{ id: 'official-links', label: config.socialSectionTitle || 'الروابط الرسمية' }]

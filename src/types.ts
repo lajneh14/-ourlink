@@ -100,6 +100,13 @@ export interface Category {
   attachments?: ResourceAttachment[];
 }
 
+export interface CustomCategoryIcon {
+  id: string;
+  label: string;
+  dataUrl: string;
+  tintable?: boolean;
+}
+
 export interface HeroStatConfig {
   id: string;
   label: string;
@@ -344,6 +351,8 @@ export interface SiteConfig {
   calendarEmptyText?: string;
   calendarCategoryInitialized?: boolean;
   defaultSubSpecsInitializedV1?: boolean;
+  servicesRenamedV1?: boolean;
+  customCategoryIcons?: CustomCategoryIcon[];
 }
 
 export interface DatabaseSnapshot {
@@ -388,6 +397,8 @@ export interface AnalyticsData {
   socialClicks?: { id: string; title: string; count: number }[];
   popularItems: { itemId: string; title: string; count: number }[];
   categoryVisits: { categoryId: string; count: number }[];
+  departmentVisits?: { deptId: string; name: string; count: number }[];
+  specializationVisits?: { subId: string; deptId: string; name: string; count: number }[];
   recentLogs: AuditLog[];
 }
 

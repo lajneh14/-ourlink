@@ -10,6 +10,7 @@ import { db, DatabaseSnapshot, UserAccountsBackup } from '../services/db';
 import {
   AcademicEvent,
   Category,
+  CustomCategoryIcon,
   ContentDisplayMode,
   ContentFormatMode,
   DepartmentConfig,
@@ -39,6 +40,8 @@ import {
 } from '../data/academicEvents';
 import { ConfirmModal } from './ConfirmModal';
 import { SOCIAL_ICON_OPTIONS, renderSocialIcon, getSocialIconLabel } from '../utils/socialIcons';
+import { renderCategoryIcon, getCategoryIconLabel } from '../utils/categoryIcons';
+import { CategoryIconPickerModal, CustomIconsLibraryPanel } from './CategoryIconManager';
 import { generateCryptoPassword, hashPassword, safeJsonParse } from '../utils/cryptoSecurity';
 import { validateAdminPassword } from '../services/securityGuard';
 import { FooterSettingsPanel } from './FooterSettingsPanel';
@@ -76,6 +79,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
   const [expandedDeptAdmin, setExpandedDeptAdmin] = useState<string | null>(null);
   const [expandedResAttach, setExpandedResAttach] = useState<Record<string, boolean>>({});
   const [openIconPickerId, setOpenIconPickerId] = useState<string | null>(null);
+  const [iconPickerCatId, setIconPickerCatId] = useState<string | null>(null);
 
   // Add new admin user form state (Master only)
   const [newUserFullName, setNewUserFullName] = useState('');
@@ -118,6 +122,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
     window.addEventListener('eng_db_updated', syncDashboardLists);
     return () => window.removeEventListener('eng_db_updated', syncDashboardLists);
   }, []);
+
+  useEffect(() => {
+    if (activeTab === 'analytics') {
+      void db.fetchLatestAnalyticsFromCloud().then((fresh) => {
+        setAnalytics(fresh);
+      });
+    }
+  }, [activeTab]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -455,7 +467,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               }`}
             >
               <Layers className="w-4 h-4 text-[#FFA800]" />
-              <span>الأقسام والمحتويات وطرق العرض</span>
+              <span>خدماتنا والمحتويات وطرق العرض</span>
             </button>
 
             <button
@@ -578,134 +590,163 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
       </div>
 
       {/* TAB 1: ANALYTICS */}
-      {activeTab === 'analytics' && (
-        <div className="space-y-6 animate-fadeIn">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h2 className="text-xl font-black text-[#3F0007]">إحصائيات الزيارات والاستخدام الفعلي</h2>
-              <p className="text-xs text-gray-600">تُحسب هذه الأرقام بشكل حقيقي عند دخول الطلاب واستخدام أدوات الموقع.</p>
-            </div>
-            {isMaster && (
-              <button
-                onClick={() => {
-                  setConfirmAction({
-                    title: 'تصفير الإحصائيات',
-                    message: 'هل أنت متأكد من تصفير جميع عدادات الزيارات والاستخدام والبدء من الصفر؟',
-                    onConfirm: () => {
-                      db.resetAnalytics();
-                      setAnalytics(db.getAnalytics());
-                      showToast('تم تصفير الإحصائيات بنجاح');
-                    }
-                  });
-                }}
-                className="px-4 py-2 bg-red-100 hover:bg-red-200 text-red-800 rounded-xl text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto"
-              >
-                <ResetIcon className="w-3.5 h-3.5" />
-                <span>تصفير العدادات</span>
-              </button>
-            )}
-          </div>
+      {activeTab === 'analytics' && (() => {
+        const deptVisits = [...(analytics.departmentVisits || [])].sort((a, b) => b.count - a.count);
+        const subVisits = [...(analytics.specializationVisits || [])].sort((a, b) => b.count - a.count);
+        const catVisits = [...(analytics.categoryVisits || [])].sort((a, b) => b.count - a.count);
+        const totalSpecEntries =
+          deptVisits.reduce((sum, d) => sum + (d.count || 0), 0) +
+          subVisits.reduce((sum, s) => sum + (s.count || 0), 0);
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
-              <div className="text-gray-500 text-xs font-bold mb-1">عدد الزوار (من دخل الموقع)</div>
-              <div className="text-3xl font-black text-[#6A000C]">{analytics.totalVisits}</div>
-            </div>
-
-            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
-              <div className="text-gray-500 text-xs font-bold mb-1">استخدام الحاسبات</div>
-              <div className="text-xs space-y-1 mt-2 text-gray-700 font-bold">
-                <div>حاسبة المعدل: <span className="text-[#6A000C]">{analytics.calculatorUsage?.gpa || 0}</span></div>
-                <div>حاسبة المنح والقروض: <span className="text-[#6A000C]">{analytics.calculatorUsage?.loans || 0}</span></div>
+        return (
+          <div className="space-y-6 animate-fadeIn">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-black text-[#3F0007]">تحليلات البوابة</h2>
+                <p className="text-xs text-gray-600">
+                  عدد الزوار الحقيقيين، وين دخلوا في البوابة، وعلى أي قسم أو تخصص في حال دخلوا التخصصات.
+                </p>
+              </div>
+              <div className="flex items-center gap-2 self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void db.fetchLatestAnalyticsFromCloud().then((fresh) => {
+                      setAnalytics(fresh);
+                      showToast('تم تحديث التحليلات من السحابة');
+                    });
+                  }}
+                  className="px-4 py-2 bg-[#F9F1E2] hover:bg-[#F3E6CE] border border-[#6A000C]/45 text-[#3F0007] rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5 text-[#6A000C]" />
+                  <span>تحديث</span>
+                </button>
+                {isMaster && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setConfirmAction({
+                        title: 'تصفير الإحصائيات',
+                        message: 'هل أنت متأكد من تصفير جميع عدادات الزيارات والبدء من الصفر؟',
+                        onConfirm: () => {
+                          db.resetAnalytics();
+                          setAnalytics(db.getAnalytics());
+                          showToast('تم تصفير الإحصائيات بنجاح');
+                        },
+                      });
+                    }}
+                    className="px-4 py-2 bg-red-100 hover:bg-red-200 text-red-800 rounded-xl text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <ResetIcon className="w-3.5 h-3.5" />
+                    <span>تصفير</span>
+                  </button>
+                )}
               </div>
             </div>
 
-            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
-              <div className="text-gray-500 text-xs font-bold mb-1">فتح الموارد والملفات</div>
-              <div className="text-3xl font-black text-[#FFA800]">{analytics.downloadsCount}</div>
-            </div>
+            {/* عدد الزوار فقط + ملخص سريع للدخول إلى التخصصات */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="bg-white p-5 rounded-2xl shadow-sm border border-[#6A000C]/30 flex items-center justify-between gap-4">
+                <div>
+                  <div className="text-gray-500 text-xs font-bold mb-1">عدد الزوار</div>
+                  <div className="text-3xl font-black text-[#6A000C]">{analytics.totalVisits}</div>
+                </div>
+                <div className="text-xs space-y-1 text-gray-700 font-bold text-left">
+                  <div>هاتف: <span className="text-[#6A000C]">{analytics.deviceStats.mobile}</span></div>
+                  <div>كمبيوتر: <span className="text-[#6A000C]">{analytics.deviceStats.desktop}</span></div>
+                  <div>تابلت: <span className="text-[#6A000C]">{analytics.deviceStats.tablet}</span></div>
+                </div>
+              </div>
 
-            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
-              <div className="text-gray-500 text-xs font-bold mb-1">الأجهزة المستخدمة</div>
-              <div className="text-xs space-y-1 mt-2 text-gray-700 font-bold">
-                <div>هاتف: <span className="text-[#6A000C]">{analytics.deviceStats.mobile}</span></div>
-                <div>كمبيوتر: <span className="text-[#6A000C]">{analytics.deviceStats.desktop}</span></div>
-                <div>تابلت: <span className="text-[#6A000C]">{analytics.deviceStats.tablet}</span></div>
+              <div className="bg-white p-5 rounded-2xl shadow-sm border border-[#6A000C]/30 flex items-center justify-between gap-4">
+                <div>
+                  <div className="text-gray-500 text-xs font-bold mb-1">الدخول على الأقسام والتخصصات</div>
+                  <div className="text-3xl font-black text-[#6A000C]">{totalSpecEntries}</div>
+                </div>
+                <div className="text-xs space-y-1 text-gray-700 font-bold text-left">
+                  <div>الأقسام: <span className="text-[#6A000C]">{deptVisits.reduce((s, d) => s + d.count, 0)}</span></div>
+                  <div>التخصصات: <span className="text-[#6A000C]">{subVisits.reduce((s, x) => s + x.count, 0)}</span></div>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {/* Category visits */}
-            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
-              <h3 className="text-sm font-black text-[#3F0007] mb-3">الأقسام التي تم فتحها</h3>
-              {analytics.categoryVisits.length === 0 ? (
-                <p className="text-xs text-gray-400 py-4 text-center">لا توجد بيانات استخدام بعد</p>
-              ) : (
-                <div className="space-y-2">
-                  {[...analytics.categoryVisits]
-                    .sort((a, b) => b.count - a.count)
-                    .map(cv => {
-                      const catName = categories.find(c => c.id === cv.categoryId)?.name || cv.categoryId;
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* وين دخل الزوار */}
+              <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 space-y-4">
+                <h3 className="text-sm font-black text-[#3F0007]">وين دخل الزوار (خدماتنا وأقسام البوابة)</h3>
+                {catVisits.length === 0 ? (
+                  <p className="text-xs text-gray-400 py-4 text-center">لا توجد زيارات مسجلة بعد</p>
+                ) : (
+                  <div className="space-y-2">
+                    {catVisits.map((cv) => {
+                      const catName =
+                        categories.find((c) => c.id === cv.categoryId)?.name ||
+                        (cv.categoryId === 'specializations' ? 'الأقسام الهندسية' : cv.categoryId);
                       return (
-                        <div key={cv.categoryId} className="flex items-center justify-between text-xs bg-[#FFFCF6] px-3 py-2 rounded-xl border border-[#F6EBDA]">
+                        <div
+                          key={cv.categoryId}
+                          className="flex items-center justify-between text-xs bg-[#FFFCF6] px-3 py-2.5 rounded-xl border border-[#F6EBDA]"
+                        >
                           <span className="font-bold text-[#3F0007] truncate">{catName}</span>
                           <span className="font-black text-[#6A000C] shrink-0">{cv.count}</span>
                         </div>
                       );
                     })}
-                </div>
-              )}
-            </div>
+                  </div>
+                )}
+              </div>
 
-            {/* Social clicks */}
-            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
-              <h3 className="text-sm font-black text-[#3F0007] mb-3">نقرات الصفحات والجروبات</h3>
-              {!analytics.socialClicks || analytics.socialClicks.length === 0 ? (
-                <p className="text-xs text-gray-400 py-4 text-center">لا توجد نقرات مسجلة بعد</p>
-              ) : (
-                <div className="space-y-2">
-                  {[...analytics.socialClicks]
-                    .sort((a, b) => b.count - a.count)
-                    .map(sc => (
-                      <div key={sc.id} className="flex items-center justify-between text-xs bg-[#FFFCF6] px-3 py-2 rounded-xl border border-[#F6EBDA]">
-                        <span className="font-bold text-[#3F0007] truncate">{sc.title}</span>
-                        <span className="font-black text-[#6A000C] shrink-0">{sc.count}</span>
+              {/* أي قسم أو تخصص دخلوا */}
+              <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200 space-y-4">
+                <h3 className="text-sm font-black text-[#3F0007]">التخصصات التي دخلها الزوار</h3>
+                {deptVisits.length === 0 && subVisits.length === 0 ? (
+                  <p className="text-xs text-gray-400 py-4 text-center">لم يدخل أي زائر على التخصصات بعد</p>
+                ) : (
+                  <div className="space-y-4">
+                    {deptVisits.length > 0 && (
+                      <div className="space-y-2">
+                        <div className="text-[11px] font-black text-gray-500">الأقسام الهندسية</div>
+                        {deptVisits.map((dv) => (
+                          <div
+                            key={dv.deptId}
+                            className="flex items-center justify-between text-xs bg-[#FFFCF6] px-3 py-2.5 rounded-xl border border-[#F6EBDA]"
+                          >
+                            <span className="font-bold text-[#3F0007] truncate">{dv.name || dv.deptId}</span>
+                            <span className="font-black text-[#6A000C] shrink-0">{dv.count}</span>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                </div>
-              )}
-            </div>
+                    )}
 
-            {/* Popular resources */}
-            <div className="bg-white p-5 rounded-2xl shadow-sm border border-gray-200">
-              <h3 className="text-sm font-black text-[#3F0007] mb-3">أفرع الأقسام الأكثر فتحاً</h3>
-              {analytics.popularItems.length === 0 ? (
-                <p className="text-xs text-gray-400 py-4 text-center">لا توجد عناصر مفتوحة بعد</p>
-              ) : (
-                <div className="space-y-2">
-                  {[...analytics.popularItems]
-                    .sort((a, b) => b.count - a.count)
-                    .map(pi => (
-                      <div key={pi.itemId} className="flex items-center justify-between text-xs bg-[#FFFCF6] px-3 py-2 rounded-xl border border-[#F6EBDA]">
-                        <span className="font-bold text-[#3F0007] truncate">{pi.title}</span>
-                        <span className="font-black text-[#6A000C] shrink-0">{pi.count}</span>
+                    {subVisits.length > 0 && (
+                      <div className="space-y-2 pt-2 border-t border-gray-100">
+                        <div className="text-[11px] font-black text-gray-500">التخصصات الفرعية</div>
+                        {subVisits.map((sv) => (
+                          <div
+                            key={sv.subId}
+                            className="flex items-center justify-between text-xs bg-[#F9F1E2] px-3 py-2.5 rounded-xl border border-[#ECDBC0]"
+                          >
+                            <span className="font-bold text-[#3F0007] truncate">{sv.name || sv.subId}</span>
+                            <span className="font-black text-[#6A000C] shrink-0">{sv.count}</span>
+                          </div>
+                        ))}
                       </div>
-                    ))}
-                </div>
-              )}
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* TAB 2: CATEGORIES & RESOURCES */}
       {activeTab === 'categories' && canEditContent && (
         <div className="bg-white p-6 md:p-8 rounded-3xl shadow-sm border border-gray-200 space-y-6 animate-fadeIn">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
-              <h2 className="text-xl font-black text-[#3F0007]">إدارة الأقسام والخطط الدراسية والمحتويات</h2>
-              <p className="text-xs text-gray-600">يمكنك إظهار أو إخفاء قائمة "الأقسام والخطط الدراسية" بالكامل، أو التحكم بظهور كل قسم وكل خطة دراسية ومحتوى بشكل مستقل.</p>
+              <h2 className="text-xl font-black text-[#3F0007]">إدارة قسم «خدماتنا» والمحتويات والأيقونات</h2>
+              <p className="text-xs text-gray-600">تحكم باسم ووصف قسم خدماتنا، وأيقونة كل خدمة (مفرغة الخلفية بالخمري)، أو أضف أيقونات جديدة بحرية كاملة.</p>
             </div>
 
             <button
@@ -842,6 +883,74 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             </div>
           </div>
 
+          {/* تحرير عنوان ووصف قسم "خدماتنا" (متاح للأدمن والسوبر أدمن) */}
+          <div className="p-4 rounded-2xl bg-[#FFFCF6] border border-[#ECDBC0] space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-xs sm:text-sm font-black text-[#3F0007]">
+                  عنوان ووصف قسم «خدماتنا» في الصفحة الرئيسية
+                </h3>
+                <p className="text-[11px] text-gray-600">
+                  يمكن للأدمن والسوبر أدمن تعديل العنوان والوصف مباشرة وتطبيقهما على الموقع.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const updatedConfig = {
+                    ...config,
+                    sectionsTitle: (config.sectionsTitle ?? PORTAL_CONFIG.sectionsTitle).trim() || PORTAL_CONFIG.sectionsTitle,
+                    sectionsSubtitle: (config.sectionsSubtitle ?? '').trim(),
+                  };
+                  setConfig(updatedConfig);
+                  db.saveConfig(updatedConfig, username, false);
+                  syncAfterSave(false);
+                  showToast('تم حفظ عنوان ووصف قسم خدماتنا بنجاح');
+                }}
+                className="px-4 py-2 bg-[#6A000C] hover:bg-[#480008] text-white rounded-xl text-xs font-black flex items-center gap-1.5 shadow cursor-pointer shrink-0"
+              >
+                <Save className="w-3.5 h-3.5 text-[#FFA800]" />
+                <span>حفظ العنوان والوصف</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="space-y-1">
+                <label className="text-[11px] font-bold text-[#3F0007]">اسم القسم</label>
+                <input
+                  type="text"
+                  value={config.sectionsTitle ?? PORTAL_CONFIG.sectionsTitle}
+                  onChange={(e) => setConfig({ ...config, sectionsTitle: e.target.value })}
+                  placeholder="خدماتنا"
+                  className="w-full px-3 py-2 bg-white rounded-xl text-xs font-bold border border-gray-300"
+                />
+              </div>
+              <div className="space-y-1 md:col-span-2">
+                <label className="text-[11px] font-bold text-[#3F0007]">الوصف أسفل العنوان</label>
+                <input
+                  type="text"
+                  value={config.sectionsSubtitle ?? initialConfig.sectionsSubtitle ?? ''}
+                  onChange={(e) => setConfig({ ...config, sectionsSubtitle: e.target.value })}
+                  placeholder="اختر الخدمة التي تحتاجها للوصول إلى الخطط والأدلة والملفات الأكاديمية المعتمدة."
+                  className="w-full px-3 py-2 bg-white rounded-xl text-xs border border-gray-300"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* مكتبة الأيقونات المخصصة (إضافة / رفع / تعديل التلوين / حذف) */}
+          <CustomIconsLibraryPanel
+            customIcons={config.customCategoryIcons || []}
+            onSaveCustomIcons={(nextIcons: CustomCategoryIcon[]) => {
+              const updatedConfig = { ...config, customCategoryIcons: nextIcons };
+              setConfig(updatedConfig);
+              db.saveConfig(updatedConfig, username, false);
+              syncAfterSave(false);
+              showToast('تم تحديث مكتبة الأيقونات المخصصة');
+            }}
+            onError={(msg) => showToast(msg)}
+          />
+
           <div className="space-y-4">
             {categories.map((cat, idx) => {
               const catResources = resources.filter(r => r.categoryId === cat.id);
@@ -856,7 +965,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                   }`}
                 >
                   <div className="p-4 flex flex-col md:flex-row items-center justify-between gap-3">
-                    <div className="flex items-center gap-1">
+                    <div className="flex items-center gap-1.5 shrink-0">
                       <button
                         onClick={() => moveCategory(idx, 'up')}
                         disabled={idx === 0}
@@ -873,6 +982,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       >
                         <ArrowDown className="w-3.5 h-3.5" />
                       </button>
+                      <button
+                        type="button"
+                        onClick={() => setIconPickerCatId(cat.id)}
+                        className="h-9 px-2.5 bg-white border border-[#6A000C]/40 hover:border-[#6A000C] hover:bg-[#F9F1E2] rounded-xl flex items-center gap-1.5 cursor-pointer transition-colors"
+                        title={`تغيير الأيقونة (${getCategoryIconLabel(cat.iconName, config.customCategoryIcons, cat.id)})`}
+                      >
+                        {renderCategoryIcon(cat.iconName, 'w-5 h-5 text-[#6A000C] shrink-0', {
+                          catId: cat.id,
+                          customIcons: config.customCategoryIcons,
+                        })}
+                        <span className="text-[10.5px] font-bold text-[#6A000C] hidden sm:inline">أيقونة</span>
+                      </button>
                     </div>
 
                     <input
@@ -883,7 +1004,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         setCategories(categories.map(c => c.id === cat.id ? { ...c, name: val } : c));
                       }}
                       className="font-bold text-sm bg-white px-3 py-2 rounded-xl border border-gray-300 w-full md:w-1/4"
-                      placeholder="اسم القسم"
+                      placeholder="اسم الخدمة / القسم"
                     />
 
                     <input
@@ -1672,6 +1793,65 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               );
             })}
           </div>
+
+          {(() => {
+            const targetCat = iconPickerCatId ? categories.find((c) => c.id === iconPickerCatId) : null;
+            if (!targetCat) return null;
+            return (
+              <CategoryIconPickerModal
+                categoryName={targetCat.name}
+                categoryId={targetCat.id}
+                currentIconName={targetCat.iconName}
+                customIcons={config.customCategoryIcons || []}
+                onSelectIcon={(iconName) => {
+                  const updated = categories.map((c) =>
+                    c.id === targetCat.id ? { ...c, iconName } : c
+                  );
+                  setCategories(updated);
+                  db.saveCategories(updated, username, false);
+                  syncAfterSave(false);
+                  showToast(`تم تغيير أيقونة «${targetCat.name}» بنجاح`);
+                }}
+                onAddCustomIcon={(icon, selectImmediately) => {
+                  const nextCustom = [...(config.customCategoryIcons || []), icon];
+                  const updatedConfig = { ...config, customCategoryIcons: nextCustom };
+                  setConfig(updatedConfig);
+                  db.saveConfig(updatedConfig, username, false);
+                  if (selectImmediately) {
+                    const updatedCats = categories.map((c) =>
+                      c.id === targetCat.id ? { ...c, iconName: `custom:${icon.id}` } : c
+                    );
+                    setCategories(updatedCats);
+                    db.saveCategories(updatedCats, username, false);
+                    setIconPickerCatId(null);
+                    showToast(`تمت إضافة الأيقونة وتعيينها لـ «${targetCat.name}»`);
+                  } else {
+                    showToast('تمت إضافة الأيقونة المخصصة');
+                  }
+                  syncAfterSave(false);
+                }}
+                onDeleteCustomIcon={(iconId) => {
+                  const nextCustom = (config.customCategoryIcons || []).filter((i) => i.id !== iconId);
+                  const updatedConfig = { ...config, customCategoryIcons: nextCustom };
+                  setConfig(updatedConfig);
+                  db.saveConfig(updatedConfig, username, false);
+                  syncAfterSave(false);
+                  showToast('تم حذف الأيقونة المخصصة');
+                }}
+                onToggleCustomTint={(iconId) => {
+                  const nextCustom = (config.customCategoryIcons || []).map((i) =>
+                    i.id === iconId ? { ...i, tintable: i.tintable === false } : i
+                  );
+                  const updatedConfig = { ...config, customCategoryIcons: nextCustom };
+                  setConfig(updatedConfig);
+                  db.saveConfig(updatedConfig, username, false);
+                  syncAfterSave(false);
+                }}
+                onError={(msg) => showToast(msg)}
+                onClose={() => setIconPickerCatId(null)}
+              />
+            );
+          })()}
         </div>
       )}
 
@@ -3846,7 +4026,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2.5 bg-white p-4 rounded-xl border border-[#F6EBDA]">
                     <div className="flex items-center justify-between">
-                      <label className="text-xs font-bold text-[#3F0007]">عنوان خانة الأقسام والمصادر</label>
+                      <label className="text-xs font-bold text-[#3F0007]">عنوان خانة خدماتنا</label>
                       <label className="flex items-center gap-1.5 text-[11px] font-bold text-gray-700 cursor-pointer">
                         <input
                           type="checkbox"
@@ -3867,7 +4047,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                       type="text"
                       value={config.sectionsSubtitle ?? initialConfig.sectionsSubtitle ?? ''}
                       onChange={(e) => setConfig({ ...config, sectionsSubtitle: e.target.value })}
-                      placeholder="الوصف أسفل عنوان الأقسام والمصادر"
+                      placeholder="الوصف أسفل عنوان خدماتنا"
                       className="w-full px-3 py-2 bg-[#FFFDF8] rounded-xl text-xs border border-gray-300"
                     />
                     <div className="grid grid-cols-2 gap-2">
@@ -4051,9 +4231,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         </label>
                         <input
                           type="text"
-                          value={config.menuCategoriesTitle ?? config.sectionsTitle ?? 'الأقسام والمصادر'}
+                          value={config.menuCategoriesTitle ?? config.sectionsTitle ?? 'خدماتنا'}
                           onChange={(e) => setConfig({ ...config, menuCategoriesTitle: e.target.value })}
-                          placeholder="عنوان الأقسام والمحتويات في الدليل"
+                          placeholder="عنوان خدماتنا في الدليل"
                           className="w-full px-3 py-1.5 bg-[#FFFDF8] rounded-lg text-xs font-bold border border-gray-300"
                         />
                         <label className="flex items-center gap-1.5 text-[11px] font-bold text-gray-700 cursor-pointer pt-1">

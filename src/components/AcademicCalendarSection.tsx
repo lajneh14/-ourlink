@@ -34,7 +34,7 @@ export const CalendarCountdownRect: React.FC<{
 }> = ({ title, parts, endedLabel = 'انتهى الموعد' }) => {
   if (parts.isEnded) {
     return (
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#6A000C]/10 border border-[#6A000C]/45 text-[#5C5253] text-[11px] sm:text-xs font-black shrink-0 whitespace-nowrap">
+      <span className="inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-xl bg-[#6A000C]/10 border border-[#6A000C]/45 text-[#5C5253] text-[10.5px] sm:text-xs font-black shrink-0 whitespace-nowrap">
         <CheckCircle2 strokeWidth={1.9} className="w-3.5 h-3.5 shrink-0 text-[#6A000C]" />
         <span>{endedLabel}</span>
       </span>
@@ -62,22 +62,22 @@ export const CalendarCountdownRect: React.FC<{
       aria-label={ariaLabel}
       className="inline-flex items-stretch rounded-xl border border-[#6A000C] bg-[#FFFCF6] overflow-hidden shrink-0 shadow-[0_2px_8px_-4px_rgba(90,0,10,0.16)]"
     >
-      <div className="min-w-[44px] sm:min-w-[52px] px-2 sm:px-2.5 py-1.5 text-center">
-        <div className="text-[13.5px] sm:text-[15px] font-black text-[#6A000C] leading-none tabular-nums">
+      <div className="min-w-[40px] sm:min-w-[52px] px-1.5 sm:px-2.5 py-1 sm:py-1.5 text-center">
+        <div className="text-[12px] sm:text-[15px] font-black text-[#6A000C] leading-none tabular-nums">
           {primaryValue}
         </div>
-        <div className="text-[10px] font-bold text-[#5C5253] mt-0.5 leading-none">
+        <div className="text-[9.5px] sm:text-[10px] font-bold text-[#5C5253] mt-0.5 leading-none">
           {primaryLabel}
         </div>
       </div>
 
       <span aria-hidden="true" className="w-px self-stretch my-1.5 bg-[#6A000C]/35" />
 
-      <div className="min-w-[44px] sm:min-w-[52px] px-2 sm:px-2.5 py-1.5 text-center">
-        <div className="text-[13.5px] sm:text-[15px] font-black text-[#6A000C] leading-none tabular-nums">
+      <div className="min-w-[40px] sm:min-w-[52px] px-1.5 sm:px-2.5 py-1 sm:py-1.5 text-center">
+        <div className="text-[12px] sm:text-[15px] font-black text-[#6A000C] leading-none tabular-nums">
           {secondaryValue}
         </div>
-        <div className="text-[10px] font-bold text-[#5C5253] mt-0.5 leading-none">
+        <div className="text-[9.5px] sm:text-[10px] font-bold text-[#5C5253] mt-0.5 leading-none">
           {secondaryLabel}
         </div>
       </div>
@@ -166,14 +166,14 @@ export const AcademicCalendarSection: React.FC<AcademicCalendarSectionProps> = (
         {/* العنوان (مع وصف خفيف أو رابط إن وجد) */}
         <div className="space-y-1.5">
           <h4
-            className={`text-[15px] sm:text-base font-black leading-snug ${
+            className={`text-[13.5px] sm:text-base font-black leading-snug ${
               isPast ? 'text-[#5C5253]' : 'text-[#1F0A0C]'
             }`}
           >
             {event.title}
           </h4>
           {hasDescription && (
-            <p className="text-xs sm:text-[13px] text-[#5C5253] leading-relaxed">
+            <p className="text-[11px] sm:text-[13px] text-[#5C5253] leading-relaxed">
               {event.description}
             </p>
           )}
@@ -182,17 +182,17 @@ export const AcademicCalendarSection: React.FC<AcademicCalendarSectionProps> = (
               href={safeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-black text-[#6A000C] hover:text-[#440007] transition-colors pt-0.5"
+              className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-black text-[#6A000C] hover:text-[#440007] transition-colors pt-0.5"
             >
               <span>{event.actionLabel?.trim() || 'فتح التفاصيل'}</span>
-              <ExternalLink strokeWidth={1.8} className="w-3.5 h-3.5" />
+              <ExternalLink strokeWidth={1.8} className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
             </a>
           )}
         </div>
 
         {/* خط خفيف تحت العنوان ثم الوقت باليوم والتاريخ وبجانبه العدّاد */}
         <div className="pt-3 border-t border-[#6A000C]/15 flex items-center justify-between gap-2.5 sm:gap-3">
-          <span className="inline-flex items-center gap-1.5 text-[11.5px] sm:text-[13px] lg:text-[12px] font-bold text-[#1F0A0C] min-w-0">
+          <span className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[13px] lg:text-[12px] font-bold text-[#1F0A0C] min-w-0">
             <Calendar
               strokeWidth={1.85}
               className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${
@@ -232,7 +232,7 @@ export const AcademicCalendarSection: React.FC<AcademicCalendarSectionProps> = (
               role="tab"
               aria-selected={isSelected}
               onClick={() => setActiveFilter(opt.id)}
-              className={`min-h-[38px] px-3.5 sm:px-4 rounded-xl text-xs sm:text-[13px] font-black border transition-colors cursor-pointer whitespace-nowrap ${
+              className={`min-h-[34px] sm:min-h-[38px] px-3 sm:px-4 rounded-xl text-[11px] sm:text-[13px] font-black border transition-colors cursor-pointer whitespace-nowrap ${
                 isSelected
                   ? 'bg-[#6A000C] border-[#480008] text-[#FFFCF6] shadow-sm'
                   : 'bg-[#F9F1E2] border-[#6A000C]/45 text-[#1F0A0C] hover:bg-[#F3E6CE]'

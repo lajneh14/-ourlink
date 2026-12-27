@@ -632,10 +632,10 @@ export default function App() {
               <div className="w-16 h-16 mx-auto rounded-2xl bg-[#440007] border border-[#FFA800]/60 flex items-center justify-center shadow-lg">
                 <Wrench strokeWidth={1.9} className="w-8 h-8 text-[#FFA800]" />
               </div>
-              <h1 className="text-2xl sm:text-4xl font-black text-white leading-tight">
+              <h1 className="text-[19px] sm:text-4xl font-black text-white leading-tight">
                 الموقع تحت الصيانة
               </h1>
-              <p className="text-sm sm:text-base font-medium text-[#FFFCF6]/90 max-w-2xl mx-auto leading-relaxed">
+              <p className="text-xs sm:text-base font-medium text-[#FFFCF6]/90 max-w-2xl mx-auto leading-relaxed">
                 {maintenanceText}
               </p>
             </div>
@@ -646,7 +646,7 @@ export default function App() {
             <section id="official-links" className="relative z-10 w-full py-10 sm:py-14">
               <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
                 <div className="text-center space-y-1.5">
-                  <h2 className="section-heading-underline text-xl sm:text-2xl font-black text-[#1F0A0C]">
+                  <h2 className="section-heading-underline text-[17px] sm:text-2xl font-black text-[#1F0A0C]">
                     {config.socialSectionTitle || 'روابط اللجنة'}
                   </h2>
                 </div>
@@ -674,7 +674,7 @@ export default function App() {
                           <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
                             {renderPlatformBrandIcon(soc.icon, soc.title)}
                           </span>
-                          <span className="text-sm sm:text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors truncate">
+                          <span className="text-[12.5px] sm:text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors truncate">
                             {soc.title}
                           </span>
                         </div>
@@ -786,7 +786,7 @@ export default function App() {
             <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#6A000C]/12">
               <div>
                 <p className="text-xs font-bold text-[#5C5253] mb-1">نتائج البحث</p>
-                <h2 className="text-xl sm:text-2xl font-black text-[#1F0A0C]">
+                <h2 className="text-[17px] sm:text-2xl font-black text-[#1F0A0C]">
                   «{searchQuery}»
                 </h2>
               </div>
@@ -959,7 +959,7 @@ export default function App() {
           >
             <div className="flex items-center justify-between gap-4 pb-4 border-b border-[#6A000C]/60">
               <div className="inline-block">
-                <h2 className="text-2xl font-black text-[#1F0A0C]">
+                <h2 className="text-[18px] sm:text-2xl font-black text-[#1F0A0C]">
                   {config.menuFavouritesLabel || 'المفضلة'}
                 </h2>
                 <div className="w-full h-[3px] bg-[#FFA800] mt-1.5 section-underline-grow" aria-hidden="true" />
@@ -1254,7 +1254,7 @@ export default function App() {
 
                   return (
                     <div className="max-w-3xl mx-auto text-center space-y-3.5">
-                      <h1 className="text-[clamp(1.18rem,4.7vw,2.7rem)] font-black text-white leading-[1.3] whitespace-nowrap">
+                      <h1 className="text-[clamp(1.02rem,4.1vw,2.7rem)] font-black text-white leading-[1.3] whitespace-nowrap">
                         <span className="inline-block">
                           {heroBeforeWords.map((word, idx) => (
                             <React.Fragment key={`${word}-${idx}`}>
@@ -1284,7 +1284,7 @@ export default function App() {
                       </h1>
 
                       {heroSubtitleWords.length > 0 && (
-                        <p className="text-xs sm:text-[15px] font-medium text-[#FFFCF6]/90 leading-[1.85] max-w-3xl mx-auto">
+                        <p className="text-[11px] sm:text-[15px] font-medium text-[#FFFCF6]/90 leading-[1.8] max-w-3xl mx-auto">
                           {heroSubtitleWords.map((word, idx) => (
                             <React.Fragment key={`sub-${idx}`}>
                               <span
@@ -1314,10 +1314,10 @@ export default function App() {
                         key={stat.id}
                         className={idx > 0 ? 'border-r border-[#3F0007]/80 pr-4 sm:pr-8' : ''}
                       >
-                        <div className="text-2xl sm:text-3xl font-black text-[#FFA800] leading-none">
+                        <div className="text-xl sm:text-3xl font-black text-[#FFA800] leading-none">
                           <CountUp target={stat.value} suffix={stat.suffix} />
                         </div>
-                        <div className="mt-2 text-xs sm:text-sm font-bold text-[#FFFCF6]/85">
+                        <div className="mt-1.5 sm:mt-2 text-[10.5px] sm:text-sm font-bold text-[#FFFCF6]/85">
                           {stat.label}
                         </div>
                       </div>
@@ -1351,11 +1351,11 @@ export default function App() {
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
                   <Reveal variant="blur">
                     <div className="space-y-2">
-                      <h2 className="section-heading-underline text-xl sm:text-2xl font-black text-[#1F0A0C]">
+                      <h2 className="section-heading-underline text-[17px] sm:text-2xl font-black text-[#1F0A0C]">
                         {config.calculatorsSectionTitle || PORTAL_CONFIG.calculators.sectionTitle}
                       </h2>
                       {(config.calculatorsSectionSubtitle ?? PORTAL_CONFIG.calculators.sectionSubtitle) && (
-                        <p className="text-xs sm:text-sm text-[#5C5253]">
+                        <p className="text-[11px] sm:text-sm text-[#5C5253]">
                           {config.calculatorsSectionSubtitle ?? PORTAL_CONFIG.calculators.sectionSubtitle}
                         </p>
                       )}
@@ -1415,15 +1415,15 @@ export default function App() {
                         )}
                         <div className={isDesktopCard ? 'relative z-10 flex items-center justify-between gap-4' : 'contents'}>
                           <div className="min-w-0 space-y-1 flex-1">
-                            <h3 className="text-[clamp(0.95rem,3.6vw,1.18rem)] font-black text-white leading-tight whitespace-nowrap truncate">
+                            <h3 className="text-[clamp(0.84rem,3.3vw,1.18rem)] font-black text-white leading-tight whitespace-nowrap truncate">
                               {gpaTitle}
                             </h3>
-                            <p className="text-xs sm:text-[13px] text-[#FFFCF6]/85 leading-snug">
+                            <p className="text-[10.5px] sm:text-[13px] text-[#FFFCF6]/85 leading-snug">
                               {gpaDesc}
                             </p>
                           </div>
 
-                          <span className="self-center shrink-0 min-h-[38px] px-4 sm:px-5 rounded-xl bg-[#FFFCF6] group-hover:bg-[#FFA800] text-[#480008] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
+                          <span className="self-center shrink-0 min-h-[34px] sm:min-h-[38px] px-3 sm:px-5 rounded-xl bg-[#FFFCF6] group-hover:bg-[#FFA800] text-[#480008] group-hover:text-[#1F0A0C] text-[11px] sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
                             {gpaCta}
                           </span>
                         </div>
@@ -1480,15 +1480,15 @@ export default function App() {
                         )}
                         <div className={isDesktopCard ? 'relative z-10 flex items-center justify-between gap-4' : 'contents'}>
                           <div className="min-w-0 space-y-1 flex-1">
-                            <h3 className="text-[clamp(0.95rem,3.6vw,1.18rem)] font-black text-white leading-tight whitespace-nowrap truncate">
+                            <h3 className="text-[clamp(0.84rem,3.3vw,1.18rem)] font-black text-white leading-tight whitespace-nowrap truncate">
                               {loansTitle}
                             </h3>
-                            <p className="text-xs sm:text-[13px] text-[#FFFCF6]/85 leading-snug">
+                            <p className="text-[10.5px] sm:text-[13px] text-[#FFFCF6]/85 leading-snug">
                               {loansDesc}
                             </p>
                           </div>
 
-                          <span className="self-center shrink-0 min-h-[38px] px-4 sm:px-5 rounded-xl bg-[#FFFCF6] group-hover:bg-[#FFA800] text-[#480008] group-hover:text-[#1F0A0C] text-xs sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
+                          <span className="self-center shrink-0 min-h-[34px] sm:min-h-[38px] px-3 sm:px-5 rounded-xl bg-[#FFFCF6] group-hover:bg-[#FFA800] text-[#480008] group-hover:text-[#1F0A0C] text-[11px] sm:text-[13px] font-black inline-flex items-center justify-center whitespace-nowrap transition-colors">
                             {loansCta}
                           </span>
                         </div>
@@ -1571,11 +1571,11 @@ export default function App() {
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5 sm:space-y-6">
                   <Reveal variant="blur">
                     <div className="space-y-2">
-                      <h2 className="section-heading-underline text-xl sm:text-2xl font-black text-[#1F0A0C]">
+                      <h2 className="section-heading-underline text-[17px] sm:text-2xl font-black text-[#1F0A0C]">
                         {config.sectionsTitle || PORTAL_CONFIG.sectionsTitle}
                       </h2>
                       {(config.sectionsSubtitle ?? 'اختر القسم الذي تحتاجه للوصول إلى الخطط والأدلة والملفات الأكاديمية المعتمدة.') && (
-                        <p className="text-xs sm:text-sm text-[#5C5253]">
+                        <p className="text-[11px] sm:text-sm text-[#5C5253]">
                           {config.sectionsSubtitle ?? 'اختر القسم الذي تحتاجه للوصول إلى الخطط والأدلة والملفات الأكاديمية المعتمدة.'}
                         </p>
                       )}
@@ -1590,15 +1590,15 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => handleOpenCategory(cat)}
-                              className="portal-card w-full h-full min-h-[96px] sm:min-h-[112px] p-4 sm:p-5 text-right flex items-center justify-between gap-3.5 cursor-pointer group"
+                              className="portal-card w-full h-full min-h-[86px] sm:min-h-[112px] p-3.5 sm:p-5 text-right flex items-center justify-between gap-3 cursor-pointer group"
                             >
-                              <div className="min-w-0 flex-1 space-y-1.5">
-                                <h3 className="text-[15px] sm:text-base font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug line-clamp-2">
+                              <div className="min-w-0 flex-1 space-y-1">
+                                <h3 className="text-[13.5px] sm:text-base font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug line-clamp-2">
                                   {cat.name}
                                 </h3>
 
                                 {cat.description && (
-                                  <p className="text-xs sm:text-[13px] text-[#5C5253] line-clamp-2 leading-relaxed">
+                                  <p className="text-[11px] sm:text-[13px] text-[#5C5253] line-clamp-2 leading-relaxed">
                                     {cat.description}
                                   </p>
                                 )}
@@ -1633,11 +1633,11 @@ export default function App() {
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
                   <Reveal variant="blur">
                     <div className="space-y-2">
-                      <h2 className="section-heading-underline text-xl sm:text-2xl font-black text-[#1F0A0C]">
+                      <h2 className="section-heading-underline text-[17px] sm:text-2xl font-black text-[#1F0A0C]">
                         {config.socialSectionTitle || PORTAL_CONFIG.officialLinksTitle}
                       </h2>
                       {(config.socialSectionSubtitle ?? 'القنوات والمجموعات الرسمية للجنة كلية الهندسة لمتابعة كل جديد.') && (
-                        <p className="text-xs sm:text-sm text-[#5C5253]">
+                        <p className="text-[11px] sm:text-sm text-[#5C5253]">
                           {config.socialSectionSubtitle ?? 'القنوات والمجموعات الرسمية للجنة كلية الهندسة لمتابعة كل جديد.'}
                         </p>
                       )}
@@ -1654,17 +1654,17 @@ export default function App() {
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={() => db.trackSocialClick(soc.id, soc.title)}
-                            className={`h-full py-3.5 px-4 sm:py-4 sm:px-5 min-h-[70px] sm:min-h-[82px] flex items-center justify-between gap-3 group hover:bg-[#F3E6D1] transition-all lg:bg-[#F9F1E2] lg:border lg:border-[#6A000C] lg:rounded-[18px] lg:shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] lg:hover:shadow-[0_8px_22px_-8px_rgba(90,0,10,0.16)] lg:hover:-translate-y-0.5 ${
+                            className={`h-full py-3 px-4 sm:py-4 sm:px-5 min-h-[64px] sm:min-h-[82px] flex items-center justify-between gap-3 group hover:bg-[#F3E6D1] transition-all lg:bg-[#F9F1E2] lg:border lg:border-[#6A000C] lg:rounded-[18px] lg:shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] lg:hover:shadow-[0_8px_22px_-8px_rgba(90,0,10,0.16)] lg:hover:-translate-y-0.5 ${
                               idx >= 2 ? 'sm:max-lg:border-t sm:max-lg:border-[#6A000C]/25' : ''
                             } ${
                               idx % 2 === 1 ? 'sm:max-lg:border-r sm:max-lg:border-[#6A000C]/25' : ''
                             }`}
                           >
                             <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
-                              <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                              <span className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
                                 {renderPlatformBrandIcon(soc.icon, soc.title)}
                               </span>
-                              <span className="text-[14px] sm:text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors truncate">
+                              <span className="text-[12.5px] sm:text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors truncate">
                                 {soc.title}
                               </span>
                             </div>

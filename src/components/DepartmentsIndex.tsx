@@ -211,11 +211,11 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
         <Reveal variant="blur">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div className="space-y-2">
-              <h2 className="section-heading-underline text-xl sm:text-2xl font-black text-[#1F0A0C]">
+              <h2 className="section-heading-underline text-[17px] sm:text-2xl font-black text-[#1F0A0C]">
                 {compassTitle}
               </h2>
               {compassSubtitle && (
-                <p className="text-xs sm:text-sm text-[#5C5253] max-w-2xl">
+                <p className="text-[11px] sm:text-sm text-[#5C5253] max-w-2xl">
                   {compassSubtitle}
                 </p>
               )}
@@ -225,10 +225,10 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
               <button
                 type="button"
                 onClick={onOpenHub}
-                className="self-start sm:self-auto text-xs sm:text-sm font-bold text-[#6A000C] hover:text-[#480008] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
+                className="self-start sm:self-auto text-[11.5px] sm:text-sm font-bold text-[#6A000C] hover:text-[#480008] inline-flex items-center gap-1.5 whitespace-nowrap transition-colors cursor-pointer"
               >
                 <span>{compassAllLabel}</span>
-                <ArrowLeft strokeWidth={1.75} className="w-4 h-4" />
+                <ArrowLeft strokeWidth={1.75} className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               </button>
             )}
           </div>

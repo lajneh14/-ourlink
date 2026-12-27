@@ -338,7 +338,7 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
       {/* عنوان القسم ووصفه */}
       <div className="space-y-2 pb-6 border-b border-[#64000B]/25">
         <div className="inline-block">
-          <h2 className="text-2xl sm:text-3xl font-black text-[#1F0A0C]">
+          <h2 className="text-[18px] sm:text-3xl font-black text-[#1F0A0C]">
             {category.name}
           </h2>
           <div
@@ -346,7 +346,7 @@ export const CategoryDetailView: React.FC<CategoryDetailViewProps> = ({
             aria-hidden="true"
           />
         </div>
-        <p className="text-sm sm:text-base text-[#5C5253] max-w-2xl leading-relaxed pt-1">
+        <p className="text-xs sm:text-base text-[#5C5253] max-w-2xl leading-relaxed pt-1">
           {category.description}
         </p>
       </div>

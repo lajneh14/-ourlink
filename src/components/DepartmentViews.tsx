@@ -101,14 +101,14 @@ export const SpecializationsHubView: React.FC<SpecializationsHubViewProps> = ({
 
       <div className="space-y-2 pb-5 border-b border-[#6A000C]/60">
         <div className="inline-block">
-          <h2 className="text-xl sm:text-2xl font-black text-[#1F0A0C]">{title}</h2>
+          <h2 className="text-[17px] sm:text-2xl font-black text-[#1F0A0C]">{title}</h2>
           <div
             className="w-full h-[3px] bg-[#FFA800] mt-1.5 section-underline-grow"
             aria-hidden="true"
           />
         </div>
         {subtitle && (
-          <p className="text-xs sm:text-sm text-[#1F0A0C]/80 max-w-3xl leading-relaxed pt-1">
+          <p className="text-[11px] sm:text-sm text-[#1F0A0C]/80 max-w-3xl leading-relaxed pt-1">
             {subtitle}
           </p>
         )}
@@ -138,16 +138,16 @@ export const SpecializationsHubView: React.FC<SpecializationsHubViewProps> = ({
               >
                 <div className="flex items-center justify-between gap-4">
                   <div className="min-w-0 flex-1 space-y-1.5">
-                    <h3 className="text-[15px] sm:text-base font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug">
+                    <h3 className="text-[13.5px] sm:text-base font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug">
                       {formatDeptTitle(dept.name)}
                     </h3>
                     {showDescriptions && isRealText(dept.description) && (
-                      <p className="text-xs sm:text-[13px] font-medium text-[#5C5253] leading-relaxed">
+                      <p className="text-[11px] sm:text-[13px] font-medium text-[#5C5253] leading-relaxed">
                         {dept.description}
                       </p>
                     )}
                     {activeSubs.length > 0 ? (
-                      <ul className="space-y-0.5 text-xs sm:text-[13px] font-medium text-[#5C5253] leading-relaxed">
+                      <ul className="space-y-0.5 text-[11px] sm:text-[13px] font-medium text-[#5C5253] leading-relaxed">
                         {activeSubs.map((s) => (
                           <li key={s.id} className="flex items-start gap-1.5">
                             <span aria-hidden="true" className="shrink-0 font-bold text-[#6A000C]">-</span>
@@ -156,7 +156,7 @@ export const SpecializationsHubView: React.FC<SpecializationsHubViewProps> = ({
                         ))}
                       </ul>
                     ) : (
-                      <p className="text-xs sm:text-[13px] font-medium text-[#5C5253] leading-relaxed">
+                      <p className="text-[11px] sm:text-[13px] font-medium text-[#5C5253] leading-relaxed">
                         {noSubsText}
                       </p>
                     )}
@@ -383,7 +383,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
           </div>
           <div>
             <div className="inline-block">
-              <h2 className="text-xl sm:text-2xl font-black text-[#1F0A0C]">
+              <h2 className="text-[17px] sm:text-2xl font-black text-[#1F0A0C]">
                 {deptHeading}
               </h2>
               <div
@@ -397,7 +397,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="inline-block">
-              <h3 className="text-lg sm:text-xl font-black text-[#1F0A0C]">
+              <h3 className="text-[15px] sm:text-xl font-black text-[#1F0A0C]">
                 {subsHeading}
               </h3>
               <div className="w-full h-[3px] bg-[#FFA800] mt-1.5" aria-hidden="true" />
@@ -428,10 +428,10 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
                   >
                     <div className="flex items-center justify-between gap-4">
                       <div className="min-w-0 flex-1 space-y-1">
-                        <h4 className="text-[15px] sm:text-base font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug">
+                        <h4 className="text-[13.5px] sm:text-base font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug">
                           {sub.name}
                         </h4>
-                        <p className="text-xs sm:text-[13px] font-medium text-[#5C5253] leading-relaxed line-clamp-2">
+                        <p className="text-[11px] sm:text-[13px] font-medium text-[#5C5253] leading-relaxed line-clamp-2">
                           {subDesc}
                         </p>
                       </div>
@@ -1020,7 +1020,7 @@ export const DepartmentDetailView: React.FC<DepartmentDetailViewProps> = ({
             <span className="text-xs font-bold text-[#6A000C]">{deptHeading}</span>
             <div>
               <div className="inline-block">
-                <h2 className="text-xl sm:text-2xl font-black text-[#1F0A0C] leading-snug">
+                <h2 className="text-[17px] sm:text-2xl font-black text-[#1F0A0C] leading-snug">
                   {target.name}
                 </h2>
                 <div

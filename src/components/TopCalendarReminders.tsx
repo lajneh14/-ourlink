@@ -61,7 +61,7 @@ export const TopCalendarReminders: React.FC<TopCalendarRemindersProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-2.5">
         <div className="flex items-center gap-2">
           <Bell strokeWidth={2} className="w-4 h-4 text-[#6A000C] shrink-0" />
-          <span className="text-xs sm:text-sm font-black text-[#1F0A0C]">تذكير</span>
+          <span className="text-[11.5px] sm:text-sm font-black text-[#1F0A0C]">تذكير</span>
         </div>
 
         <Reveal variant="scale" disabled={skipMotion}>
@@ -92,23 +92,23 @@ export const TopCalendarReminders: React.FC<TopCalendarRemindersProps> = ({
                 >
                   {/* العنوان ومربع السهم */}
                   <div className="w-full flex items-center justify-between gap-3">
-                    <h3 className="text-[14.5px] sm:text-base font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug">
+                    <h3 className="text-[13px] sm:text-base font-black text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug">
                       {ev.title}
                     </h3>
                     <span
                       aria-hidden="true"
-                      className="w-9 h-9 rounded-xl bg-[#6A000C] group-hover:bg-[#480008] text-[#FFFCF6] flex items-center justify-center shrink-0 transition-colors shadow-sm"
+                      className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-[#6A000C] group-hover:bg-[#480008] text-[#FFFCF6] flex items-center justify-center shrink-0 transition-colors shadow-sm"
                     >
                       <ArrowLeft
                         strokeWidth={2}
-                        className="w-4 h-4 transition-transform duration-200 group-hover:-translate-x-0.5"
+                        className="w-3.5 h-3.5 sm:w-4 sm:h-4 transition-transform duration-200 group-hover:-translate-x-0.5"
                       />
                     </span>
                   </div>
 
                   {/* خط خفيف تحت العنوان ثم الوقت باليوم والتاريخ وبجانبه العدّاد */}
                   <div className="w-full pt-2.5 border-t border-[#6A000C]/15 flex items-center justify-between gap-2.5 sm:gap-3">
-                    <span className="inline-flex items-center gap-1.5 text-[11.5px] sm:text-[13px] lg:text-[12px] font-bold text-[#1F0A0C] min-w-0">
+                    <span className="inline-flex items-center gap-1.5 text-[10.5px] sm:text-[13px] lg:text-[12px] font-bold text-[#1F0A0C] min-w-0">
                       <Calendar strokeWidth={1.85} className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#6A000C] shrink-0" />
                       <span className="leading-snug">{fullDateTime}</span>
                     </span>

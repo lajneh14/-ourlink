@@ -440,6 +440,66 @@ body {
   will-change: opacity;
 }
 
+@keyframes engineerHeroBob {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes engineerBubblePop {
+  0% {
+    opacity: 0;
+    transform: translate3d(-8px, 6px, 0) scale(0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.engineer-hero-bob {
+  animation: engineerHeroBob 3.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.engineer-bubble-pop {
+  animation: engineerBubblePop 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: right bottom;
+}
+
+@keyframes engineerHoldRing {
+  0% {
+    stroke-dashoffset: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes engineerTalkingPulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 168, 0, 0.35);
+  }
+  50% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 5px rgba(255, 168, 0, 0);
+  }
+}
+
+.engineer-hold-ring {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: engineerHoldRing 800ms linear forwards;
+}
+
+.engineer-talking-pulse {
+  animation: engineerTalkingPulse 900ms ease-in-out infinite;
+}
+
 /* حركة دخول القسم والشاشة الخمرية المنسحبة */
 @keyframes sectionPageEnter {
   0% {
@@ -1136,7 +1196,11 @@ body {
   .footer-union-single,
   .section-heading-animated .section-heading-rings-hop,
   .section-heading-animated .section-heading-text,
-  .section-heading-animated .section-heading-bottom-line {
+  .section-heading-animated .section-heading-bottom-line,
+  .engineer-hero-bob,
+  .engineer-bubble-pop,
+  .engineer-hold-ring,
+  .engineer-talking-pulse {
     transition: none !important;
     animation: none !important;
     opacity: 1 !important;

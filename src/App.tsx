@@ -19,7 +19,11 @@ import { ScrollSpineLine } from './components/ScrollSpineLine';
 import { TopCalendarReminders } from './components/TopCalendarReminders';
 import { AnimatedSectionHeading } from './components/AnimatedSectionHeading';
 import { InterlockedRingsIcon } from './components/InterlockedRingsIcon';
-import { isCalendarCategory } from './data/academicEvents';
+import {
+  EngineerHeroAssistant,
+  type AssistantAction,
+} from './components/EngineerHeroAssistant';
+import { ACADEMIC_EVENTS, isCalendarCategory } from './data/academicEvents';
 import { renderSocialIcon } from './utils/socialIcons';
 import { renderCategoryIcon as renderPortalCategoryIcon } from './utils/categoryIcons';
 import { sanitizeExternalUrl, sanitizeImageUrl } from './utils/sanitizeUrl';
@@ -419,6 +423,13 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const clearCalculatorState = () => {
+    setActiveCalculator(null);
+    if (typeof window !== 'undefined' && (window.location.hash === '#gpa' || window.location.hash === '#loans')) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+  };
+
   const handleOpenSpecializationsHub = (direction: 'enter' | 'exit' = 'enter', skipTrack = false) => {
     if (direction === 'enter' && !skipTrack) {
       db.trackCategoryVisit('specializations');
@@ -426,6 +437,7 @@ export default function App() {
     runCurtainTransition(
       direction,
       () => {
+        clearCalculatorState();
         setSelectedCategory(null);
         setSelectedDepartment(null);
         setSelectedSubSpec(null);
@@ -449,6 +461,7 @@ export default function App() {
     runCurtainTransition(
       'enter',
       () => {
+        clearCalculatorState();
         setSelectedCategory(null);
         setShowSpecializationsHub(false);
         setShowFavouritesView(false);
@@ -470,6 +483,7 @@ export default function App() {
     runCurtainTransition(
       'enter',
       () => {
+        clearCalculatorState();
         setShowSpecializationsHub(false);
         setSelectedDepartment(null);
         setSelectedSubSpec(null);
@@ -634,6 +648,101 @@ export default function App() {
     (r) => r.isAvailable !== false && activeCategoryIds.has(r.categoryId)
   ).length;
 
+  const assistantEvents = useMemo(
+    () =>
+      Array.isArray(config.academicEvents) && config.academicEvents.length > 0
+        ? config.academicEvents
+        : ACADEMIC_EVENTS,
+    [config.academicEvents]
+  );
+
+  const assistantCurrentView = activeCalculator === 'gpa'
+    ? gpaTitle
+    : activeCalculator === 'loans'
+    ? loansTitle
+    : showFavouritesView
+    ? config.menuFavouritesLabel || 'المفضلة'
+    : selectedDepartment
+    ? selectedSubSpec
+      ? `${formatDeptTitle(selectedDepartment.name)} — ${selectedSubSpec.name}`
+      : formatDeptTitle(selectedDepartment.name)
+    : showSpecializationsHub
+    ? config.deptHubTitle || 'أقسام كلية الهندسة'
+    : selectedCategory
+    ? selectedCategory.name
+    : 'الصفحة الرئيسية';
+
+  const handleOpenFavouritesView = () => {
+    runCurtainTransition(
+      'enter',
+      () => {
+        clearCalculatorState();
+        setSelectedCategory(null);
+        setShowSpecializationsHub(false);
+        setSelectedDepartment(null);
+        setSelectedSubSpec(null);
+        setSearchQuery('');
+        setShowFavouritesView(true);
+      },
+      config.menuFavouritesLabel || 'المفضلة'
+    );
+  };
+
+  const handleAssistantAction = (action: AssistantAction) => {
+    switch (action.type) {
+      case 'open_gpa':
+        if (config.showGpaCalculator !== false) handleOpenCalculator('gpa');
+        break;
+      case 'open_loans':
+        if (config.showLoansCalculator !== false) handleOpenCalculator('loans');
+        break;
+      case 'open_calendar':
+        handleOpenCalendar();
+        break;
+      case 'open_specializations':
+        handleOpenSpecializationsHub('enter');
+        break;
+      case 'open_favourites':
+        handleOpenFavouritesView();
+        break;
+      case 'open_department': {
+        const dept = configuredDepartments.find(
+          (d) => d.id === action.targetId && d.isActive !== false
+        );
+        if (dept) handleOpenDepartment(dept, false);
+        break;
+      }
+      case 'open_category': {
+        const cat = activeCategories.find((c) => c.id === action.targetId);
+        if (cat) handleOpenCategory(cat);
+        break;
+      }
+      case 'open_resource': {
+        const res = resources.find(
+          (r) => r.id === action.targetId && r.isAvailable !== false
+        );
+        if (res) handleOpenResource(res);
+        break;
+      }
+      case 'jump_section':
+        handleJumpToSection(action.targetId || 'top');
+        break;
+      case 'open_url': {
+        const safeUrl = sanitizeExternalUrl(action.targetId);
+        if (safeUrl) {
+          const anchor = document.createElement('a');
+          anchor.href = safeUrl;
+          anchor.target = '_blank';
+          anchor.rel = 'noopener noreferrer';
+          anchor.click();
+        }
+        break;
+      }
+      default:
+        break;
+    }
+  };
+
   const configuredHeroStats =
     Array.isArray(config.heroStats) && config.heroStats.length > 0
       ? config.heroStats
@@ -739,40 +848,60 @@ export default function App() {
                 </div>
 
                 <div className="max-w-5xl mx-auto px-0 sm:px-6 lg:px-8">
-                  <div className="bg-[#F9F1E2] border-y border-x-0 border-[#6A000C] rounded-none sm:border sm:rounded-[18px] sm:shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] overflow-hidden">
-                    <div className="flex flex-col divide-y divide-[#6A000C]/65 sm:divide-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-3">
-                      {displayedSocialLinks.map((soc, idx) => (
+                  {/* عرض الهاتف */}
+                  <div className="md:hidden bg-[#F9F1E2] border-y border-x-0 border-[#6A000C] overflow-hidden">
+                    <div className="flex flex-col divide-y divide-[#6A000C]/65">
+                      {displayedSocialLinks.map((soc) => (
                         <a
                           key={soc.id}
                           href={soc.url}
                           target="_blank"
                           rel="noopener noreferrer"
                           onClick={() => db.trackSocialClick(soc.id, soc.title)}
-                          className={`min-h-[70px] sm:min-h-[78px] py-3.5 px-4 sm:p-4 sm:px-5 flex items-center justify-between gap-3 group hover:bg-[#F3E6D1] transition-colors ${
-                            idx >= 2 ? 'sm:border-t sm:border-[#6A000C]/25' : ''
-                          } ${
-                            idx % 2 === 1 ? 'sm:border-r sm:border-[#6A000C]/25' : ''
-                          } ${
-                            idx >= 3 ? 'lg:border-t lg:border-[#6A000C]/25' : 'lg:border-t-0'
-                          } ${
-                            idx % 3 !== 0 ? 'lg:border-r lg:border-[#6A000C]/25' : 'lg:border-r-0'
-                          }`}
+                          className="min-h-[70px] py-3.5 px-4 flex items-center justify-between gap-3 group hover:bg-[#F3E6D1] transition-colors"
                         >
                           <div className="flex items-center gap-3.5 min-w-0">
-                            <span className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                            <span className="w-10 h-10 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
                               {renderPlatformBrandIcon(soc.icon, soc.title)}
                             </span>
-                            <span className="text-[12.5px] sm:text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors truncate">
+                            <span className="text-[12.5px] font-extrabold text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors truncate">
                               {soc.title}
                             </span>
                           </div>
                           <ArrowLeft
                             strokeWidth={1.75}
-                            className="w-4 h-4 sm:w-5 sm:h-5 text-[#6A000C] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
+                            className="w-4 h-4 text-[#6A000C] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
                           />
                         </a>
                       ))}
                     </div>
+                  </div>
+
+                  {/* عرض اللابتوب: بطاقات منفصلة */}
+                  <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-3 gap-4 lg:gap-5 items-stretch">
+                    {displayedSocialLinks.map((soc) => (
+                      <a
+                        key={soc.id}
+                        href={soc.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={() => db.trackSocialClick(soc.id, soc.title)}
+                        className="portal-card min-h-[78px] p-4 px-5 flex items-center justify-between gap-3 group"
+                      >
+                        <div className="flex items-center gap-3.5 min-w-0">
+                          <span className="w-11 h-11 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                            {renderPlatformBrandIcon(soc.icon, soc.title)}
+                          </span>
+                          <span className="text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors truncate">
+                            {soc.title}
+                          </span>
+                        </div>
+                        <ArrowLeft
+                          strokeWidth={1.75}
+                          className="w-5 h-5 text-[#6A000C] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
+                        />
+                      </a>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -912,6 +1041,19 @@ export default function App() {
             </div>
           </div>
         )}
+
+        {/* البطل المهندس المساعد التفاعلي */}
+        <EngineerHeroAssistant
+          config={config}
+          currentView={assistantCurrentView}
+          departments={configuredDepartments}
+          categories={activeCategories}
+          resources={resources}
+          events={assistantEvents}
+          socialLinks={displayedSocialLinks}
+          hasMobileDock={false}
+          onExecuteAction={handleAssistantAction}
+        />
       </div>
     );
   }
@@ -1473,7 +1615,7 @@ export default function App() {
                         >
                           <h1
                             aria-label={`${heroBeforeText} ${heroHighlightText}`.trim()}
-                            className="text-[clamp(1.3rem,5.5vw,3.5rem)] font-black text-white leading-[1.28] whitespace-nowrap"
+                            className="text-[clamp(1.3rem,5.5vw,2.6rem)] md:text-[2.25rem] lg:text-[2.45rem] font-black text-white leading-[1.28] whitespace-nowrap"
                           >
                             <span>{renderWithGoldRings(heroBeforeText)}</span>
                             {heroHighlightText && (
@@ -1490,7 +1632,7 @@ export default function App() {
                             className={playHeroMotion ? 'hero-rtl-emerge' : ''}
                             style={playHeroMotion ? { animationDelay: `${heroMotionDelayMs + 210}ms` } : undefined}
                           >
-                            <p className="text-[11px] sm:text-[15px] font-medium text-[#FFFCF6]/90 leading-[1.75] max-w-3xl mx-auto line-clamp-3">
+                            <p className="text-[11px] sm:text-[15.5px] md:text-[19px] lg:text-[21px] font-medium md:font-semibold text-[#FFFCF6]/92 leading-[1.7] max-w-4xl mx-auto line-clamp-3">
                               {heroSubtitleText}
                             </p>
                           </div>
@@ -1899,44 +2041,74 @@ export default function App() {
                   </div>
 
                   <div className="max-w-7xl mx-auto px-0 sm:px-6 lg:px-8">
-                    <Reveal variant="scale" disabled={hasExitedHomeOnce}>
-                      <div className="bg-[#F9F1E2] border-y border-x-0 border-[#6A000C] rounded-none sm:border sm:rounded-[18px] sm:shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] overflow-hidden">
-                        <div className="flex flex-col divide-y divide-[#6A000C]/65 sm:divide-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-4">
-                          {displayedSocialLinks.map((soc, idx) => (
-                            <a
-                              key={soc.id}
-                              href={soc.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              onClick={() => db.trackSocialClick(soc.id, soc.title)}
-                              className={`h-full py-3.5 px-4 sm:py-4 sm:px-5 min-h-[64px] sm:min-h-[82px] flex items-center justify-between gap-3 group hover:bg-[#F3E6D1] transition-colors ${
-                                idx >= 2 ? 'sm:max-lg:border-t sm:max-lg:border-[#6A000C]/25' : ''
-                              } ${
-                                idx % 2 === 1 ? 'sm:max-lg:border-r sm:max-lg:border-[#6A000C]/25' : ''
-                              } ${
-                                idx >= 4 ? 'lg:border-t lg:border-[#6A000C]/25' : ''
-                              } ${
-                                idx % 4 !== 0 ? 'lg:border-r lg:border-[#6A000C]/25' : ''
-                              }`}
-                            >
-                              <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
-                                <span className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
-                                  {renderPlatformBrandIcon(soc.icon, soc.title)}
-                                </span>
-                                <span className="text-[12.5px] sm:text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors truncate">
-                                  {soc.title}
-                                </span>
-                              </div>
+                    {/* عرض الهاتف: بطاقة واحدة ممتدة للحواف */}
+                    <div className="md:hidden">
+                      <Reveal variant="scale" disabled={hasExitedHomeOnce}>
+                        <div className="bg-[#F9F1E2] border-y border-x-0 border-[#6A000C] overflow-hidden">
+                          <div className="flex flex-col divide-y divide-[#6A000C]/65">
+                            {displayedSocialLinks.map((soc) => (
+                              <a
+                                key={soc.id}
+                                href={soc.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={() => db.trackSocialClick(soc.id, soc.title)}
+                                className="h-full py-3.5 px-4 min-h-[64px] flex items-center justify-between gap-3 group hover:bg-[#F3E6D1] transition-colors"
+                              >
+                                <div className="flex items-center gap-3 min-w-0">
+                                  <span className="w-9 h-9 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                                    {renderPlatformBrandIcon(soc.icon, soc.title)}
+                                  </span>
+                                  <span className="text-[12.5px] font-extrabold text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors truncate">
+                                    {soc.title}
+                                  </span>
+                                </div>
 
-                              <ArrowLeft
-                                strokeWidth={1.75}
-                                className="w-4 h-4 sm:w-5 sm:h-5 text-[#6A000C] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
-                              />
-                            </a>
-                          ))}
+                                <ArrowLeft
+                                  strokeWidth={1.75}
+                                  className="w-4 h-4 text-[#6A000C] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
+                                />
+                              </a>
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    </Reveal>
+                      </Reveal>
+                    </div>
+
+                    {/* عرض اللابتوب: بطاقات منفصلة لكل رابط */}
+                    <div className="hidden md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-5 items-stretch">
+                      {displayedSocialLinks.map((soc, idx) => (
+                        <Reveal
+                          key={soc.id}
+                          variant="scale"
+                          delayMs={(idx % 4) * 55}
+                          disabled={hasExitedHomeOnce}
+                          className="h-full"
+                        >
+                          <a
+                            href={soc.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => db.trackSocialClick(soc.id, soc.title)}
+                            className="portal-card h-full py-4 px-5 min-h-[82px] flex items-center justify-between gap-3 group"
+                          >
+                            <div className="flex items-center gap-3.5 min-w-0">
+                              <span className="w-11 h-11 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
+                                {renderPlatformBrandIcon(soc.icon, soc.title)}
+                              </span>
+                              <span className="text-[15px] font-extrabold text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors truncate">
+                                {soc.title}
+                              </span>
+                            </div>
+
+                            <ArrowLeft
+                              strokeWidth={1.75}
+                              className="w-5 h-5 text-[#6A000C] shrink-0 transition-transform duration-200 group-hover:-translate-x-1.5"
+                            />
+                          </a>
+                        </Reveal>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </section>
@@ -2146,6 +2318,19 @@ export default function App() {
           <OfflineGpaModal isOpen={showOfflineGpa} onClose={() => setShowOfflineGpa(false)} />
         </Suspense>
       )}
+
+      {/* البطل المهندس المساعد التفاعلي */}
+      <EngineerHeroAssistant
+        config={config}
+        currentView={assistantCurrentView}
+        departments={configuredDepartments}
+        categories={activeCategories}
+        resources={resources}
+        events={assistantEvents}
+        socialLinks={displayedSocialLinks}
+        hasMobileDock={mobileDockEnabled}
+        onExecuteAction={handleAssistantAction}
+      />
     </div>
   );
 }

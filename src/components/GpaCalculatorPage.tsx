@@ -88,7 +88,7 @@ export const GpaCalculatorPage: React.FC<GpaCalculatorPageProps> = ({
     return {
       ...DEFAULT_CALCULATOR_CONFIG,
       siteName: admin?.siteName?.trim() || DEFAULT_CALCULATOR_CONFIG.siteName,
-      subtitle: 'لطلبة الجامعات والكليات الحكومية الأردنية',
+      subtitle: 'لطلبة الجامعات الحكومية الأردنية',
       disclaimerTitle:
         !admin?.disclaimerTitle?.trim() ||
         admin.disclaimerTitle.trim() === 'تنويه: هذا موقع غير رسمي'

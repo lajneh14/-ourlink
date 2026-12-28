@@ -82,17 +82,17 @@ export const TopCalendarReminders: React.FC<TopCalendarRemindersProps> = ({
               </button>
             </div>
 
-            {/* قائمة التذكيرات مباشرة داخل البطاقة مع خط فاصل واضح بين كل حدث وآخر */}
+            {/* قائمة التذكيرات مباشرة داخل البطاقة مع خط عمودي فاصل واضح بين الأحداث على اللابتوب */}
             <div
-              className={`grid grid-cols-1 divide-y divide-[#6A000C]/35 ${
+              className={`grid grid-cols-1 ${
                 pinnedEvents.length >= 3
-                  ? 'lg:grid-cols-3 lg:divide-y-0 lg:divide-x lg:divide-x-reverse lg:divide-[#6A000C]/35'
+                  ? 'md:grid-cols-3'
                   : pinnedEvents.length === 2
-                  ? 'md:grid-cols-2 md:divide-y-0 md:divide-x md:divide-x-reverse md:divide-[#6A000C]/35'
+                  ? 'md:grid-cols-2'
                   : ''
               }`}
             >
-              {pinnedEvents.map((ev) => {
+              {pinnedEvents.map((ev, idx) => {
                 const fullDateTime = formatAcademicEventDate(ev.targetDate);
 
                 return (
@@ -101,7 +101,11 @@ export const TopCalendarReminders: React.FC<TopCalendarRemindersProps> = ({
                     type="button"
                     onClick={onOpenCalendar}
                     aria-label={`${ev.title} — الانتقال إلى التقويم الجامعي`}
-                    className="group w-full px-3.5 sm:px-4 py-2.5 sm:py-3 text-right hover:bg-[#F9F1E2]/55 transition-colors cursor-pointer"
+                    className={`group w-full px-3.5 sm:px-4 py-2.5 sm:py-3 text-right hover:bg-[#F9F1E2]/55 transition-colors cursor-pointer ${
+                      idx > 0
+                        ? 'border-t border-[#6A000C]/35 md:border-t-0 md:border-r md:border-[#6A000C]/55'
+                        : ''
+                    }`}
                   >
                     <div className="min-w-0 space-y-0.5">
                       <h3 className="text-[12.5px] sm:text-[14px] font-extrabold text-[#1F0A0C] group-hover:text-[#6A000C] transition-colors leading-snug">

@@ -107,7 +107,7 @@ export const DEFAULT_DIGITAL_PORTAL_CONFIG: DigitalPortalConfig = {
 
 export const DEFAULT_CALCULATOR_CONFIG: CalculatorSiteConfig = {
   siteName: 'حاسبة المعدل الجامعي الشاملة',
-  subtitle: 'لطلبة الجامعات والكليات الحكومية الأردنية',
+  subtitle: 'لطلبة الجامعات الحكومية الأردنية',
   disclaimerTitle: 'هذا الموقع غير رسمي',
   disclaimerText:
     'تم تطوير هذه الحاسبة كأداة طلابية مساعدة من لجنة كلية الهندسة لتقدير المعدل الفصلي والتراكمي بدقة وفق أنظمة الكليات والجامعات الأردنية الحكومية. يُرجى دائماً اعتماد كشف العلامات الرسمي الصادر عن وحدة القبول والتسجيل في جامعتك.',

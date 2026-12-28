@@ -204,15 +204,15 @@ export function CalculatorWorkspace({
         {/* اختيار الجامعة + مربع حساب المعدل التراكمي مباشرة على الخلفية البيضاء بدون بطاقة */}
         <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-[1fr_auto] md:items-end gap-3 sm:gap-5">
-            <div className="space-y-1.5 min-w-0">
-              <label
-                htmlFor="gpa-university-select"
-                className="block text-sm sm:text-base font-extrabold text-[#1F0A0C]"
-              >
-                اختر جامعتك
-              </label>
+            <div className="space-y-3 min-w-0">
+              <AnimatedSectionHeading
+                id="gpa-university-heading"
+                title="اختر جامعتك"
+                className="!text-lg sm:!text-2xl"
+              />
               <select
                 id="gpa-university-select"
+                aria-labelledby="gpa-university-heading"
                 value={state.universityId}
                 onChange={(e) => handleUniversitySelect(e.target.value)}
                 className="w-full h-[46px] px-3.5 bg-white border border-[#6A000C]/45 rounded-xl text-sm font-bold text-[#3F0007] focus:outline-none focus:border-[#6A000C] focus:ring-2 focus:ring-[#FFA800]/35"

@@ -568,8 +568,8 @@ export const Footer: React.FC<FooterProps> = ({
                       aria-label="شعار تشارك"
                       className={`transition-transform duration-200 hover:scale-[1.06] active:scale-95 cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent] flex items-center justify-center ${
                         showBadge
-                          ? 'w-[46px] h-[46px] sm:w-[54px] sm:h-[54px] rounded-full bg-[#FCFBF7] p-1.5 shadow-md'
-                          : 'w-[48px] h-[48px] sm:w-[56px] sm:h-[56px] p-0.5 overflow-visible'
+                          ? 'w-[38px] h-[38px] sm:w-[44px] sm:h-[44px] rounded-full bg-[#FCFBF7] p-1.5 shadow-md'
+                          : 'w-[40px] h-[40px] sm:w-[46px] sm:h-[46px] p-0.5 overflow-visible'
                       }`}
                     >
                       <img
@@ -598,8 +598,8 @@ export const Footer: React.FC<FooterProps> = ({
                       aria-label="شعار لجنة كلية الهندسة"
                       className={`transition-transform duration-200 hover:scale-[1.06] active:scale-95 cursor-pointer touch-manipulation select-none [-webkit-tap-highlight-color:transparent] flex items-center justify-center ${
                         showBadge
-                          ? 'w-[46px] h-[46px] sm:w-[54px] sm:h-[54px] rounded-full bg-[#FCFBF7] p-1.5 shadow-md'
-                          : 'w-[48px] h-[48px] sm:w-[56px] sm:h-[56px] p-0.5 overflow-visible'
+                          ? 'w-[38px] h-[38px] sm:w-[44px] sm:h-[44px] rounded-full bg-[#FCFBF7] p-1.5 shadow-md'
+                          : 'w-[40px] h-[40px] sm:w-[46px] sm:h-[46px] p-0.5 overflow-visible'
                       }`}
                     >
                       <img
@@ -618,7 +618,7 @@ export const Footer: React.FC<FooterProps> = ({
             ) : hasAnyLogo ? (
               <div
                 ref={logosRowRef}
-                className={`footer-union-single relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center select-none ${
+                className={`footer-union-single relative w-24 h-24 sm:w-[104px] sm:h-[104px] flex items-center justify-center select-none ${
                   isUnionUnited ? 'is-united' : ''
                 }`}
               >
@@ -638,8 +638,8 @@ export const Footer: React.FC<FooterProps> = ({
                     aria-label="شعار لجنة كلية الهندسة"
                     className={`relative transition-transform duration-200 hover:scale-[1.06] active:scale-95 cursor-pointer flex items-center justify-center ${
                       showBadge
-                        ? 'w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full bg-[#FCFBF7] p-2 shadow-md'
-                        : 'w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] p-1'
+                        ? 'w-14 h-14 sm:w-[60px] sm:h-[60px] rounded-full bg-[#FCFBF7] p-1.5 shadow-md'
+                        : 'w-[56px] h-[56px] sm:w-[64px] sm:h-[64px] p-1'
                     }`}
                   >
                     <img
@@ -660,8 +660,8 @@ export const Footer: React.FC<FooterProps> = ({
                     aria-label="شعار تشارك"
                     className={`relative transition-transform duration-200 hover:scale-[1.06] active:scale-95 cursor-pointer flex items-center justify-center ${
                       showBadge
-                        ? 'w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full bg-[#FCFBF7] p-2 shadow-md'
-                        : 'w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] p-1'
+                        ? 'w-14 h-14 sm:w-[60px] sm:h-[60px] rounded-full bg-[#FCFBF7] p-1.5 shadow-md'
+                        : 'w-[56px] h-[56px] sm:w-[64px] sm:h-[64px] p-1'
                     }`}
                   >
                     <img

@@ -7,6 +7,7 @@ interface AnimatedSectionHeadingProps {
   disabled?: boolean;
   as?: 'h2' | 'span';
   id?: string;
+  showUnderline?: boolean;
 }
 
 /**
@@ -21,6 +22,7 @@ export const AnimatedSectionHeading: React.FC<AnimatedSectionHeadingProps> = ({
   disabled = false,
   as = 'h2',
   id,
+  showUnderline = true,
 }) => {
   const ref = useRef<HTMLHeadingElement>(null);
   const [active, setActive] = useState<boolean>(disabled);
@@ -91,16 +93,20 @@ export const AnimatedSectionHeading: React.FC<AnimatedSectionHeadingProps> = ({
       ref={ref as React.Ref<HTMLHeadingElement>}
       className={`section-heading-animated ${active ? 'is-visible' : ''} ${
         disabled ? 'is-static' : ''
-      } relative inline-flex items-center gap-2 sm:gap-2.5 pb-1.5 text-[clamp(0.96rem,4.1vw,1.12rem)] sm:text-2xl font-black text-[#1F0A0C] whitespace-nowrap ${className}`}
+      } relative inline-flex items-center gap-2 sm:gap-2.5 ${
+        showUnderline ? 'pb-1.5' : 'pb-0'
+      } text-[clamp(0.96rem,4.1vw,1.12rem)] sm:text-2xl font-black text-[#1F0A0C] whitespace-nowrap ${className}`}
     >
       <span className="section-heading-rings-hop inline-flex items-center justify-center shrink-0">
         <InterlockedRingsIcon className="w-[15px] h-[22px] sm:w-[20px] sm:h-[29px] text-[#FFA800] shrink-0" />
       </span>
       <span className="section-heading-text inline-block">{title}</span>
-      <span
-        aria-hidden="true"
-        className="section-heading-bottom-line pointer-events-none absolute right-0 left-0 bottom-0 h-[3px] rounded-full bg-[#FFA800]"
-      />
+      {showUnderline && (
+        <span
+          aria-hidden="true"
+          className="section-heading-bottom-line pointer-events-none absolute right-0 left-0 bottom-0 h-[3px] rounded-full bg-[#FFA800]"
+        />
+      )}
     </Tag>
   );
 };

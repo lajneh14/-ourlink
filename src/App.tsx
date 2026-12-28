@@ -825,7 +825,7 @@ export default function App() {
   // واجهة الحاسبة المدمجة داخل نفس التبويب (معدل جامعي أو قروض ومنح)
   if (activeCalculator === 'gpa' || activeCalculator === 'loans') {
     return (
-      <>
+      <div className="min-h-screen flex flex-col bg-white">
         <Suspense fallback={<LazyViewFallback />}>
           {activeCalculator === 'gpa' ? (
             <GpaCalculatorPage
@@ -850,6 +850,48 @@ export default function App() {
           )}
         </Suspense>
 
+        <div className="no-print">
+          <Footer
+            config={config}
+            categories={activeCategories}
+            socialLinks={displayedSocialLinks}
+            onLogoSecretClick={handleLogoSecretClick}
+            onTasharukSecretClick={handleTasharukSecretClick}
+            onNoticeClick={handleNoticeFiveClick}
+            onNoticeLongPress={handleNoticeLongPress}
+            onNavigateHome={handleCloseCalculator}
+            onOpenSpecializations={() => {
+              handleCloseCalculator();
+              handleOpenSpecializationsHub('enter');
+            }}
+            onOpenFavourites={() => {
+              handleCloseCalculator();
+              runCurtainTransition(
+                'enter',
+                () => {
+                  setSelectedCategory(null);
+                  setShowSpecializationsHub(false);
+                  setSelectedDepartment(null);
+                  setSelectedSubSpec(null);
+                  setSearchQuery('');
+                  setShowFavouritesView(true);
+                },
+                config.menuFavouritesLabel || 'المفضلة'
+              );
+            }}
+            onOpenGpaCalculator={() => handleOpenCalculator('gpa')}
+            onOpenLoansCalculator={() => handleOpenCalculator('loans')}
+            onSelectCategory={(cat) => {
+              handleCloseCalculator();
+              handleOpenCategory(cat);
+            }}
+            onJumpToSection={(sectionId) => {
+              handleCloseCalculator();
+              window.setTimeout(() => handleJumpToSection(sectionId), 80);
+            }}
+          />
+        </div>
+
         {curtain && (
           <div
             key={curtain.key}
@@ -870,7 +912,7 @@ export default function App() {
             </div>
           </div>
         )}
-      </>
+      </div>
     );
   }
 
@@ -1415,7 +1457,7 @@ export default function App() {
                         <InterlockedRingsIcon
                           key={`ring-${idx}`}
                           animated
-                          className="inline-block w-[0.92em] h-[1.34em] text-[#FFA800] align-middle -mt-[0.14em] mx-[0.1em] shrink-0"
+                          className="inline-block w-[1.12em] h-[1.64em] text-[#FFA800] align-middle -mt-[0.16em] mx-[0.12em] shrink-0"
                         />
                       ) : (
                         <React.Fragment key={`txt-${idx}`}>{part}</React.Fragment>
@@ -1423,7 +1465,7 @@ export default function App() {
                     );
 
                   return (
-                    <div className="max-w-3xl mx-auto">
+                    <div className="max-w-5xl mx-auto">
                       <div className="relative text-center space-y-3 sm:space-y-3.5">
                         <div
                           className={playHeroMotion ? 'hero-rtl-emerge' : ''}
@@ -1431,7 +1473,7 @@ export default function App() {
                         >
                           <h1
                             aria-label={`${heroBeforeText} ${heroHighlightText}`.trim()}
-                            className="text-[clamp(1.02rem,4.1vw,2.7rem)] font-black text-white leading-[1.3] whitespace-nowrap"
+                            className="text-[clamp(1.3rem,5.5vw,3.5rem)] font-black text-white leading-[1.28] whitespace-nowrap"
                           >
                             <span>{renderWithGoldRings(heroBeforeText)}</span>
                             {heroHighlightText && (

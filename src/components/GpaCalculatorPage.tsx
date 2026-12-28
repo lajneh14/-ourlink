@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ArrowRight, ArrowLeft, Calculator, Info, Wrench } from 'lucide-react';
 import '../styles/calculators.css';
 import {
@@ -14,7 +14,6 @@ import { PrintCertificate } from './PrintCertificate';
 import { downloadOfflinePrintableHtml } from '../utils/printExport';
 import { SiteConfig } from '../types';
 import { db } from '../services/db';
-import { resolveFooterLogos } from './Footer';
 
 interface GpaCalculatorPageProps {
   config: SiteConfig;
@@ -66,32 +65,7 @@ export const GpaCalculatorPage: React.FC<GpaCalculatorPageProps> = ({
   onOpenLoansCalculator,
 }) => {
   const [state, setState] = useState<CalculatorState>(createInitialGpaState);
-  const footerLogosRef = useRef<HTMLDivElement | null>(null);
-  const [isFooterUnionUnited, setIsFooterUnionUnited] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  });
   const admin = config.gpaCalculatorPage;
-
-  useEffect(() => {
-    if (isFooterUnionUnited) return;
-    const node = footerLogosRef.current;
-    if (!node || typeof IntersectionObserver === 'undefined') {
-      setIsFooterUnionUnited(true);
-      return;
-    }
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          setIsFooterUnionUnited(true);
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.2 }
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [isFooterUnionUnited]);
 
   const mergedConfig: CalculatorSiteConfig = useMemo(() => {
     const validOrder: QuestionStepKey[] =
@@ -114,8 +88,12 @@ export const GpaCalculatorPage: React.FC<GpaCalculatorPageProps> = ({
     return {
       ...DEFAULT_CALCULATOR_CONFIG,
       siteName: admin?.siteName?.trim() || DEFAULT_CALCULATOR_CONFIG.siteName,
-      subtitle: admin?.subtitle?.trim() || DEFAULT_CALCULATOR_CONFIG.subtitle,
-      disclaimerTitle: admin?.disclaimerTitle?.trim() || DEFAULT_CALCULATOR_CONFIG.disclaimerTitle,
+      subtitle: 'لطلبة الجامعات والكليات الحكومية الأردنية',
+      disclaimerTitle:
+        !admin?.disclaimerTitle?.trim() ||
+        admin.disclaimerTitle.trim() === 'تنويه: هذا موقع غير رسمي'
+          ? 'هذا الموقع غير رسمي'
+          : admin.disclaimerTitle.trim(),
       disclaimerText: cleanDisclaimer,
       footerText: admin?.footerText?.trim() || DEFAULT_CALCULATOR_CONFIG.footerText,
       sections: {
@@ -157,19 +135,6 @@ export const GpaCalculatorPage: React.FC<GpaCalculatorPageProps> = ({
     admin?.showLoansLinkCard === true &&
     config.showLoansCalculator !== false &&
     Boolean(onOpenLoansCalculator);
-
-  const footerLogosLayout: 'between' | 'inside' =
-    admin?.footerLogosLayout === 'inside' ? 'inside' : 'between';
-
-  const {
-    committeeSrc,
-    tasharukSrc,
-    mode: footerLogoMode,
-    showBadge: footerShowBadge,
-  } = resolveFooterLogos(config);
-  const showCommitteeLogo = config.footerShowCommitteeLogo !== false;
-  const showTasharukLogo = config.footerShowTasharukLogo !== false;
-  const footerAccentColor = config.footerAccentColor || '#FFA800';
 
   const handleReset = () => {
     const uni = JORDAN_PUBLIC_UNIVERSITIES.find((u) => u.id === state.universityId) ?? JORDAN_PUBLIC_UNIVERSITIES[0];
@@ -228,18 +193,18 @@ export const GpaCalculatorPage: React.FC<GpaCalculatorPageProps> = ({
         </div>
       )}
 
-      {/* الترويسة الخمرية */}
+      {/* الترويسة الخمرية الموحدة */}
       <header className="eng-header text-white no-print relative z-10">
-        <div className="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-3 relative z-10">
+        <div className="max-w-6xl mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-3 relative z-10 text-right">
           {(showHeaderBackButton || (showHeaderLoansButton && config.showLoansCalculator !== false && onOpenLoansCalculator)) && (
             <div className="flex flex-wrap items-center justify-between gap-2">
               {showHeaderBackButton && (
                 <button
                   type="button"
                   onClick={onBackToPortal}
-                  className="min-h-[38px] px-3 sm:px-4 py-1.5 rounded-xl bg-white/12 hover:bg-white/22 border border-[#FFA800]/55 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                  className="min-h-[38px] px-3 sm:px-4 py-1.5 rounded-xl bg-white/12 hover:bg-white/22 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <ArrowRight className="w-4 h-4 text-[#FFA800] shrink-0" />
+                  <ArrowRight className="w-4 h-4 text-[#FFFCF6] shrink-0" />
                   <span>العودة للبوابة الرئيسية</span>
                 </button>
               )}
@@ -260,18 +225,18 @@ export const GpaCalculatorPage: React.FC<GpaCalculatorPageProps> = ({
           )}
 
           <div className="flex items-center justify-between gap-4">
-            <div className="min-w-0 space-y-1">
-              <h1 className="text-lg sm:text-2xl lg:text-[1.75rem] font-extrabold text-white leading-snug">
+            <div className="min-w-0 space-y-1 text-right">
+              <h1 className="text-lg sm:text-2xl lg:text-[1.75rem] font-extrabold text-white leading-snug text-right">
                 {mergedConfig.siteName}
               </h1>
-              <p className="text-xs sm:text-sm text-[#FFF6E5]/90 leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#FFF6E5]/90 leading-relaxed text-right">
                 {mergedConfig.subtitle}
               </p>
             </div>
 
             {admin?.showHeaderLogos !== false && (
               <div className="hidden sm:flex items-center gap-2.5 shrink-0">
-                <div className="w-12 h-12 rounded-xl bg-white p-1.5 border border-[#FFA800]/65 shadow-md flex items-center justify-center">
+                <div className="w-12 h-12 rounded-xl bg-white p-1.5 shadow-md flex items-center justify-center">
                   <img
                     src={BRAND_LOGOS.engineering}
                     alt="لجنة كلية الهندسة"
@@ -279,7 +244,7 @@ export const GpaCalculatorPage: React.FC<GpaCalculatorPageProps> = ({
                     referrerPolicy="no-referrer"
                   />
                 </div>
-                <div className="w-12 h-12 rounded-xl bg-white p-1.5 border border-[#FFA800]/65 shadow-md flex items-center justify-center">
+                <div className="w-12 h-12 rounded-xl bg-white p-1.5 shadow-md flex items-center justify-center">
                   <img
                     src={BRAND_LOGOS.tasharak}
                     alt="التجمع الشبابي تشارك"
@@ -294,7 +259,7 @@ export const GpaCalculatorPage: React.FC<GpaCalculatorPageProps> = ({
       </header>
 
       {/* المحتوى الرئيسي */}
-      <main className="gpa-main-container relative z-10 flex-1 w-full max-w-6xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-7 space-y-4 sm:space-y-6">
+      <main className="gpa-main-container relative z-10 flex-1 w-full max-w-4xl mx-auto px-5 sm:px-8 lg:px-10 py-4 sm:py-7 space-y-4 sm:space-y-6">
         {admin?.maintenanceMode ? (
           <section className="eng-card-lg p-6 sm:p-10 text-center space-y-3 no-print bg-white">
             <div className="w-14 h-14 mx-auto rounded-2xl bg-[#6A000C] text-[#FFA800] flex items-center justify-center">
@@ -387,255 +352,6 @@ export const GpaCalculatorPage: React.FC<GpaCalculatorPageProps> = ({
         )}
       </main>
 
-      {/* الذيل النظيف بدون الخط الأصفر الرفيع مع الحلقتين بين الشعارين */}
-      <footer className="eng-footer text-white no-print relative z-10 mt-auto">
-        <div className="gpa-footer-inner">
-          <p className="gpa-footer-credit">{mergedConfig.footerText}</p>
-          {mergedConfig.layout.showFooterLogos && (showCommitteeLogo || showTasharukLogo) && (
-            <div className="shrink-0 flex items-center justify-center">
-              {showCommitteeLogo && showTasharukLogo ? (
-                footerLogosLayout === 'inside' ? (
-                  <div
-                    ref={footerLogosRef}
-                    dir="ltr"
-                    className={`footer-union-stage relative shrink-0 select-none ${
-                      isFooterUnionUnited ? 'is-united' : ''
-                    }`}
-                  >
-                    <svg
-                      viewBox="-90 -54 180 108"
-                      fill="none"
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 w-full h-full overflow-visible"
-                    >
-                      <defs>
-                        <mask id="gpa-footer-union-mask-top">
-                          <rect x="-120" y="-120" width="240" height="240" fill="white" />
-                          <g clipPath="url(#gpa-footer-union-clip-right)">
-                            <circle cx="0" cy="34" r="40" stroke="black" strokeWidth="10.5" fill="none" />
-                          </g>
-                        </mask>
-                        <mask id="gpa-footer-union-mask-bottom">
-                          <rect x="-120" y="-120" width="240" height="240" fill="white" />
-                          <g clipPath="url(#gpa-footer-union-clip-left)">
-                            <circle cx="0" cy="-34" r="40" stroke="black" strokeWidth="10.5" fill="none" />
-                          </g>
-                        </mask>
-                        <clipPath id="gpa-footer-union-clip-left">
-                          <rect x="-120" y="-120" width="120" height="240" />
-                        </clipPath>
-                        <clipPath id="gpa-footer-union-clip-right">
-                          <rect x="0" y="-120" width="120" height="240" />
-                        </clipPath>
-                      </defs>
-
-                      <g className="footer-union-pair">
-                        <circle
-                          cx="0"
-                          cy="-34"
-                          r="40"
-                          stroke={footerAccentColor}
-                          strokeWidth="5.6"
-                          mask="url(#gpa-footer-union-mask-top)"
-                        />
-                        <circle
-                          cx="0"
-                          cy="34"
-                          r="40"
-                          stroke={footerAccentColor}
-                          strokeWidth="5.6"
-                          mask="url(#gpa-footer-union-mask-bottom)"
-                        />
-                      </g>
-                    </svg>
-
-                    <div
-                      className="absolute flex items-center justify-center"
-                      style={{ left: '31.11%', top: '50%', transform: 'translate(-50%, -50%)' }}
-                    >
-                      <div className="footer-union-logo flex items-center justify-center">
-                        <div
-                          aria-label="التجمع الشبابي تشارك"
-                          className={`flex items-center justify-center ${
-                            footerShowBadge
-                              ? 'w-[46px] h-[46px] sm:w-[54px] sm:h-[54px] rounded-full bg-[#FCFBF7] p-1.5 shadow-md'
-                              : 'w-[48px] h-[48px] sm:w-[56px] sm:h-[56px] p-0.5 overflow-visible'
-                          }`}
-                        >
-                          <img
-                            src={tasharukSrc}
-                            alt="شعار التجمع الشبابي تشارك"
-                            referrerPolicy="no-referrer"
-                            draggable={false}
-                            className={`pointer-events-none select-none object-contain w-full h-full ${
-                              footerShowBadge ? '' : 'logo-white-outline-sm'
-                            }`}
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div
-                      className="absolute flex items-center justify-center"
-                      style={{ left: '68.89%', top: '50%', transform: 'translate(-50%, -50%)' }}
-                    >
-                      <div className="footer-union-logo flex items-center justify-center">
-                        <div
-                          aria-label="لجنة كلية الهندسة"
-                          className={`flex items-center justify-center ${
-                            footerShowBadge
-                              ? 'w-[46px] h-[46px] sm:w-[54px] sm:h-[54px] rounded-full bg-[#FCFBF7] p-1.5 shadow-md'
-                              : 'w-[48px] h-[48px] sm:w-[56px] sm:h-[56px] p-0.5 overflow-visible'
-                          }`}
-                        >
-                          <img
-                            src={committeeSrc}
-                            alt="شعار لجنة كلية الهندسة"
-                            referrerPolicy="no-referrer"
-                            draggable={false}
-                            className={`pointer-events-none select-none object-contain w-full h-full ${
-                              !footerShowBadge && footerLogoMode !== 'white'
-                                ? 'logo-white-outline-sm'
-                                : ''
-                            } ${footerShowBadge && footerLogoMode === 'colored_full' ? 'rounded-full' : ''}`}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  /* الوضع الافتراضي: الحلقتان المتشابكتان بين الشعارين */
-                  <div
-                    ref={footerLogosRef}
-                    className={`gpa-footer-between-stage flex items-center justify-center gap-3 sm:gap-4 select-none ${
-                      isFooterUnionUnited ? 'is-united' : ''
-                    }`}
-                  >
-                    <div
-                      aria-label="لجنة كلية الهندسة"
-                      className={`gpa-footer-between-logo flex items-center justify-center shrink-0 ${
-                        footerShowBadge
-                          ? 'w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#FCFBF7] p-1.5 shadow-md'
-                          : 'w-12 h-12 sm:w-14 sm:h-14 p-0.5'
-                      }`}
-                    >
-                      <img
-                        src={committeeSrc}
-                        alt="شعار لجنة كلية الهندسة"
-                        referrerPolicy="no-referrer"
-                        draggable={false}
-                        className={`pointer-events-none select-none object-contain w-full h-full ${
-                          !footerShowBadge && footerLogoMode !== 'white'
-                            ? 'logo-white-outline-sm'
-                            : ''
-                        } ${footerShowBadge && footerLogoMode === 'colored_full' ? 'rounded-full' : ''}`}
-                      />
-                    </div>
-
-                    <div className="gpa-footer-between-rings shrink-0 flex items-center justify-center">
-                      <svg
-                        viewBox="-48 -28 96 56"
-                        fill="none"
-                        aria-hidden="true"
-                        className="w-14 h-9 sm:w-16 sm:h-10 overflow-visible"
-                      >
-                        <defs>
-                          <mask id="gpa-between-mask-left">
-                            <rect x="-70" y="-50" width="140" height="100" fill="white" />
-                            <g clipPath="url(#gpa-between-clip-top)">
-                              <circle cx="15" cy="0" r="20" stroke="black" strokeWidth="7" fill="none" />
-                            </g>
-                          </mask>
-                          <mask id="gpa-between-mask-right">
-                            <rect x="-70" y="-50" width="140" height="100" fill="white" />
-                            <g clipPath="url(#gpa-between-clip-bottom)">
-                              <circle cx="-15" cy="0" r="20" stroke="black" strokeWidth="7" fill="none" />
-                            </g>
-                          </mask>
-                          <clipPath id="gpa-between-clip-top">
-                            <rect x="-70" y="-50" width="140" height="50" />
-                          </clipPath>
-                          <clipPath id="gpa-between-clip-bottom">
-                            <rect x="-70" y="0" width="140" height="50" />
-                          </clipPath>
-                        </defs>
-                        <circle
-                          cx="-15"
-                          cy="0"
-                          r="20"
-                          stroke={footerAccentColor}
-                          strokeWidth="4.2"
-                          mask="url(#gpa-between-mask-left)"
-                        />
-                        <circle
-                          cx="15"
-                          cy="0"
-                          r="20"
-                          stroke={footerAccentColor}
-                          strokeWidth="4.2"
-                          mask="url(#gpa-between-mask-right)"
-                        />
-                      </svg>
-                    </div>
-
-                    <div
-                      aria-label="التجمع الشبابي تشارك"
-                      className={`gpa-footer-between-logo flex items-center justify-center shrink-0 ${
-                        footerShowBadge
-                          ? 'w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#FCFBF7] p-1.5 shadow-md'
-                          : 'w-12 h-12 sm:w-14 sm:h-14 p-0.5'
-                      }`}
-                    >
-                      <img
-                        src={tasharukSrc}
-                        alt="شعار التجمع الشبابي تشارك"
-                        referrerPolicy="no-referrer"
-                        draggable={false}
-                        className={`pointer-events-none select-none object-contain w-full h-full ${
-                          footerShowBadge ? '' : 'logo-white-outline-sm'
-                        }`}
-                      />
-                    </div>
-                  </div>
-                )
-              ) : (
-                <div
-                  ref={footerLogosRef}
-                  className={`footer-union-single relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center select-none ${
-                    isFooterUnionUnited ? 'is-united' : ''
-                  }`}
-                >
-                  <svg
-                    viewBox="0 0 124 124"
-                    fill="none"
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 w-full h-full"
-                  >
-                    <circle cx="62" cy="62" r="52" stroke={footerAccentColor} strokeWidth="7.5" />
-                  </svg>
-                  <div
-                    className={`relative flex items-center justify-center ${
-                      footerShowBadge
-                        ? 'w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full bg-[#FCFBF7] p-2 shadow-md'
-                        : 'w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] p-1'
-                    }`}
-                  >
-                    <img
-                      src={showCommitteeLogo ? committeeSrc : tasharukSrc}
-                      alt={showCommitteeLogo ? 'شعار لجنة كلية الهندسة' : 'شعار التجمع الشبابي تشارك'}
-                      referrerPolicy="no-referrer"
-                      draggable={false}
-                      className={`pointer-events-none select-none object-contain w-full h-full ${
-                        !footerShowBadge && footerLogoMode !== 'white' ? 'logo-white-outline-sm' : ''
-                      }`}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </footer>
     </div>
   );
 };

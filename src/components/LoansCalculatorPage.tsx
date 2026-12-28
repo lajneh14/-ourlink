@@ -18,7 +18,6 @@ import '../styles/calculators.css';
 import { LOANS_GRANTS_DATA } from '../data/loansGrantsData';
 import { BRAND_LOGOS } from '../data/defaultConfig';
 import { AnimatedSectionHeading } from './AnimatedSectionHeading';
-import { resolveFooterLogos } from './Footer';
 import {
   ALL_JORDAN_DISTRICTS,
   calculateLoansPoints,
@@ -108,20 +107,18 @@ export const LoansCalculatorPage: React.FC<LoansCalculatorPageProps> = ({
   const [isDetailsExpanded, setIsDetailsExpanded] = useState(false);
   const [isEligibilityOpen, setIsEligibilityOpen] = useState(false);
   const resultSectionRef = useRef<HTMLDivElement | null>(null);
-  const footerLogosRef = useRef<HTMLDivElement | null>(null);
-  const [isFooterUnionUnited, setIsFooterUnionUnited] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
-    return Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-  });
 
   const admin = config.loansCalculatorPage;
   const meta = LOANS_GRANTS_DATA.meta;
 
   const siteTitle = admin?.siteTitle?.trim() || meta.siteTitle;
-  const siteSubtitle = admin?.siteSubtitle?.trim() || meta.siteSubtitle;
-  const disclaimerTitle = admin?.disclaimerTitle?.trim() || meta.disclaimerTitle;
+  const siteSubtitle = 'لطلبة الجامعات والكليات الحكومية الأردنية';
+  const disclaimerTitle =
+    !admin?.disclaimerTitle?.trim() ||
+    admin.disclaimerTitle.trim() === 'تنويه: هذا موقع غير رسمي'
+      ? 'هذا الموقع غير رسمي'
+      : admin.disclaimerTitle.trim();
   const disclaimerText = admin?.disclaimerText?.trim() || meta.disclaimerText;
-  const footerLine = admin?.footerLine?.trim() || meta.footerLine;
   const formHeading = admin?.formHeading?.trim() || 'بيانات الطالب';
   const formSubheading =
     admin?.formSubheading?.trim() || 'أجب عن الأسئلة التالية بالترتيب لحساب نقاطك التقديرية.';
@@ -167,7 +164,6 @@ export const LoansCalculatorPage: React.FC<LoansCalculatorPageProps> = ({
   const showPrintButtons = admin?.showPrintButtons !== false;
   const desktopGridColumns = admin?.desktopGridColumns === '1' ? '1' : '2';
   const mobileUnifiedCard = admin?.mobileUnifiedCard !== false;
-  const footerLogosLayout = admin?.footerLogosLayout === 'inside' ? 'inside' : 'between';
 
   const eligibilityConditions = useMemo(() => {
     if (Array.isArray(admin?.eligibilityConditions) && admin.eligibilityConditions.length > 0) {
@@ -179,56 +175,6 @@ export const LoansCalculatorPage: React.FC<LoansCalculatorPageProps> = ({
 
   const hiddenSet = new Set(admin?.hiddenSections || []);
   const showWatermark = admin?.showWatermark !== false;
-  const showFooterLogos = admin?.showFooterLogos !== false;
-  const { mode: footerLogoMode, showBadge: footerShowBadge, committeeSrc, tasharukSrc } =
-    resolveFooterLogos(config);
-  const showCommitteeLogo = config.footerShowCommitteeLogo !== false;
-  const showTasharukLogo = config.footerShowTasharukLogo !== false;
-  const footerAccentColor = config.footerAccentColor || '#FFA800';
-
-  useEffect(() => {
-    if (!showFooterLogos || (!showCommitteeLogo && !showTasharukLogo)) return;
-    if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') {
-      setIsFooterUnionUnited(true);
-      return;
-    }
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      setIsFooterUnionUnited(true);
-      return;
-    }
-    const target = footerLogosRef.current;
-    if (!target) return;
-    let done = false;
-    const triggerUnion = () => {
-      if (done || document.hidden) return;
-      done = true;
-      observer.disconnect();
-      window.removeEventListener('scroll', checkVisible);
-      requestAnimationFrame(() => setIsFooterUnionUnited(true));
-    };
-    const checkVisible = () => {
-      if (done || document.hidden) return;
-      const rect = target.getBoundingClientRect();
-      if (rect.top < window.innerHeight - 20 && rect.bottom > 12) {
-        triggerUnion();
-      }
-    };
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (!document.hidden && entries.some((e) => e.isIntersecting)) {
-          triggerUnion();
-        }
-      },
-      { threshold: 0.2 }
-    );
-    observer.observe(target);
-    window.addEventListener('scroll', checkVisible, { passive: true });
-    checkVisible();
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll', checkVisible);
-    };
-  }, [showFooterLogos, showCommitteeLogo, showTasharukLogo]);
 
   const selectedInstitution = useMemo(
     () => resolveSelectedInstitution(form.institutionId),
@@ -407,18 +353,18 @@ export const LoansCalculatorPage: React.FC<LoansCalculatorPageProps> = ({
         </div>
       )}
 
-      {/* الترويسة الخمرية */}
+      {/* الترويسة الخمرية الموحدة */}
       <header className="site-header">
         <div className="header-inner">
           {(showHeaderBackButton || showHeaderGpaButton) && (
-            <div className="calc-back-portal-btn flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div className="calc-back-portal-btn w-full flex flex-wrap items-center justify-between gap-2 mb-2">
               {showHeaderBackButton && (
                 <button
                   type="button"
                   onClick={onBackToPortal}
-                  className="min-h-[38px] px-3 sm:px-4 py-1.5 rounded-xl bg-white/12 hover:bg-white/22 border border-[#FFA800]/55 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                  className="min-h-[38px] px-3 sm:px-4 py-1.5 rounded-xl bg-white/12 hover:bg-white/22 text-white text-xs sm:text-sm font-bold inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <ArrowRight className="w-4 h-4 text-[#FFA800] shrink-0" />
+                  <ArrowRight className="w-4 h-4 text-[#FFFCF6] shrink-0" />
                   <span>العودة للبوابة الرئيسية</span>
                 </button>
               )}
@@ -436,8 +382,8 @@ export const LoansCalculatorPage: React.FC<LoansCalculatorPageProps> = ({
             </div>
           )}
 
-          <h1 className="site-title">{siteTitle}</h1>
-          <p className="site-subtitle">{siteSubtitle}</p>
+          <h1 className="site-title text-right">{siteTitle}</h1>
+          <p className="site-subtitle text-right">{siteSubtitle}</p>
         </div>
       </header>
 
@@ -479,24 +425,25 @@ export const LoansCalculatorPage: React.FC<LoansCalculatorPageProps> = ({
               </section>
             )}
 
-            {/* مساحة النموذج والنتيجة المدمجة */}
+            {/* مساحة النموذج والنتيجة */}
             {!hiddenSet.has('calculator') && (
               <div className="calculator-layout">
-                {/* بطاقة البيانات والنتيجة */}
-                <section
-                  className={`panel form-panel-wrapper ${
-                    mobileUnifiedCard ? 'is-mobile-unified' : ''
-                  }`}
-                  aria-labelledby="loans-form-heading"
-                >
-                  <div className="form-panel-header">
-                    <div className="mb-2">
-                      <AnimatedSectionHeading id="loans-form-heading" title={formHeading} />
-                    </div>
-                    <p className="panel-subheading">{formSubheading}</p>
+                {/* العنوان الرئيسي مفصول خارج بطاقة الخطوات */}
+                <div className="form-panel-header" id="loans-form-header">
+                  <div className="mb-1.5">
+                    <AnimatedSectionHeading id="loans-form-heading" title={formHeading} />
                   </div>
+                  <p className="panel-subheading !mb-0">{formSubheading}</p>
+                </div>
 
-                  <form className="calc-form" onSubmit={handleSubmit} noValidate>
+                <form className="calc-form" onSubmit={handleSubmit} noValidate>
+                  {/* بطاقة الخطوات فقط */}
+                  <section
+                    className={`panel form-panel-wrapper loans-steps-only-card ${
+                      mobileUnifiedCard ? 'is-mobile-unified' : ''
+                    }`}
+                    aria-labelledby="loans-form-heading"
+                  >
                     <div
                       className={`calc-form-grid ${
                         desktopGridColumns === '1' ? 'is-single-col-desktop' : ''
@@ -981,30 +928,31 @@ export const LoansCalculatorPage: React.FC<LoansCalculatorPageProps> = ({
                       )}
                     </div>
                     </div>
+                  </section>
 
-                    {/* أزرار الحساب والمسح */}
-                    <div className="form-actions">
-                      <button type="submit" className="btn btn-primary">
-                        <Calculator className="btn-icon" aria-hidden="true" />
-                        <span>احسب النقاط</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-reset-compact"
-                        onClick={handleReset}
-                      >
-                        مسح البيانات
-                      </button>
-                    </div>
-                  </form>
-
-                  {/* النتيجة المدمجة في بطاقة موحدة مرتبة مع خياري عرض التفاصيل وتنزيل نسخة فقط */}
-                  {hasSubmitted && (
-                    <div
-                      ref={resultSectionRef}
-                      className="inline-result-section"
-                      aria-live="polite"
+                  {/* أزرار الحساب والمسح خارج بطاقة الخطوات بنفس أسلوب حاسبة المعدل الجامعي */}
+                  <div className="form-actions loans-external-actions">
+                    <button type="submit" className="btn btn-primary">
+                      <Calculator className="btn-icon" aria-hidden="true" />
+                      <span>احسب النقاط</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-reset-compact"
+                      onClick={handleReset}
                     >
+                      مسح البيانات
+                    </button>
+                  </div>
+                </form>
+
+                {/* النتيجة التقديرية أسفل الأزرار مباشرة */}
+                {hasSubmitted && (
+                  <div
+                    ref={resultSectionRef}
+                    className="inline-result-section loans-external-result"
+                    aria-live="polite"
+                  >
                       {!result.isFormValid ? (
                         <div className="result-error-banner" role="alert">
                           <strong>تعذر احتساب النتيجة بسبب البيانات التالية:</strong>
@@ -1199,14 +1147,13 @@ export const LoansCalculatorPage: React.FC<LoansCalculatorPageProps> = ({
                             </div>
                           )}
                         </div>
-                      )}
-                    </div>
                   )}
-                </section>
+                </div>
+              )}
               </div>
             )}
 
-            {/* شروط أهلية الطالب */}
+            {/* شروط أهلية الطالب بدون خط تحت العنوان */}
             {!hiddenSet.has('eligibility') && (
               <section
                 className="eligibility-section"
@@ -1223,6 +1170,7 @@ export const LoansCalculatorPage: React.FC<LoansCalculatorPageProps> = ({
                     as="span"
                     id="loans-eligibility-heading"
                     title={eligibilityTitle}
+                    showUnderline={false}
                     className="!text-base sm:!text-xl"
                   />
                   <ChevronDown className="toggle-chevron" aria-hidden="true" />
@@ -1273,259 +1221,6 @@ export const LoansCalculatorPage: React.FC<LoansCalculatorPageProps> = ({
           </>
         )}
       </main>
-
-      {/* الذيل */}
-      <footer className="site-footer">
-        <div className="footer-inner">
-          <p className="footer-credit">{footerLine}</p>
-          {showFooterLogos && (showCommitteeLogo || showTasharukLogo) && (
-            <div className="footer-logos">
-              {showCommitteeLogo && showTasharukLogo ? (
-                footerLogosLayout === 'inside' ? (
-                  <div
-                    ref={footerLogosRef}
-                    dir="ltr"
-                    className={`footer-union-stage relative shrink-0 select-none ${
-                      isFooterUnionUnited ? 'is-united' : ''
-                    }`}
-                  >
-                    <svg
-                      viewBox="-90 -54 180 108"
-                      fill="none"
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 w-full h-full overflow-visible"
-                    >
-                      <defs>
-                        <mask id="loans-footer-union-mask-top">
-                          <rect x="-120" y="-120" width="240" height="240" fill="white" />
-                          <g clipPath="url(#loans-footer-union-clip-right)">
-                            <circle cx="0" cy="34" r="40" stroke="black" strokeWidth="10.5" fill="none" />
-                          </g>
-                        </mask>
-                        <mask id="loans-footer-union-mask-bottom">
-                          <rect x="-120" y="-120" width="240" height="240" fill="white" />
-                          <g clipPath="url(#loans-footer-union-clip-left)">
-                            <circle cx="0" cy="-34" r="40" stroke="black" strokeWidth="10.5" fill="none" />
-                          </g>
-                        </mask>
-                        <clipPath id="loans-footer-union-clip-left">
-                          <rect x="-120" y="-120" width="120" height="240" />
-                        </clipPath>
-                        <clipPath id="loans-footer-union-clip-right">
-                          <rect x="0" y="-120" width="120" height="240" />
-                        </clipPath>
-                      </defs>
-
-                      <g className="footer-union-pair">
-                        <circle
-                          cx="0"
-                          cy="-34"
-                          r="40"
-                          stroke={footerAccentColor}
-                          strokeWidth="5.6"
-                          mask="url(#loans-footer-union-mask-top)"
-                        />
-                        <circle
-                          cx="0"
-                          cy="34"
-                          r="40"
-                          stroke={footerAccentColor}
-                          strokeWidth="5.6"
-                          mask="url(#loans-footer-union-mask-bottom)"
-                        />
-                      </g>
-                    </svg>
-
-                    <div
-                      className="absolute flex items-center justify-center"
-                      style={{ left: '31.11%', top: '50%', transform: 'translate(-50%, -50%)' }}
-                    >
-                      <div className="footer-union-logo flex items-center justify-center">
-                        <div
-                          aria-label="التجمع الشبابي تشارك"
-                          className={`flex items-center justify-center ${
-                            footerShowBadge
-                              ? 'w-[46px] h-[46px] sm:w-[54px] sm:h-[54px] rounded-full bg-[#FCFBF7] p-1.5 shadow-md'
-                              : 'w-[48px] h-[48px] sm:w-[56px] sm:h-[56px] p-0.5 overflow-visible'
-                          }`}
-                        >
-                          <img
-                            src={tasharukSrc}
-                            alt="شعار التجمع الشبابي تشارك"
-                            referrerPolicy="no-referrer"
-                            draggable={false}
-                            className={`pointer-events-none select-none object-contain w-full h-full ${
-                              footerShowBadge ? '' : 'logo-white-outline-sm'
-                            }`}
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    <div
-                      className="absolute flex items-center justify-center"
-                      style={{ left: '68.89%', top: '50%', transform: 'translate(-50%, -50%)' }}
-                    >
-                      <div className="footer-union-logo flex items-center justify-center">
-                        <div
-                          aria-label="لجنة كلية الهندسة"
-                          className={`flex items-center justify-center ${
-                            footerShowBadge
-                              ? 'w-[46px] h-[46px] sm:w-[54px] sm:h-[54px] rounded-full bg-[#FCFBF7] p-1.5 shadow-md'
-                              : 'w-[48px] h-[48px] sm:w-[56px] sm:h-[56px] p-0.5 overflow-visible'
-                          }`}
-                        >
-                          <img
-                            src={committeeSrc}
-                            alt="شعار لجنة كلية الهندسة"
-                            referrerPolicy="no-referrer"
-                            draggable={false}
-                            className={`pointer-events-none select-none object-contain w-full h-full ${
-                              !footerShowBadge && footerLogoMode !== 'white'
-                                ? 'logo-white-outline-sm'
-                                : ''
-                            } ${footerShowBadge && footerLogoMode === 'colored_full' ? 'rounded-full' : ''}`}
-                          />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  /* الوضع الافتراضي: الحلقتان المتشابكتان بين الشعارين */
-                  <div
-                    ref={footerLogosRef}
-                    className={`loans-footer-between-stage flex items-center justify-center gap-3 sm:gap-4 select-none ${
-                      isFooterUnionUnited ? 'is-united' : ''
-                    }`}
-                  >
-                    {/* شعار لجنة كلية الهندسة */}
-                    <div
-                      aria-label="لجنة كلية الهندسة"
-                      className={`loans-footer-between-logo flex items-center justify-center shrink-0 ${
-                        footerShowBadge
-                          ? 'w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#FCFBF7] p-1.5 shadow-md'
-                          : 'w-12 h-12 sm:w-14 sm:h-14 p-0.5'
-                      }`}
-                    >
-                      <img
-                        src={committeeSrc}
-                        alt="شعار لجنة كلية الهندسة"
-                        referrerPolicy="no-referrer"
-                        draggable={false}
-                        className={`pointer-events-none select-none object-contain w-full h-full ${
-                          !footerShowBadge && footerLogoMode !== 'white'
-                            ? 'logo-white-outline-sm'
-                            : ''
-                        } ${footerShowBadge && footerLogoMode === 'colored_full' ? 'rounded-full' : ''}`}
-                      />
-                    </div>
-
-                    {/* الحلقتان الصفراوان المتشابكتان بين الشعارين */}
-                    <div className="loans-footer-between-rings shrink-0 flex items-center justify-center">
-                      <svg
-                        viewBox="-48 -28 96 56"
-                        fill="none"
-                        aria-hidden="true"
-                        className="w-14 h-9 sm:w-16 sm:h-10 overflow-visible"
-                      >
-                        <defs>
-                          <mask id="loans-between-mask-left">
-                            <rect x="-70" y="-50" width="140" height="100" fill="white" />
-                            <g clipPath="url(#loans-between-clip-top)">
-                              <circle cx="15" cy="0" r="20" stroke="black" strokeWidth="7" fill="none" />
-                            </g>
-                          </mask>
-                          <mask id="loans-between-mask-right">
-                            <rect x="-70" y="-50" width="140" height="100" fill="white" />
-                            <g clipPath="url(#loans-between-clip-bottom)">
-                              <circle cx="-15" cy="0" r="20" stroke="black" strokeWidth="7" fill="none" />
-                            </g>
-                          </mask>
-                          <clipPath id="loans-between-clip-top">
-                            <rect x="-70" y="-50" width="140" height="50" />
-                          </clipPath>
-                          <clipPath id="loans-between-clip-bottom">
-                            <rect x="-70" y="0" width="140" height="50" />
-                          </clipPath>
-                        </defs>
-                        <circle
-                          cx="-15"
-                          cy="0"
-                          r="20"
-                          stroke={footerAccentColor}
-                          strokeWidth="4.2"
-                          mask="url(#loans-between-mask-left)"
-                        />
-                        <circle
-                          cx="15"
-                          cy="0"
-                          r="20"
-                          stroke={footerAccentColor}
-                          strokeWidth="4.2"
-                          mask="url(#loans-between-mask-right)"
-                        />
-                      </svg>
-                    </div>
-
-                    {/* شعار التجمع الشبابي تشارك */}
-                    <div
-                      aria-label="التجمع الشبابي تشارك"
-                      className={`loans-footer-between-logo flex items-center justify-center shrink-0 ${
-                        footerShowBadge
-                          ? 'w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-[#FCFBF7] p-1.5 shadow-md'
-                          : 'w-12 h-12 sm:w-14 sm:h-14 p-0.5'
-                      }`}
-                    >
-                      <img
-                        src={tasharukSrc}
-                        alt="شعار التجمع الشبابي تشارك"
-                        referrerPolicy="no-referrer"
-                        draggable={false}
-                        className={`pointer-events-none select-none object-contain w-full h-full ${
-                          footerShowBadge ? '' : 'logo-white-outline-sm'
-                        }`}
-                      />
-                    </div>
-                  </div>
-                )
-              ) : (
-                <div
-                  ref={footerLogosRef}
-                  className={`footer-union-single relative w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center select-none ${
-                    isFooterUnionUnited ? 'is-united' : ''
-                  }`}
-                >
-                  <svg
-                    viewBox="0 0 124 124"
-                    fill="none"
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 w-full h-full"
-                  >
-                    <circle cx="62" cy="62" r="52" stroke={footerAccentColor} strokeWidth="7.5" />
-                  </svg>
-                  <div
-                    className={`relative flex items-center justify-center ${
-                      footerShowBadge
-                        ? 'w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-full bg-[#FCFBF7] p-2 shadow-md'
-                        : 'w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] p-1'
-                    }`}
-                  >
-                    <img
-                      src={showCommitteeLogo ? committeeSrc : tasharukSrc}
-                      alt={showCommitteeLogo ? 'شعار لجنة كلية الهندسة' : 'شعار التجمع الشبابي تشارك'}
-                      referrerPolicy="no-referrer"
-                      draggable={false}
-                      className={`pointer-events-none select-none object-contain w-full h-full ${
-                        !footerShowBadge && footerLogoMode !== 'white' ? 'logo-white-outline-sm' : ''
-                      }`}
-                    />
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
-      </footer>
     </div>
   );
 };

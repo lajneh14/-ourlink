@@ -204,14 +204,14 @@ body {
 
 /* حركة حلقات الاتحاد المتشابكة للشعارين في الذيل: تبدأ بشكل رقم 8 ثم تنقلب 90 درجة وتصغر على قد الشعارين */
 .footer-union-stage {
-  width: 184px;
-  height: 110px;
+  width: 152px;
+  height: 92px;
 }
 
 @media (min-width: 640px) {
   .footer-union-stage {
-    width: 216px;
-    height: 130px;
+    width: 176px;
+    height: 106px;
   }
 }
 

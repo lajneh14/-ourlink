@@ -45,6 +45,12 @@ import { CategoryIconPickerModal, CustomIconsLibraryPanel } from './CategoryIcon
 import { generateCryptoPassword, hashPassword, safeJsonParse } from '../utils/cryptoSecurity';
 import { validateAdminPassword } from '../services/securityGuard';
 import { FooterSettingsPanel } from './FooterSettingsPanel';
+import {
+  AdminWorkspacePicker,
+  AdminWorkspaceTarget,
+  GpaCalculatorAdminWorkspace,
+  LoansCalculatorAdminWorkspace,
+} from './CalculatorAdminWorkspaces';
 
 interface AdminDashboardProps {
   role: 'admin' | 'super_admin' | 'master_owner';
@@ -59,6 +65,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
   const canEditContent = role === 'admin' || isSuper;
 
   const [activeTab, setActiveTab] = useState<string>('categories');
+  const [adminWorkspace, setAdminWorkspace] = useState<AdminWorkspaceTarget>(
+    isSuper ? 'picker' : 'portal'
+  );
 
   // Working states: Master edits live DB; Admin & Super Admin edit Draft
   const initialDraft = !isMaster ? db.getDraft() : null;
@@ -265,11 +274,32 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               <p className="text-xs text-[#FDF7ED]/80">
                 المستخدم الحالي: <span className="font-bold text-[#FFA800]">{username}</span>
               </p>
+              {isSuper && (
+                <span className="text-[11px] font-black px-2.5 py-0.5 rounded-lg bg-white/10 text-[#FFA800] border border-[#FFA800]/30">
+                  {adminWorkspace === 'picker'
+                    ? 'اختيار القسم (3 واجهات)'
+                    : adminWorkspace === 'loans'
+                    ? 'القسم النشط: حاسبة القروض والمنح'
+                    : adminWorkspace === 'gpa'
+                    ? 'القسم النشط: حاسبة المعدل الجامعي'
+                    : 'القسم النشط: الواجهة الرئيسية للبوابة'}
+                </span>
+              )}
             </div>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {isSuper && adminWorkspace !== 'picker' && (
+            <button
+              type="button"
+              onClick={() => setAdminWorkspace('picker')}
+              className="px-4 py-2.5 bg-[#FFA800] hover:bg-[#e59800] text-[#3F0007] rounded-xl text-xs font-black flex items-center gap-1.5 transition shadow cursor-pointer whitespace-nowrap"
+            >
+              <Layers className="w-4 h-4" />
+              <span>تبديل القسم (3 واجهات)</span>
+            </button>
+          )}
           <button
             onClick={async () => {
               const synced = await db.syncLiveToCloud(username);
@@ -286,20 +316,72 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
               setUserBackups(db.getUserBackups());
               showToast(synced ? 'تم تحديث ومزامنة البيانات مع السحابة بنجاح' : 'تم تحديث البيانات المحلية (تأكد من الاتصال للمزامنة السحابية)');
             }}
-            className="px-4 py-2.5 bg-[#6A000C] hover:bg-[#480008] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition border border-[#FFA800]/30 shadow"
+            className="px-4 py-2.5 bg-[#6A000C] hover:bg-[#480008] text-white rounded-xl text-xs font-bold flex items-center gap-2 transition border border-[#FFA800]/30 shadow whitespace-nowrap"
           >
             <RefreshCw className="w-4 h-4 text-[#FFA800]" />
             <span>تحديث</span>
           </button>
           <button
             onClick={onLogout}
-            className="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold flex items-center gap-2 transition shadow"
+            className="px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold flex items-center gap-2 transition shadow whitespace-nowrap"
           >
             <LogOut className="w-4 h-4" />
             <span>خروج</span>
           </button>
         </div>
       </div>
+
+      {isSuper && adminWorkspace === 'picker' && (
+        <AdminWorkspacePicker
+          config={config}
+          onSelect={(target) => setAdminWorkspace(target)}
+        />
+      )}
+
+      {isSuper && adminWorkspace === 'loans' && (
+        <LoansCalculatorAdminWorkspace
+          config={config}
+          setConfig={setConfig}
+          onBackToPicker={() => setAdminWorkspace('picker')}
+          onRequestConfirm={(title, message, onConfirm) =>
+            setConfirmAction({ title, message, onConfirm })
+          }
+          onSaveConfig={(nextConfig, msg) => {
+            setConfig(nextConfig);
+            const ok = db.saveConfig(nextConfig, username, false);
+            if (!ok) {
+              showToast('تعذر الحفظ: مساحة التخزين المحلية للمتصفح ممتلئة');
+              return;
+            }
+            syncAfterSave(false);
+            showToast(msg || 'تم حفظ تعديلات حاسبة القروض والمنح بنجاح!');
+          }}
+        />
+      )}
+
+      {isSuper && adminWorkspace === 'gpa' && (
+        <GpaCalculatorAdminWorkspace
+          config={config}
+          setConfig={setConfig}
+          onBackToPicker={() => setAdminWorkspace('picker')}
+          onRequestConfirm={(title, message, onConfirm) =>
+            setConfirmAction({ title, message, onConfirm })
+          }
+          onSaveConfig={(nextConfig, msg) => {
+            setConfig(nextConfig);
+            const ok = db.saveConfig(nextConfig, username, false);
+            if (!ok) {
+              showToast('تعذر الحفظ: مساحة التخزين المحلية للمتصفح ممتلئة');
+              return;
+            }
+            syncAfterSave(false);
+            showToast(msg || 'تم حفظ تعديلات حاسبة المعدل الجامعي بنجاح!');
+          }}
+        />
+      )}
+
+      {adminWorkspace === 'portal' && (
+        <>
 
       {/* Draft Publish Banner for Admin & Super Admin */}
       {!isMaster && canEditContent && isDraftPending && (
@@ -3888,25 +3970,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         <span>ظاهرة</span>
                       </label>
                     </div>
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-bold text-[#3F0007]">رابط الحاسبة:</label>
+                    <div className="flex items-center justify-between gap-2 bg-[#FFF8EB] border border-[#ECDBC0] rounded-xl px-3 py-2">
+                      <span className="text-[11px] font-bold text-[#3F0007]">
+                        مدمجة بالكامل داخل البوابة (#gpa)
+                      </span>
+                      {isSuper && (
                         <button
                           type="button"
-                          onClick={() => setConfig({ ...config, gpaCalculatorUrl: 'https://gpacalculator-blond.vercel.app/' })}
-                          className="text-[10px] font-bold text-[#6A000C] hover:underline"
+                          onClick={() => setAdminWorkspace('gpa')}
+                          className="text-[11px] font-black text-[#6A000C] hover:underline whitespace-nowrap cursor-pointer"
                         >
-                          استعادة الافتراضي
+                          إدارة الحاسبة ←
                         </button>
-                      </div>
-                      <input
-                        type="url"
-                        dir="ltr"
-                        value={config.gpaCalculatorUrl ?? 'https://gpacalculator-blond.vercel.app/'}
-                        onChange={(e) => setConfig({ ...config, gpaCalculatorUrl: e.target.value })}
-                        placeholder="https://gpacalculator-blond.vercel.app/"
-                        className="w-full px-3 py-2 bg-[#FFFDF8] rounded-xl text-xs font-mono text-left border border-gray-300"
-                      />
+                      )}
                     </div>
                     <div>
                       <label className="block text-[11px] font-bold text-[#3F0007] mb-1">عنوان البطاقة:</label>
@@ -3951,25 +4027,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
                         <span>ظاهرة</span>
                       </label>
                     </div>
-                    <div>
-                      <div className="flex items-center justify-between mb-1">
-                        <label className="text-[11px] font-bold text-[#3F0007]">رابط الحاسبة:</label>
+                    <div className="flex items-center justify-between gap-2 bg-[#FFF8EB] border border-[#ECDBC0] rounded-xl px-3 py-2">
+                      <span className="text-[11px] font-bold text-[#3F0007]">
+                        مدمجة بالكامل داخل البوابة (#loans)
+                      </span>
+                      {isSuper && (
                         <button
                           type="button"
-                          onClick={() => setConfig({ ...config, loansCalculatorUrl: 'https://2-lajneh2.vercel.app/' })}
-                          className="text-[10px] font-bold text-[#6A000C] hover:underline"
+                          onClick={() => setAdminWorkspace('loans')}
+                          className="text-[11px] font-black text-[#6A000C] hover:underline whitespace-nowrap cursor-pointer"
                         >
-                          استعادة الافتراضي
+                          إدارة الحاسبة ←
                         </button>
-                      </div>
-                      <input
-                        type="url"
-                        dir="ltr"
-                        value={config.loansCalculatorUrl ?? 'https://2-lajneh2.vercel.app/'}
-                        onChange={(e) => setConfig({ ...config, loansCalculatorUrl: e.target.value })}
-                        placeholder="https://2-lajneh2.vercel.app/"
-                        className="w-full px-3 py-2 bg-[#FFFDF8] rounded-xl text-xs font-mono text-left border border-gray-300"
-                      />
+                      )}
                     </div>
                     <div>
                       <label className="block text-[11px] font-bold text-[#3F0007] mb-1">عنوان البطاقة:</label>
@@ -5864,6 +5934,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ role, username, 
             )}
           </div>
         </div>
+      )}
+        </>
       )}
 
     </div>

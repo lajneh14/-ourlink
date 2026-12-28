@@ -1,0 +1,2286 @@
+/* ==========================================================================
+   أنماط الحاسبتين المدمجتين (تُحمّل حصراً عند فتح صفحة الحاسبة المختارة Lazy CSS)
+   ========================================================================== */
+
+/* ----------------- 1) حاسبة المعدل الجامعي (.gpa-calc-root) ----------------- */
+.gpa-calc-root {
+  --cream: #fffcf6;
+  --cream-soft: #fdf3ea;
+  --cream-muted: #f7ece4;
+  --burgundy: #3f0007;
+  --burgundy-mid: #6a000c;
+  --burgundy-accent: #82000e;
+  --gold: #ffa800;
+  --gold-soft: #ffe8bd;
+  --ink: #23080b;
+  --ink-muted: #5c3a3e;
+  --ink-soft: #8c6368;
+  --line: rgba(63, 0, 7, 0.14);
+  --color-primary: #960112;
+  --color-primary-dark: #5e000b;
+  --color-primary-hover: #7c000e;
+  --color-gold: #ffa800;
+  --color-gold-soft: #fff1d6;
+  --color-bg: #fff9ef;
+  --color-surface: #ffffff;
+  --color-surface-sub: #fdf5e6;
+  --color-text: #23080b;
+  --color-text-muted: #5c3a3e;
+  --color-border: rgba(94, 0, 11, 0.15);
+  --color-border-active: rgba(94, 0, 11, 0.34);
+  --color-error-text: #b40014;
+  --color-error-bg: #fff0f1;
+  --color-success-text: #174e2b;
+  --color-success-bg: #edf8f1;
+  --ease-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+
+  min-height: 100vh;
+  color: var(--color-text);
+  background: #ffffff;
+  position: relative;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.tabular-nums-strict {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+.eng-card-lg {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: 0 2px 14px #5e000b0d;
+}
+
+.eng-card-md {
+  background: #fffcf6;
+  border: 1px solid rgba(106, 0, 12, 0.2);
+  border-radius: 12px;
+}
+
+.eng-btn-radius {
+  border-radius: 8px;
+}
+
+.eng-header {
+  background: linear-gradient(90deg, #4f0009 0%, #6a000c 52%, #4f0009 100%);
+  border-bottom: 3px solid #ffa800;
+  position: relative;
+  overflow: hidden;
+}
+
+.eng-section-bar {
+  background: linear-gradient(135deg, #5e000b 0%, #960112 68%, #73010d 100%);
+  border-bottom: 2px solid #ffa800;
+}
+
+.eng-section-bar-soft {
+  background: #f9f1e2;
+  border-bottom: 1px solid rgba(106, 0, 12, 0.2);
+}
+
+.eng-footer {
+  background: linear-gradient(90deg, #450007 0%, #490008 50%, #450007 100%);
+  border-top: none;
+  padding: 18px 20px;
+}
+
+.eng-header-shimmer::after {
+  content: "";
+  width: 35%;
+  animation: headerShimmer 11s var(--ease-smooth) infinite;
+  pointer-events: none;
+  background: linear-gradient(110deg, #0000 0%, #ffa80014 40%, #ffe0963d 50%, #ffa80014 60%, #0000 100%);
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transform: translate(180%) skew(-18deg);
+}
+
+@keyframes headerShimmer {
+  0%, 72% {
+    opacity: 0;
+    transform: translate(180%) skew(-18deg);
+  }
+  78% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-220%) skew(-18deg);
+  }
+}
+
+.eng-geo-bg {
+  pointer-events: none;
+  z-index: 0;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.eng-float-shape {
+  will-change: transform, opacity;
+  position: absolute;
+}
+
+@keyframes floatSlow1 {
+  0%, to { transform: translate(0) rotate(0); }
+  50% { transform: translate(-14px, -18px) rotate(10deg); }
+}
+@keyframes floatSlow2 {
+  0%, to { transform: translate(0) rotate(45deg); }
+  50% { transform: translate(16px, -14px) rotate(60deg); }
+}
+@keyframes floatSlow3 {
+  0%, to { transform: translate(0) scale(1); }
+  50% { transform: translate(-10px, 16px) scale(1.05); }
+}
+
+.shape-anim-1 { animation: 16s ease-in-out infinite floatSlow1; }
+.shape-anim-2 { animation: 19s ease-in-out infinite floatSlow2; }
+.shape-anim-3 { animation: 14s ease-in-out infinite floatSlow3; }
+.shape-anim-4 { animation: 22s ease-in-out infinite reverse floatSlow1; }
+.shape-anim-5 { animation: 17s ease-in-out infinite reverse floatSlow2; }
+.shape-anim-6 { animation: 20s ease-in-out infinite floatSlow3; }
+
+.eng-page-watermark {
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.065;
+  -webkit-user-select: none;
+  user-select: none;
+  grid-template-columns: repeat(3, 1fr);
+  place-items: center;
+  gap: 5rem;
+  display: grid;
+  position: fixed;
+  inset: -25%;
+  transform: rotate(-18deg);
+}
+
+.eng-card-watermark {
+  pointer-events: none;
+  opacity: 0.085;
+  -webkit-user-select: none;
+  user-select: none;
+  z-index: 0;
+  justify-content: center;
+  align-items: center;
+  display: flex;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform: rotate(-18deg);
+}
+
+@keyframes revealSlideUp {
+  0% { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.eng-reveal {
+  animation: revealSlideUp 0.27s var(--ease-smooth) both;
+}
+
+@keyframes choiceSelectPop {
+  0% { transform: scale(1); }
+  45% { transform: scale(0.975); }
+  to { transform: scale(1); }
+}
+
+.eng-choice-card {
+  transition: transform 0.18s var(--ease-smooth), border-color 0.18s var(--ease-smooth), background-color 0.18s var(--ease-smooth), color 0.18s var(--ease-smooth), box-shadow 0.18s var(--ease-smooth);
+}
+
+.eng-choice-card-active {
+  animation: choiceSelectPop 0.18s var(--ease-smooth);
+}
+
+.eng-progress-fill {
+  transform-origin: 100%;
+  transition: transform 0.32s var(--ease-smooth), background 0.32s var(--ease-smooth);
+}
+
+.eng-gauge-fill {
+  transform-origin: 100%;
+  transition: transform 0.62s var(--ease-smooth);
+}
+
+.eng-breakdown-row {
+  animation: revealSlideUp 0.26s var(--ease-smooth) both;
+}
+
+.eng-accordion-panel {
+  transition: grid-template-rows 0.28s var(--ease-smooth);
+  grid-template-rows: 0fr;
+  display: grid;
+}
+
+.eng-accordion-panel.is-open {
+  grid-template-rows: 1fr;
+}
+
+.eng-accordion-inner {
+  overflow: hidden;
+}
+
+.eng-accordion-chevron {
+  transition: transform 0.28s var(--ease-smooth);
+}
+
+.eng-accordion-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+@keyframes footerFloat {
+  0%, to { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.eng-footer-logo {
+  transition: transform 0.22s var(--ease-smooth);
+  animation: 5.5s ease-in-out infinite footerFloat;
+}
+
+.eng-footer-logo:hover {
+  animation-play-state: paused;
+  transform: scale(1.03);
+}
+
+/* أنماط البطاقة الموحدة، الخطوات، النتيجة التحريرية، التنويه والذيل لحاسبة المعدل الجامعي */
+.gpa-calc-root .disclaimer-box {
+  border: 1px solid #e6d6c3;
+  border-right: 4px solid #960112;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 15px 18px;
+  box-shadow: 0 4px 16px rgba(94, 0, 11, 0.06);
+}
+
+.gpa-calc-root .disclaimer-header {
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 6px;
+  display: flex;
+}
+
+.gpa-calc-root .disclaimer-icon {
+  width: 22px;
+  height: 22px;
+  color: #960112;
+  background-color: #fdf2f3;
+  border-radius: 6px;
+  flex-shrink: 0;
+  padding: 3px;
+}
+
+.gpa-calc-root .disclaimer-title {
+  color: #960112;
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.gpa-calc-root .disclaimer-text {
+  color: #5c3a3e;
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.gpa-calc-root .gpa-open-workspace {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+}
+
+.gpa-calc-root .gpa-courses-card {
+  background-color: #ffffff;
+  border: 1.5px solid #6a000c;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 2px 12px rgba(94, 0, 11, 0.05);
+}
+
+.gpa-calc-root .gpa-course-row {
+  background-color: #ffffff;
+  padding: 14px 16px;
+  transition: background-color 0.16s ease;
+}
+
+.gpa-calc-root .gpa-course-row + .gpa-course-row {
+  border-top: 2.5px solid #6a000c;
+}
+
+.gpa-calc-root .gpa-course-row.is-retake {
+  background-color: #fdf6f7;
+}
+
+.gpa-calc-root .gpa-unified-panel {
+  background-color: #ffffff;
+  border: 1px solid #5e000b24;
+  border-top: 3.5px solid #960112;
+  border-radius: 16px;
+  box-shadow: 0 2px 14px #5e000b0d;
+  padding: 20px;
+}
+
+.gpa-calc-root .gpa-form-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.gpa-calc-root .gpa-step-card {
+  background-color: #ffffff;
+  min-width: 0;
+}
+
+.gpa-calc-root .gpa-step-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  color: #1f0a0c;
+  font-size: 0.96rem;
+  font-weight: 800;
+  line-height: 1.45;
+}
+
+.gpa-calc-root .gpa-step-num {
+  color: #6a000c;
+  font-weight: 900;
+  font-size: 1.02em;
+  display: inline;
+}
+
+.gpa-calc-root .gpa-form-actions {
+  border-top: none;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 0;
+}
+
+.gpa-calc-root .gpa-btn {
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 18px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  transition: background-color 0.18s, color 0.18s, border-color 0.18s, box-shadow 0.18s, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  display: inline-flex;
+}
+
+.gpa-calc-root .gpa-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+}
+
+.gpa-calc-root .gpa-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+.gpa-calc-root .gpa-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.gpa-calc-root .gpa-btn-primary {
+  background-color: #960112;
+  color: #ffffff;
+  flex: 1 1 auto;
+  min-width: 0;
+  box-shadow: 0 3px 10px rgba(150, 1, 18, 0.18);
+}
+
+.gpa-calc-root .gpa-btn-primary:hover:not(:disabled) {
+  background-color: #5e000b;
+  box-shadow: 0 5px 14px rgba(94, 0, 11, 0.25);
+}
+
+.gpa-calc-root .gpa-btn-secondary {
+  background-color: #ffffff;
+  color: #5e000b;
+  border-color: rgba(94, 0, 11, 0.28);
+}
+
+.gpa-calc-root .gpa-btn-secondary:hover:not(:disabled) {
+  background-color: #fdf5e6;
+  border-color: #960112;
+}
+
+.gpa-calc-root .gpa-btn-reset-compact {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 8px 13px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.gpa-calc-root .gpa-inline-result {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(106, 0, 12, 0.18);
+}
+
+.gpa-calc-root .result-unified-card {
+  border-radius: 18px;
+  position: relative;
+  overflow: hidden;
+  background-color: #fffcf6;
+  border: 1.5px solid #6a000c;
+  box-shadow: 0 3px 12px -3px rgba(31, 10, 12, 0.06), 0 1px 3px rgba(90, 0, 10, 0.05);
+  animation: 0.34s cubic-bezier(0.16, 1, 0.3, 1) both loansCardRiseIn;
+}
+
+.gpa-calc-root .result-unified-card > :not(.eng-card-watermark) {
+  z-index: 1;
+  position: relative;
+}
+
+.gpa-calc-root .result-editorial-header {
+  background-color: #f9f1e2;
+  border-bottom: 1px solid rgba(106, 0, 12, 0.22);
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.gpa-calc-root .result-editorial-meta {
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.gpa-calc-root .result-editorial-title {
+  margin: 0;
+  color: #1f0a0c;
+  font-size: 1.04rem;
+  font-weight: 900;
+  line-height: 1.35;
+}
+
+.gpa-calc-root .result-editorial-sub {
+  margin: 4px 0 0;
+  color: #5c5253;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.gpa-calc-root .result-editorial-score-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  background-color: #fffcf6;
+  border: 1.5px solid #6a000c;
+  flex-shrink: 0;
+}
+
+.gpa-calc-root .result-editorial-score {
+  color: #6a000c;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.gpa-calc-root .result-editorial-scale {
+  color: #5c5253;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.gpa-calc-root .result-editorial-base-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 18px;
+  background-color: #fffdf8;
+  border-bottom: 1px solid rgba(106, 0, 12, 0.14);
+  color: #3f0007;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.gpa-calc-root .result-unified-details {
+  padding: 14px 18px 12px;
+  border-bottom: 1px solid rgba(106, 0, 12, 0.16);
+  background-color: #ffffff;
+}
+
+.gpa-calc-root .result-unified-actions {
+  padding: 14px 18px;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  background-color: #fffcf6;
+}
+
+.gpa-calc-root .result-unified-actions .gpa-btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.gpa-calc-root .gpa-eligibility-section {
+  border: 1px solid #6a000c;
+  border-radius: 18px;
+  background-color: #f9f1e2;
+  overflow: hidden;
+  box-shadow: 0 3px 12px -3px rgba(31, 10, 12, 0.05), 0 1px 3px rgba(90, 0, 10, 0.05);
+}
+
+.gpa-calc-root .gpa-footer-inner {
+  text-align: center;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+}
+
+.gpa-calc-root .gpa-footer-credit {
+  color: rgba(255, 249, 239, 0.94);
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.65;
+  max-width: 320px;
+}
+
+.gpa-calc-root .gpa-footer-between-rings,
+.gpa-calc-root .gpa-footer-between-logo {
+  opacity: 0;
+  transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gpa-calc-root .gpa-footer-between-stage.is-united .gpa-footer-between-rings {
+  animation: loansBetweenRingsIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.gpa-calc-root .gpa-footer-between-stage.is-united .gpa-footer-between-logo {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (min-width: 640px) {
+  .gpa-calc-root .gpa-unified-panel {
+    padding: 24px;
+  }
+  .gpa-calc-root .gpa-footer-inner {
+    text-align: right;
+    flex-direction: row;
+  }
+  .gpa-calc-root .gpa-footer-credit {
+    font-size: 0.88rem;
+    max-width: none;
+  }
+}
+
+/* اللابتوب: كل بطاقتين جنب بعض بأسلوب بطاقات التقويم التفاعلي */
+@media (min-width: 768px) {
+  .gpa-calc-root .gpa-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .gpa-calc-root .gpa-form-grid.is-single-col-desktop {
+    grid-template-columns: 1fr;
+  }
+  .gpa-calc-root .gpa-form-grid .gpa-step-card {
+    background-color: #f9f1e2;
+    border: 1px solid #6a000c;
+    border-radius: 18px;
+    padding: 18px 20px;
+    box-shadow: 0 3px 12px -3px rgba(31, 10, 12, 0.05), 0 1px 3px rgba(90, 0, 10, 0.05);
+  }
+  .gpa-calc-root .gpa-form-grid .gpa-step-card:focus-within {
+    background-color: #f9f1e2;
+    border-color: #6a000c;
+    box-shadow: 0 5px 16px -3px rgba(106, 0, 12, 0.14);
+  }
+  .gpa-calc-root .gpa-form-grid .gpa-step-card.is-courses-wide {
+    grid-column: 1 / -1;
+  }
+}
+
+/* التلفون: بطاقة موحدة واحدة ويفصل بين الخطوات خط خمري بارز من الطرف للطرف + تعليمات بعرض الشاشة */
+@media (max-width: 767px) {
+  .gpa-calc-root .gpa-main-container {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .gpa-calc-root .disclaimer-box {
+    border-radius: 12px;
+    padding: 12px 11px;
+  }
+  .gpa-calc-root .disclaimer-title {
+    font-size: 0.92rem;
+  }
+  .gpa-calc-root .disclaimer-text {
+    font-size: 0.81rem;
+    line-height: 1.55;
+  }
+  .gpa-calc-root .gpa-unified-panel.is-mobile-unified {
+    padding: 14px 0 16px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1.5px solid #e6d6c3;
+    border-top: 3.5px solid #960112;
+  }
+  .gpa-calc-root .gpa-unified-panel.is-mobile-unified .gpa-panel-header-pad {
+    padding: 0 14px 6px;
+  }
+  .gpa-calc-root .gpa-form-grid.is-mobile-unified {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .gpa-calc-root .gpa-form-grid.is-mobile-unified .gpa-step-card {
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    background-color: #ffffff;
+    padding: 15px 14px;
+    border-top: 2.5px solid #6a000c;
+  }
+  .gpa-calc-root .gpa-form-grid.is-mobile-unified .gpa-step-card:focus-within {
+    background-color: #ffffff;
+    box-shadow: none;
+    border-top: 2.5px solid #6a000c;
+  }
+  .gpa-calc-root .gpa-unified-panel.is-mobile-unified .gpa-form-actions {
+    border-top: 2.5px solid #6a000c;
+    margin-top: 0;
+    padding: 14px 14px 0;
+  }
+  .gpa-calc-root .gpa-unified-panel.is-mobile-unified .gpa-inline-result {
+    margin-top: 16px;
+    padding: 16px 14px 0;
+    border-top: 2.5px solid #6a000c;
+  }
+  .gpa-calc-root .gpa-eligibility-section {
+    margin-left: -8px;
+    margin-right: -8px;
+    width: calc(100% + 16px);
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    box-shadow: none;
+  }
+  .gpa-calc-root .gpa-btn {
+    min-height: 40px;
+    padding: 8px 12px;
+    font-size: 0.86rem;
+  }
+  .gpa-calc-root .gpa-btn-reset-compact {
+    min-height: 40px;
+    padding: 8px 11px;
+    font-size: 0.76rem;
+  }
+  .gpa-calc-root .result-editorial-header {
+    padding: 14px 12px;
+  }
+  .gpa-calc-root .result-unified-details {
+    padding: 12px 12px 10px;
+  }
+  .gpa-calc-root .result-unified-actions {
+    padding: 12px;
+    gap: 8px;
+  }
+}
+
+/* ----------------- 2) حاسبة نقاط المنح والقروض الداخلية (.loans-calc-root) ----------------- */
+.loans-calc-root {
+  --color-primary: #960112;
+  --color-primary-dark: #5e000b;
+  --color-gold: #ffa800;
+  --color-gold-soft: #fff1d6;
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #fdf5e6;
+  --color-ink: #23080b;
+  --color-ink-muted: #5c3a3e;
+  --color-border: #5e000b24;
+  --color-border-strong: #5e000b47;
+  --color-error: #b40014;
+  --color-error-bg: #fff0f1;
+  --color-success-ink: #174e2b;
+  --radius-lg: 16px;
+  --radius-md: 12px;
+  --radius-sm: 8px;
+  --shadow-card: 0 2px 14px #5e000b0d;
+
+  background-color: #ffffff;
+  color: var(--color-ink);
+  direction: rtl;
+  text-align: right;
+  background-image: none;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow-x: hidden;
+  line-height: 1.65;
+}
+
+.loans-calc-root .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.loans-calc-root .site-watermark {
+  z-index: 0;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  justify-content: center;
+  align-items: center;
+  display: flex;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.loans-calc-root .site-watermark-grid {
+  opacity: 0.065;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 90px;
+  display: flex;
+  transform: rotate(-18deg);
+}
+
+.loans-calc-root .site-watermark-stamp {
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  display: flex;
+}
+
+.loans-calc-root .site-watermark-logos {
+  justify-content: center;
+  align-items: center;
+  gap: 28px;
+  display: flex;
+}
+
+.loans-calc-root .site-watermark-logos img {
+  object-fit: contain;
+  filter: grayscale(15%);
+  background-color: #fff;
+  border-radius: 10px;
+  width: auto;
+  max-width: 140px;
+  height: 76px;
+  padding: 4px;
+}
+
+.loans-calc-root .site-watermark-text {
+  color: var(--color-primary-dark);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.loans-calc-root .ambient-floaters {
+  z-index: 0;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.loans-calc-root .ambient-shape {
+  will-change: transform, opacity;
+  display: block;
+  position: absolute;
+}
+
+.loans-calc-root .ambient-shape--ring-1 {
+  border: 2px solid #96011214;
+  border-radius: 50%;
+  width: 170px;
+  height: 170px;
+  animation: 19s ease-in-out infinite alternate ambientFloatSlow;
+  top: 11%;
+  left: -48px;
+  box-shadow: inset 0 0 0 14px #ffa80009;
+}
+
+.loans-calc-root .ambient-shape--diamond-1 {
+  background: linear-gradient(135deg, #ffa8000f, #96011205);
+  border: 1.5px solid #ffa80038;
+  border-radius: 14px;
+  width: 64px;
+  height: 64px;
+  animation: 16s ease-in-out infinite alternate ambientFloatReverse;
+  top: 22%;
+  right: 4%;
+}
+
+.loans-calc-root .ambient-shape--orb-1 {
+  background: radial-gradient(circle, #ffa80024 0%, #ffa80000 72%);
+  border-radius: 50%;
+  width: 110px;
+  height: 110px;
+  animation: 14s ease-in-out infinite alternate ambientPulseFloat;
+  top: 38%;
+  left: 5%;
+}
+
+.loans-calc-root .ambient-shape--ring-2 {
+  border: 1.5px dashed #96011217;
+  border-radius: 50%;
+  width: 190px;
+  height: 190px;
+  animation: 22s ease-in-out infinite alternate ambientFloatReverse;
+  bottom: 14%;
+  right: -54px;
+}
+
+.loans-calc-root .ambient-shape--diamond-2 {
+  background-color: #ffffff59;
+  border: 1.5px solid #9601121f;
+  border-radius: 10px;
+  width: 46px;
+  height: 46px;
+  animation: 17s ease-in-out infinite alternate ambientFloatSlow;
+  bottom: 24%;
+  left: 7%;
+}
+
+.loans-calc-root .ambient-shape--orb-2 {
+  background: radial-gradient(circle, #96011213 0%, #96011200 70%);
+  border-radius: 50%;
+  width: 140px;
+  height: 140px;
+  animation: 20s ease-in-out infinite alternate-reverse ambientPulseFloat;
+  top: 66%;
+  right: 9%;
+}
+
+@keyframes ambientFloatSlow {
+  0% { transform: translate(0, 0) rotate(0); }
+  50% { transform: translate(10px, -16px) rotate(8deg); }
+  to { transform: translate(-8px, -28px) rotate(16deg); }
+}
+
+@keyframes ambientFloatReverse {
+  0% { transform: translate(0, 0) rotate(45deg); }
+  50% { transform: translate(-12px, 14px) rotate(36deg); }
+  to { transform: translate(8px, 24px) rotate(28deg); }
+}
+
+@keyframes ambientPulseFloat {
+  0% { opacity: 0.65; transform: translate(0, 0) scale(0.95); }
+  to { opacity: 0.95; transform: translate(6px, -18px) scale(1.08); }
+}
+
+.loans-calc-root .site-header {
+  z-index: 1;
+  background: linear-gradient(135deg, var(--color-primary-dark) 0%, var(--color-primary) 100%);
+  color: #fff;
+  border-bottom: 3px solid var(--color-gold);
+  position: relative;
+  overflow: hidden;
+}
+
+.loans-calc-root .site-header::after {
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(110deg, #fff0 0%, #ffa80024 45%, #ffffff14 55%, #fff0 100%);
+  width: 38%;
+  animation: 11s ease-in-out infinite headerGoldSweep;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -45%;
+  transform: translate(0, 0);
+}
+
+@keyframes headerGoldSweep {
+  0%, 55% { opacity: 0; transform: translate(0, 0); }
+  65% { opacity: 1; }
+  92% { opacity: 0.9; transform: translate(420%); }
+  to { opacity: 0; transform: translate(420%); }
+}
+
+.loans-calc-root .header-inner {
+  z-index: 1;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 20px 16px;
+  animation: 0.42s cubic-bezier(0.16, 1, 0.3, 1) both loansCardRiseIn;
+  display: flex;
+  position: relative;
+}
+
+.loans-calc-root .site-title {
+  text-wrap: balance;
+  margin: 0;
+  font-size: clamp(1.35rem, 3vw, 2rem);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.loans-calc-root .site-subtitle {
+  color: #fff9efe6;
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.loans-calc-root .page-container {
+  z-index: 1;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1180px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 18px 16px 40px;
+  display: flex;
+  position: relative;
+}
+
+.loans-calc-root .disclaimer-box {
+  border: 1px solid #e6d6c3;
+  border-right: 4px solid var(--color-primary);
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  padding: 15px 18px;
+  box-shadow: 0 4px 16px rgba(94, 0, 11, 0.06);
+}
+
+.loans-calc-root .disclaimer-header {
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 6px;
+  display: flex;
+}
+
+.loans-calc-root .disclaimer-icon {
+  width: 22px;
+  height: 22px;
+  color: var(--color-primary);
+  background-color: #fdf2f3;
+  border-radius: 6px;
+  flex-shrink: 0;
+  padding: 3px;
+}
+
+.loans-calc-root .disclaimer-title {
+  color: var(--color-primary);
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.loans-calc-root .disclaimer-text {
+  color: var(--color-ink-muted);
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.loans-calc-root .calculator-layout {
+  grid-template-columns: 1fr;
+  align-items: start;
+  gap: 20px;
+  display: grid;
+}
+
+@keyframes loansCardRiseIn {
+  0% { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translate(0, 0); }
+}
+
+@keyframes loansSubBlockReveal {
+  0% { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translate(0, 0); }
+}
+
+.loans-calc-root .panel {
+  border: 1px solid #e6d6c3;
+  border-top: 3px solid var(--color-primary);
+  border-radius: var(--radius-lg);
+  background: #ffffff;
+  padding: 20px 16px;
+  transition: box-shadow 0.22s, border-color 0.22s;
+  animation: 0.46s cubic-bezier(0.16, 1, 0.3, 1) both loansCardRiseIn;
+  box-shadow: 0 6px 22px rgba(94, 0, 11, 0.06);
+}
+
+.loans-calc-root .panel-heading {
+  color: var(--color-primary);
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.loans-calc-root .panel-subheading {
+  color: var(--color-ink-muted);
+  margin: 0 0 14px;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.loans-calc-root .form-progress-wrap {
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, #96011211 0%, #fff1d6b8 100%);
+  border: 1px solid #96011238;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+}
+
+.loans-calc-root .form-progress-header {
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.82rem;
+  display: flex;
+}
+
+.loans-calc-root .form-progress-label {
+  color: var(--color-primary-dark);
+  font-weight: 700;
+}
+
+.loans-calc-root .form-progress-count {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.loans-calc-root .form-progress-wrap.is-complete .form-progress-count {
+  color: var(--color-success-ink);
+}
+
+.loans-calc-root .form-progress-track {
+  background-color: #96011224;
+  border-radius: 999px;
+  width: 100%;
+  height: 7px;
+  position: relative;
+  overflow: hidden;
+}
+
+.loans-calc-root .form-progress-fill {
+  background: linear-gradient(270deg, var(--color-gold) 0%, var(--color-primary) 100%);
+  transform-origin: 100%;
+  will-change: transform;
+  border-radius: 999px;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), background 0.24s;
+}
+
+.loans-calc-root .form-progress-wrap.is-complete .form-progress-fill {
+  background: linear-gradient(270deg, #ffa800 0%, #174e2b 100%);
+}
+
+.loans-calc-root .calc-form {
+  flex-direction: column;
+  gap: 0;
+  display: flex;
+}
+
+.loans-calc-root .calc-form-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.loans-calc-root .inline-result-section {
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 2px solid #e6d6c3;
+  animation: 0.34s cubic-bezier(0.16, 1, 0.3, 1) both loansCardRiseIn;
+}
+
+.loans-calc-root .question-block {
+  border-radius: var(--radius-md);
+  background-color: #fffcf7;
+  border: 1px solid #96011229;
+  border-right: 4px solid #9601126b;
+  padding: 16px;
+  transition: border-color 0.18s, background-color 0.18s, box-shadow 0.18s;
+  box-shadow: 0 2px 8px #5e000b09;
+  animation: 0.28s cubic-bezier(0.16, 1, 0.3, 1) both loansSubBlockReveal;
+}
+
+.loans-calc-root .question-block:focus-within {
+  border-color: #96011261;
+  border-right-color: var(--color-primary);
+  background-color: #fff;
+  box-shadow: 0 5px 14px #5e000b14;
+}
+
+.loans-calc-root .question-label {
+  color: var(--color-ink);
+  cursor: pointer;
+  align-items: baseline;
+  gap: 5px;
+  margin-bottom: 12px;
+  font-size: 0.98rem;
+  font-weight: 800;
+  display: flex;
+}
+
+.loans-calc-root .step-index {
+  color: var(--color-primary);
+  flex-shrink: 0;
+  font-size: inherit;
+  font-weight: 900;
+  display: inline;
+}
+
+.loans-calc-root .optional-tag {
+  color: var(--color-ink-muted);
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+
+.loans-calc-root .choice-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  display: grid;
+}
+
+.loans-calc-root .choice-grid.single-col-mobile {
+  grid-template-columns: 1fr;
+}
+
+.loans-calc-root .choice-option {
+  display: block;
+  position: relative;
+}
+
+.loans-calc-root .choice-option input[type="radio"] {
+  opacity: 0;
+  pointer-events: none;
+  width: 1px;
+  height: 1px;
+  position: absolute;
+}
+
+.loans-calc-root .choice-card {
+  text-align: center;
+  border-radius: var(--radius-sm);
+  min-height: 46px;
+  color: var(--color-ink);
+  cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
+  background-color: #ffffff;
+  border: 1px solid #decbb8;
+  justify-content: center;
+  align-items: center;
+  padding: 10px 14px;
+  font-size: 0.93rem;
+  font-weight: 600;
+  transition: background-color 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+}
+
+.loans-calc-root .choice-card:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
+  background-color: #fff8eb;
+  transform: translateY(-1px);
+}
+
+.loans-calc-root .choice-card:active {
+  transform: scale(0.985);
+}
+
+@keyframes loansChoiceSelectPop {
+  0% { transform: scale(0.97); }
+  55% { transform: scale(1.02); }
+  to { transform: scale(1); }
+}
+
+.loans-calc-root .choice-option input[type="radio"]:checked + .choice-card {
+  background: linear-gradient(135deg, var(--color-primary-dark) 0%, var(--color-primary) 100%);
+  border-color: var(--color-primary);
+  color: #fff;
+  font-weight: 700;
+  animation: 0.24s cubic-bezier(0.16, 1, 0.3, 1) loansChoiceSelectPop;
+  box-shadow: 0 4px 12px #96011247;
+}
+
+.loans-calc-root .choice-option input[type="radio"]:focus-visible + .choice-card {
+  outline: 3px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.loans-calc-root .field-control {
+  width: 100%;
+  min-height: 46px;
+  color: var(--color-ink);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  transition: border-color 0.16s, box-shadow 0.16s;
+}
+
+.loans-calc-root .field-control:focus {
+  border-color: var(--color-primary);
+  outline: none;
+  box-shadow: 0 0 0 3px #ffa80059;
+}
+
+.loans-calc-root .field-control.is-invalid {
+  border-color: var(--color-error);
+  background-color: var(--color-error-bg);
+}
+
+.loans-calc-root .field-hint {
+  color: var(--color-ink-muted);
+  margin: 8px 0 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.loans-calc-root .field-meta-line {
+  color: var(--color-primary-dark);
+  margin: 8px 0 0;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.5;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.loans-calc-root .field-error {
+  color: var(--color-error);
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 0.86rem;
+  font-weight: 700;
+  display: flex;
+}
+
+.loans-calc-root .sub-question {
+  border-top: 1px dashed var(--color-border);
+  margin-top: 14px;
+  padding-top: 12px;
+  animation: 0.26s cubic-bezier(0.16, 1, 0.3, 1) both loansSubBlockReveal;
+}
+
+.loans-calc-root .sub-label {
+  color: var(--color-primary-dark);
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  display: block;
+}
+
+.loans-calc-root .form-actions {
+  border-top: 1px solid var(--color-border);
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 8px;
+  margin-top: 16px;
+  padding-top: 16px;
+  display: flex;
+}
+
+.loans-calc-root .btn {
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  border: 1px solid #0000;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 20px;
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 700;
+  transition: background-color 0.18s, color 0.18s, border-color 0.18s, box-shadow 0.18s, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+  display: inline-flex;
+}
+
+.loans-calc-root .btn-icon {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+
+.loans-calc-root .btn:hover {
+  transform: translateY(-1px);
+}
+
+.loans-calc-root .btn:active {
+  transform: scale(0.985);
+}
+
+.loans-calc-root .btn-primary {
+  background-color: var(--color-primary);
+  color: #fff;
+  flex: 1 1 auto;
+  min-width: 0;
+  box-shadow: 0 3px 10px rgba(150, 1, 18, 0.18);
+}
+
+.loans-calc-root .btn-primary:hover {
+  background-color: var(--color-primary-dark);
+  box-shadow: 0 5px 14px rgba(94, 0, 11, 0.25);
+}
+
+.loans-calc-root .btn-secondary {
+  background-color: #ffffff;
+  color: var(--color-primary-dark);
+  border-color: var(--color-border-strong);
+}
+
+.loans-calc-root .btn-reset-compact {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 8px 13px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.loans-calc-root .btn-secondary:hover {
+  background-color: var(--color-surface-subtle);
+  border-color: var(--color-primary);
+}
+
+.loans-calc-root .btn-gold {
+  background-color: var(--color-gold);
+  color: var(--color-primary-dark);
+}
+
+.loans-calc-root .btn-gold:hover {
+  background-color: #e89900;
+}
+
+.loans-calc-root .result-panel {
+  flex-direction: column;
+  gap: 16px;
+  display: flex;
+}
+
+.loans-calc-root .result-output-box,
+.loans-calc-root .result-unified-card {
+  border-radius: 18px;
+  position: relative;
+  overflow: hidden;
+}
+
+.loans-calc-root .result-unified-card {
+  background-color: #FFFCF6;
+  border: 1.5px solid #6A000C;
+  box-shadow: 0 3px 12px -3px rgba(31, 10, 12, 0.06), 0 1px 3px rgba(90, 0, 10, 0.05);
+  animation: 0.34s cubic-bezier(0.16, 1, 0.3, 1) both loansCardRiseIn;
+}
+
+.loans-calc-root .result-editorial-header {
+  background-color: #F9F1E2;
+  border-bottom: 1px solid rgba(106, 0, 12, 0.22);
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.loans-calc-root .result-editorial-meta {
+  min-width: 0;
+  flex: 1 1 200px;
+}
+
+.loans-calc-root .result-editorial-title {
+  margin: 0;
+  color: #1F0A0C;
+  font-size: 1.04rem;
+  font-weight: 900;
+  line-height: 1.35;
+}
+
+.loans-calc-root .result-editorial-sub {
+  margin: 4px 0 0;
+  color: #5C5253;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.loans-calc-root .result-editorial-score-wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 14px;
+  background-color: #FFFCF6;
+  border: 1.5px solid #6A000C;
+  flex-shrink: 0;
+}
+
+.loans-calc-root .result-editorial-score {
+  color: #6A000C;
+  font-size: clamp(1.75rem, 4vw, 2.25rem);
+  font-weight: 900;
+  line-height: 1;
+}
+
+.loans-calc-root .result-editorial-scale {
+  color: #5C5253;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.loans-calc-root .result-editorial-base-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 18px;
+  background-color: #FFFDF8;
+  border-bottom: 1px solid rgba(106, 0, 12, 0.14);
+  color: #3F0007;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.loans-calc-root .result-unified-details {
+  padding: 14px 18px 8px;
+  border-bottom: 1px solid rgba(106, 0, 12, 0.16);
+  background-color: #FFFFFF;
+}
+
+.loans-calc-root .result-unified-actions {
+  padding: 14px 18px;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 10px;
+  background-color: #FFFCF6;
+}
+
+.loans-calc-root .result-unified-actions .btn {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.loans-calc-root .result-watermark-layer {
+  z-index: 0;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  justify-content: center;
+  align-items: center;
+  display: flex;
+  position: absolute;
+  inset: 0;
+}
+
+.loans-calc-root .result-watermark-stamp {
+  opacity: 0.085;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  display: flex;
+  transform: rotate(-18deg);
+}
+
+.loans-calc-root .result-watermark-logos {
+  justify-content: center;
+  align-items: center;
+  gap: 18px;
+  display: flex;
+}
+
+.loans-calc-root .result-watermark-logos img {
+  object-fit: contain;
+  background-color: #fff;
+  border-radius: 8px;
+  width: auto;
+  max-width: 110px;
+  height: 58px;
+  padding: 3px;
+}
+
+.loans-calc-root .result-watermark-text {
+  color: var(--color-primary-dark);
+  white-space: nowrap;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.loans-calc-root .print-cert-header {
+  display: none;
+}
+
+.loans-calc-root .result-output-box > :not(.result-watermark-layer),
+.loans-calc-root .result-unified-card > :not(.result-watermark-layer) {
+  z-index: 1;
+  position: relative;
+}
+
+.loans-calc-root .result-empty {
+  border-radius: var(--radius-md);
+  text-align: center;
+  color: var(--color-ink-muted);
+  background: #fffcf6;
+  border: 1px dashed #9601124d;
+  padding: 20px 14px;
+  font-size: 0.92rem;
+}
+
+.loans-calc-root .result-error-banner {
+  border-radius: var(--radius-md);
+  background-color: var(--color-error-bg);
+  color: var(--color-error);
+  border: 1px solid #b4001459;
+  padding: 14px 16px;
+  font-size: 0.92rem;
+}
+
+.loans-calc-root .result-error-banner strong {
+  margin-bottom: 4px;
+  display: block;
+}
+
+.loans-calc-root .result-error-banner ul {
+  margin: 6px 0 0;
+  padding-right: 18px;
+  list-style: disc;
+}
+
+.loans-calc-root .result-summary-hero {
+  background: linear-gradient(135deg, var(--color-primary-dark) 0%, var(--color-primary) 100%);
+  color: #fff;
+  border-radius: var(--radius-md);
+  border-bottom: 3px solid var(--color-gold);
+  padding: 18px 16px;
+  position: relative;
+  overflow: hidden;
+  animation: 0.34s cubic-bezier(0.16, 1, 0.3, 1) both loansCardRiseIn;
+}
+
+.loans-calc-root .result-hero-kicker {
+  color: #fff9efe6;
+  margin: 0 0 4px;
+  font-size: 0.88rem;
+}
+
+.loans-calc-root .result-hero-score {
+  color: #fff;
+  margin: 0;
+  font-size: clamp(1.9rem, 5vw, 2.5rem);
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.loans-calc-root .result-hero-scale {
+  color: var(--color-gold);
+  margin-right: 6px;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.loans-calc-root .result-score-meter {
+  margin-top: 12px;
+}
+
+.loans-calc-root .result-score-meter-track {
+  background-color: #ffffff38;
+  border-radius: 999px;
+  width: 100%;
+  height: 7px;
+  overflow: hidden;
+}
+
+.loans-calc-root .result-score-meter-fill {
+  transform-origin: 100%;
+  will-change: transform;
+  background: linear-gradient(270deg, #ffd166 0%, #ffa800 100%);
+  border-radius: 999px;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.62s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.loans-calc-root .result-base-separate {
+  color: #fff9ef;
+  border-top: 1px solid #fff3;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  font-size: 0.9rem;
+  display: flex;
+}
+
+.loans-calc-root .breakdown-list {
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+}
+
+.loans-calc-root .breakdown-item {
+  border-bottom: 1px solid var(--color-border);
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  display: flex;
+}
+
+.loans-calc-root .breakdown-item:last-child {
+  border-bottom: none;
+}
+
+.loans-calc-root .breakdown-main {
+  flex: auto;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  display: flex;
+}
+
+.loans-calc-root .breakdown-icon {
+  width: 34px;
+  height: 34px;
+  color: var(--color-primary);
+  background-color: #fdf2f3;
+  border: 1px solid #f0cfd3;
+  border-radius: 9px;
+  flex-shrink: 0;
+  justify-content: center;
+  align-items: center;
+  margin-top: 2px;
+  display: inline-flex;
+}
+
+.loans-calc-root .breakdown-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.loans-calc-root .breakdown-info {
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  display: flex;
+}
+
+.loans-calc-root .breakdown-title {
+  color: var(--color-ink);
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+
+.loans-calc-root .breakdown-detail {
+  color: var(--color-ink-muted);
+  font-size: 0.83rem;
+}
+
+.loans-calc-root .breakdown-points {
+  color: var(--color-primary);
+  white-space: nowrap;
+  text-align: left;
+  flex-shrink: 0;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.loans-calc-root .breakdown-max {
+  color: var(--color-ink-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.loans-calc-root .result-meta-summary {
+  border-radius: var(--radius-sm);
+  color: var(--color-ink-muted);
+  background-color: #fffcf6;
+  border: 1px solid #ecdbc0;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  font-size: 0.84rem;
+  display: flex;
+}
+
+.loans-calc-root .result-details-toggle {
+  width: 100%;
+  margin-top: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  background-color: #fff8eb;
+  border: 1px solid #e6cfa7;
+  color: var(--color-primary-dark);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 0.16s, border-color 0.16s;
+}
+
+.loans-calc-root .result-details-toggle:hover {
+  background-color: #ffefcf;
+  border-color: var(--color-gold);
+}
+
+.loans-calc-root .result-details-chevron {
+  width: 18px;
+  height: 18px;
+  color: var(--color-primary);
+  transition: transform 0.22s;
+  flex-shrink: 0;
+}
+
+.loans-calc-root .result-details-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.loans-calc-root .result-details-collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  transition: grid-template-rows 0.26s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s, visibility 0s linear 0.26s;
+}
+
+.loans-calc-root .result-details-collapsible.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  margin-top: 10px;
+  transition: grid-template-rows 0.26s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s, visibility 0s linear;
+}
+
+.loans-calc-root .result-details-collapsible-inner {
+  overflow: hidden;
+}
+
+.loans-calc-root .result-actions {
+  flex-wrap: wrap;
+  gap: 8px;
+  display: flex;
+}
+
+.loans-calc-root .result-actions .btn {
+  flex: 1 1 130px;
+}
+
+.loans-calc-root .result-actions .btn-reset-compact {
+  flex: 0 0 auto;
+}
+
+.loans-calc-root .eligibility-section {
+  border: 1px solid #6A000C;
+  border-radius: 18px;
+  background-color: #F9F1E2;
+  overflow: hidden;
+  box-shadow: 0 3px 12px -3px rgba(31, 10, 12, 0.05), 0 1px 3px rgba(90, 0, 10, 0.05);
+}
+
+.loans-calc-root .eligibility-toggle {
+  width: 100%;
+  min-height: 56px;
+  color: #1F0A0C;
+  cursor: pointer;
+  text-align: right;
+  background: #F9F1E2;
+  border: none;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  font-family: inherit;
+  font-size: 1.05rem;
+  font-weight: 800;
+  transition: background-color 0.16s;
+  display: flex;
+}
+
+.loans-calc-root .eligibility-toggle:hover {
+  background: #F3E6D1;
+}
+
+.loans-calc-root .toggle-chevron {
+  width: 22px;
+  height: 22px;
+  color: var(--color-primary);
+  flex-shrink: 0;
+  transition: transform 0.2s;
+}
+
+.loans-calc-root .eligibility-toggle[aria-expanded="true"] .toggle-chevron {
+  transform: rotate(180deg);
+}
+
+.loans-calc-root .eligibility-content {
+  opacity: 0;
+  visibility: hidden;
+  border-top: 0 solid rgba(106, 0, 12, 0.35);
+  background-color: #F9F1E2;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s, visibility 0s linear 0.28s;
+  display: grid;
+}
+
+.loans-calc-root .eligibility-content.is-open {
+  opacity: 1;
+  visibility: visible;
+  border-top: 1px solid rgba(106, 0, 12, 0.35);
+  background-color: #F9F1E2;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.22s, visibility linear;
+}
+
+.loans-calc-root .eligibility-content-inner {
+  padding: 0 20px;
+  transition: padding-bottom 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+.loans-calc-root .eligibility-content.is-open .eligibility-content-inner {
+  padding-bottom: 20px;
+}
+
+.loans-calc-root .eligibility-list {
+  color: var(--color-ink);
+  flex-direction: column;
+  gap: 10px;
+  margin: 14px 0 0;
+  padding-right: 22px;
+  font-size: 0.92rem;
+  list-style: decimal;
+  display: flex;
+}
+
+.loans-calc-root .eligibility-list li {
+  line-height: 1.65;
+}
+
+.loans-calc-root .featured-calc-link-card {
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, var(--color-primary-dark) 0%, var(--color-primary) 100%);
+  color: #fff;
+  border: 1.5px solid #ffa800b8;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 16px;
+  text-decoration: none;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.18s;
+  display: flex;
+  box-shadow: 0 5px 16px #5e000b33;
+  width: 100%;
+  text-align: right;
+  cursor: pointer;
+}
+
+.loans-calc-root .featured-calc-link-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px #5e000b47;
+}
+
+.loans-calc-root .featured-calc-link-main {
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  display: flex;
+}
+
+.loans-calc-root .featured-calc-link-icon {
+  width: 40px;
+  height: 40px;
+  color: var(--color-gold);
+  background-color: #ffffff24;
+  border: 1px solid #ffa8008c;
+  border-radius: 10px;
+  flex-shrink: 0;
+  justify-content: center;
+  align-items: center;
+  display: flex;
+}
+
+.loans-calc-root .featured-calc-link-text {
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  display: flex;
+}
+
+.loans-calc-root .featured-calc-link-title {
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.loans-calc-root .featured-calc-link-sub {
+  color: #fff9efe0;
+  font-size: 0.82rem;
+}
+
+.loans-calc-root .featured-calc-link-arrow {
+  width: 20px;
+  height: 20px;
+  color: var(--color-gold);
+  flex-shrink: 0;
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.loans-calc-root .featured-calc-link-card:hover .featured-calc-link-arrow {
+  transform: translate(-4px);
+}
+
+.loans-calc-root .site-footer {
+  z-index: 1;
+  border-top: none;
+  color: #fff;
+  background: linear-gradient(90deg, #450007 0%, #490008 50%, #450007 100%);
+  margin-top: auto;
+  padding: 18px 20px;
+  position: relative;
+}
+
+.loans-calc-root .footer-inner {
+  text-align: center;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  max-width: 1180px;
+  margin: 0 auto;
+  display: flex;
+}
+
+.loans-calc-root .footer-logos {
+  flex-shrink: 0;
+  justify-content: center;
+  align-items: center;
+  display: flex;
+}
+
+.loans-calc-root .footer-credit {
+  color: #fff9eff0;
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.65;
+  max-width: 320px;
+}
+
+@keyframes loansBetweenRingsIn {
+  0% { opacity: 0; transform: scale(0.76) rotate(-14deg); }
+  70% { opacity: 1; transform: scale(1.06) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+
+.loans-calc-root .loans-footer-between-rings,
+.loans-calc-root .loans-footer-between-logo {
+  opacity: 0;
+  transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.loans-calc-root .loans-footer-between-stage.is-united .loans-footer-between-rings {
+  animation: loansBetweenRingsIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.loans-calc-root .loans-footer-between-stage.is-united .loans-footer-between-logo {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (min-width: 640px) {
+  .loans-calc-root .header-inner { padding: 24px; }
+  .loans-calc-root .page-container { padding: 24px 24px 48px; }
+  .loans-calc-root .panel { padding: 24px; }
+  .loans-calc-root .choice-grid.single-col-mobile { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .loans-calc-root .footer-inner { text-align: right; flex-direction: row; }
+  .loans-calc-root .footer-credit { font-size: 0.88rem; max-width: none; }
+}
+
+/* اللابتوب والشاشات المتوسطة فما فوق: كل بطاقتين جنب بعض بأسلوب بطاقات التقويم التفاعلي */
+@media (min-width: 768px) {
+  .loans-calc-root .calc-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .loans-calc-root .calc-form-grid.is-single-col-desktop {
+    grid-template-columns: 1fr;
+  }
+  .loans-calc-root .calc-form-grid .question-block {
+    background-color: #F9F1E2;
+    border: 1px solid #6A000C;
+    border-radius: 18px;
+    padding: 18px 20px;
+    box-shadow: 0 3px 12px -3px rgba(31, 10, 12, 0.05), 0 1px 3px rgba(90, 0, 10, 0.05);
+  }
+  .loans-calc-root .calc-form-grid .question-block:focus-within {
+    background-color: #F9F1E2;
+    border-color: #6A000C;
+    box-shadow: 0 5px 16px -3px rgba(106, 0, 12, 0.14);
+  }
+  .loans-calc-root .calc-form-grid .question-block .choice-card,
+  .loans-calc-root .calc-form-grid .question-block .field-control {
+    background-color: #FFFCF6;
+  }
+  .loans-calc-root .calc-form-grid .question-block .field-control:disabled {
+    background-color: #EFE4D1;
+    color: #7A6B6D;
+    cursor: not-allowed;
+  }
+}
+
+/* التلفون: كل الخطوات داخل بطاقة واحدة ويفصل بينها خط خمري بارز ممتد من الطرف للطرف */
+@media (max-width: 767px) {
+  .loans-calc-root .header-inner { gap: 4px; padding: 14px 12px; }
+  .loans-calc-root .site-title { font-size: 1.15rem; }
+  .loans-calc-root .site-subtitle { font-size: 0.82rem; }
+  .loans-calc-root .page-container { gap: 12px; padding: 10px 8px 24px; }
+  .loans-calc-root .disclaimer-box { border-radius: 12px; padding: 12px 11px; }
+  .loans-calc-root .disclaimer-title { font-size: 0.92rem; }
+  .loans-calc-root .disclaimer-text { font-size: 0.81rem; line-height: 1.55; }
+
+  .loans-calc-root .panel.form-panel-wrapper.is-mobile-unified {
+    padding: 14px 0 16px;
+    border-radius: 14px;
+    overflow: hidden;
+    border: 1.5px solid #e6d6c3;
+    border-top: 3.5px solid var(--color-primary);
+  }
+  .loans-calc-root .panel.form-panel-wrapper.is-mobile-unified .form-panel-header {
+    padding: 0 14px 4px;
+  }
+  .loans-calc-root .calc-form-grid.is-mobile-unified {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+  .loans-calc-root .calc-form-grid.is-mobile-unified .question-block {
+    border: none;
+    border-right: none;
+    border-radius: 0;
+    box-shadow: none;
+    background-color: #ffffff;
+    padding: 15px 14px;
+    border-top: 2.5px solid #6a000c;
+  }
+  .loans-calc-root .calc-form-grid.is-mobile-unified .question-block:focus-within {
+    background-color: #ffffff;
+    box-shadow: none;
+    border-top: 2.5px solid #6a000c;
+  }
+  .loans-calc-root .panel.form-panel-wrapper.is-mobile-unified .form-actions {
+    border-top: 2.5px solid #6a000c;
+    margin-top: 0;
+    padding: 14px 14px 0;
+  }
+  .loans-calc-root .panel.form-panel-wrapper.is-mobile-unified .inline-result-section {
+    margin-top: 16px;
+    padding: 16px 14px 0;
+    border-top: 2.5px solid #6a000c;
+  }
+
+  .loans-calc-root .eligibility-section {
+    margin-left: -8px;
+    margin-right: -8px;
+    width: calc(100% + 16px);
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    box-shadow: none;
+  }
+  .loans-calc-root .eligibility-toggle {
+    padding: 14px 14px;
+  }
+  .loans-calc-root .eligibility-content-inner {
+    padding: 0 14px;
+  }
+
+  .loans-calc-root .question-label { gap: 5px; margin-bottom: 8px; font-size: 0.88rem; }
+  .loans-calc-root .choice-card,
+  .loans-calc-root .field-control { min-height: 40px; padding: 7px 10px; font-size: 0.86rem; }
+  .loans-calc-root .btn { min-height: 40px; padding: 8px 12px; font-size: 0.86rem; }
+  .loans-calc-root .btn-reset-compact { min-height: 40px; padding: 8px 11px; font-size: 0.76rem; }
+  .loans-calc-root .result-editorial-header { padding: 14px 12px; }
+  .loans-calc-root .result-unified-details { padding: 12px 12px 6px; }
+  .loans-calc-root .result-unified-actions { padding: 12px; gap: 8px; }
+}
+
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  body { color: #23080b !important; background: #fff !important; }
+  .no-print,
+  .eng-geo-bg,
+  .eng-page-watermark,
+  .eng-header-shimmer::after,
+  .eng-progress-wrapper {
+    display: none !important;
+  }
+  .print-certificate-root {
+    display: block !important;
+  }
+  .eng-card-watermark {
+    opacity: 0.11 !important;
+  }
+  .gpa-calc-root .gpa-unified-panel {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background-color: #ffffff !important;
+  }
+  .gpa-calc-root .gpa-form-grid,
+  .gpa-calc-root .gpa-form-actions,
+  .gpa-calc-root .gpa-panel-header-pad,
+  .gpa-calc-root .gpa-open-workspace > form,
+  .gpa-calc-root .gpa-eligibility-section {
+    display: none !important;
+  }
+  .gpa-calc-root .gpa-inline-result {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+    border-top: none !important;
+  }
+  .gpa-calc-root .disclaimer-box {
+    box-shadow: none;
+    border: 1px solid #ccc;
+    background-color: #fff !important;
+  }
+
+  .loans-calc-root * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .loans-calc-root .site-watermark,
+  .loans-calc-root .ambient-floaters,
+  .loans-calc-root .form-progress-wrap,
+  .loans-calc-root .result-score-meter,
+  .loans-calc-root .site-header::after,
+  .loans-calc-root .calc-back-portal-btn,
+  .loans-calc-root .featured-calc-link-wrap {
+    display: none !important;
+  }
+  .loans-calc-root .site-header {
+    border-bottom: 2px solid #960112;
+    color: #000 !important;
+    background: #fff !important;
+  }
+  .loans-calc-root .site-subtitle { color: #333 !important; }
+  .loans-calc-root .form-panel-header,
+  .loans-calc-root .calc-form,
+  .loans-calc-root .form-actions,
+  .loans-calc-root .result-actions,
+  .loans-calc-root .result-details-toggle,
+  .loans-calc-root .eligibility-section {
+    display: none !important;
+  }
+  .loans-calc-root .panel.form-panel-wrapper {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    background-color: #fff !important;
+  }
+  .loans-calc-root .inline-result-section {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+    border-top: none !important;
+  }
+  .loans-calc-root .result-details-collapsible {
+    grid-template-rows: 1fr !important;
+    opacity: 1 !important;
+    visibility: visible !important;
+    margin-top: 10px !important;
+  }
+  .loans-calc-root .calculator-layout { grid-template-columns: 1fr; }
+  .loans-calc-root .result-panel-wrapper { position: static !important; }
+  .loans-calc-root .disclaimer-box {
+    box-shadow: none;
+    border: 1px solid #ccc;
+    background-color: #fff !important;
+  }
+  .loans-calc-root .print-cert-header {
+    border-bottom: 2px solid #960112;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    padding-bottom: 12px;
+    display: flex !important;
+  }
+  .loans-calc-root .print-cert-logo {
+    object-fit: contain;
+    background-color: #fff;
+    border-radius: 8px;
+    width: auto;
+    max-width: 120px;
+    height: 54px;
+    padding: 3px;
+  }
+  .loans-calc-root .print-cert-title-wrap {
+    text-align: center;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    display: flex;
+  }
+  .loans-calc-root .print-cert-title { color: #5e000b; font-size: 1rem; }
+  .loans-calc-root .print-cert-sub { color: #5c3a3e; font-size: 0.78rem; }
+  .loans-calc-root .result-summary-hero {
+    border: 2px solid #960112;
+    color: #000 !important;
+    background: #fff !important;
+  }
+  .loans-calc-root .result-hero-kicker,
+  .loans-calc-root .result-hero-score,
+  .loans-calc-root .result-base-separate {
+    color: #000 !important;
+  }
+  .loans-calc-root .result-hero-scale { color: #5e000b !important; }
+}

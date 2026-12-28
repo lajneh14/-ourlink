@@ -23,8 +23,8 @@ interface SiteMenuDrawerProps {
   resources: Resource[];
   socialLinks: SocialLink[];
   favourites: string[];
-  gpaUrl: string;
-  loansUrl: string;
+  onOpenGpaCalculator: () => void;
+  onOpenLoansCalculator: () => void;
   onOpenFavourites: () => void;
   onSelectCategory: (category: Category) => void;
   onSelectDepartment: (dept: DepartmentConfig) => void;
@@ -43,8 +43,8 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
   resources,
   socialLinks,
   favourites,
-  gpaUrl,
-  loansUrl,
+  onOpenGpaCalculator,
+  onOpenLoansCalculator,
   onOpenFavourites,
   onSelectCategory,
   onSelectDepartment,
@@ -182,16 +182,13 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
               {expandedSection === 'calculators' && (
                 <div className="border-t border-[#64000B]/25 p-2 space-y-1 bg-white/60">
                   {config.showGpaCalculator !== false && (
-                    <a
-                      href={sanitizeExternalUrl(gpaUrl) || '#'}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => {
-                        if (!sanitizeExternalUrl(gpaUrl)) e.preventDefault();
-                        db.trackCalculatorUsage('gpa');
+                    <button
+                      type="button"
+                      onClick={() => {
                         onClose();
+                        onOpenGpaCalculator();
                       }}
-                      className="w-full min-h-[42px] px-3 rounded-[9px] flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#1F0A0C] hover:bg-[#6A000C] hover:text-[#FFFBF5] transition-colors group"
+                      className="w-full min-h-[42px] px-3 rounded-[9px] flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#1F0A0C] hover:bg-[#6A000C] hover:text-[#FFFBF5] transition-colors cursor-pointer group text-right"
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         <Calculator
@@ -202,24 +199,21 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
                           {config.gpaCalculatorTitle || PORTAL_CONFIG.calculators.gpa.title}
                         </span>
                       </span>
-                      <ExternalLink
+                      <ArrowLeft
                         strokeWidth={1.7}
                         className="w-3.5 h-3.5 text-[#6A000C] group-hover:text-[#FFA800] shrink-0"
                       />
-                    </a>
+                    </button>
                   )}
 
                   {config.showLoansCalculator !== false && (
-                    <a
-                      href={sanitizeExternalUrl(loansUrl) || '#'}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={(e) => {
-                        if (!sanitizeExternalUrl(loansUrl)) e.preventDefault();
-                        db.trackCalculatorUsage('loans');
+                    <button
+                      type="button"
+                      onClick={() => {
                         onClose();
+                        onOpenLoansCalculator();
                       }}
-                      className="w-full min-h-[42px] px-3 rounded-[9px] flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#1F0A0C] hover:bg-[#6A000C] hover:text-[#FFFBF5] transition-colors group"
+                      className="w-full min-h-[42px] px-3 rounded-[9px] flex items-center justify-between gap-2 text-xs sm:text-sm font-bold text-[#1F0A0C] hover:bg-[#6A000C] hover:text-[#FFFBF5] transition-colors cursor-pointer group text-right"
                     >
                       <span className="flex items-center gap-2 min-w-0">
                         <Calculator
@@ -230,11 +224,11 @@ export const SiteMenuDrawer: React.FC<SiteMenuDrawerProps> = ({
                           {config.loansCalculatorTitle || PORTAL_CONFIG.calculators.loans.title}
                         </span>
                       </span>
-                      <ExternalLink
+                      <ArrowLeft
                         strokeWidth={1.7}
                         className="w-3.5 h-3.5 text-[#6A000C] group-hover:text-[#FFA800] shrink-0"
                       />
-                    </a>
+                    </button>
                   )}
                 </div>
               )}

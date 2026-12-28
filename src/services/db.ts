@@ -2146,6 +2146,18 @@ export const db = {
     });
   },
 
+  incrementPrint(): void {
+    const local = db.getAnalytics();
+    local.printsCount = (local.printsCount || 0) + 1;
+    encryptedMemCache.analytics = local;
+    persistEncrypted(STORAGE_KEYS.ANALYTICS, local);
+
+    void mutateCloudAnalytics((curr) => ({
+      ...curr,
+      printsCount: (curr.printsCount || 0) + 1,
+    }));
+  },
+
   trackSocialClick(id: string, title: string): void {
     const cleanId = safeStr(id, 80, 'link');
     const cleanTitle = safeStr(title, 120, cleanId);

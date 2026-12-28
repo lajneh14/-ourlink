@@ -26,14 +26,16 @@ export default defineConfig(() => {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
           }
 
-          // حقن ملفات JS و CSS المولّدة داخل dist/sw.js ليعمل التطبيق كاملاً دون إنترنت
+          // حقن ملفات الإدخال الأساسية من dist/index.html فقط دون تحميل كل الصفحات مسبقاً (Lazy per-page caching)
           const distSwPath = path.resolve(distDir, 'sw.js');
-          const builtAssetsDir = path.resolve(distDir, 'assets');
-          if (fs.existsSync(distSwPath) && fs.existsSync(builtAssetsDir)) {
-            const bundlePaths = fs
-              .readdirSync(builtAssetsDir)
-              .filter((file) => /\.(js|css|svg|png|woff2?)$/i.test(file))
-              .map((file) => `/assets/${file}`);
+          const distIndexPath = path.resolve(distDir, 'index.html');
+          if (fs.existsSync(distSwPath) && fs.existsSync(distIndexPath)) {
+            const indexHtml = fs.readFileSync(distIndexPath, 'utf8');
+            const matches = Array.from(
+              indexHtml.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/gi),
+              (m) => m[1]
+            );
+            const bundlePaths = Array.from(new Set(matches));
             const swSource = fs.readFileSync(distSwPath, 'utf8');
             const updatedSw = swSource.replace(
               'const BUILD_ASSETS = [];',

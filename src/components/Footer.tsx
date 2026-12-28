@@ -28,7 +28,6 @@ interface FooterProps {
   config: SiteConfig;
   categories?: Category[];
   socialLinks?: FooterSocialItem[];
-  loansUrl?: string;
   onLogoSecretClick: () => void;
   onTasharukSecretClick: () => void;
   onNoticeClick?: () => void;
@@ -36,7 +35,8 @@ interface FooterProps {
   onNavigateHome?: () => void;
   onOpenSpecializations?: () => void;
   onOpenFavourites?: () => void;
-  onOpenOfflineGpa?: () => void;
+  onOpenGpaCalculator?: () => void;
+  onOpenLoansCalculator?: () => void;
   onSelectCategory?: (category: Category) => void;
   onJumpToSection?: (sectionId: string) => void;
 }
@@ -155,7 +155,6 @@ export const Footer: React.FC<FooterProps> = ({
   config,
   categories = [],
   socialLinks = [],
-  loansUrl,
   onLogoSecretClick,
   onTasharukSecretClick,
   onNoticeClick,
@@ -163,7 +162,8 @@ export const Footer: React.FC<FooterProps> = ({
   onNavigateHome,
   onOpenSpecializations,
   onOpenFavourites,
-  onOpenOfflineGpa,
+  onOpenGpaCalculator,
+  onOpenLoansCalculator,
   onSelectCategory,
   onJumpToSection,
 }) => {
@@ -201,12 +201,12 @@ export const Footer: React.FC<FooterProps> = ({
     onNoticeClick?.();
   };
 
-  const rawBgColor = safeHexColor(config.footerBgColor, '#420007');
+  const rawBgColor = safeHexColor(config.footerBgColor, '#450007');
   const isDefaultBurgundyBg =
     !config.footerBgColor ||
-    ['#3A0309', '#62000C', '#5C000B', '#420007', '#3F0007'].includes(rawBgColor.toUpperCase());
+    ['#3A0309', '#62000C', '#5C000B', '#420007', '#3F0007', '#450007'].includes(rawBgColor.toUpperCase());
   const bgStyle = isDefaultBurgundyBg
-    ? 'linear-gradient(90deg, #420007 0%, #4E0008 50%, #420007 100%)'
+    ? 'linear-gradient(90deg, #450007 0%, #490008 50%, #450007 100%)'
     : `linear-gradient(135deg, ${rawBgColor} 0%, ${rawBgColor} 100%)`;
 
   const rawNoticeBg = safeHexColor(config.footerNoticeBgColor, '#2E0005');
@@ -238,38 +238,47 @@ export const Footer: React.FC<FooterProps> = ({
     }
 
     const target = logosRowRef.current;
-    if (!target) return;
+    if (!target || wasFooterIntersectingRef.current) return;
+
+    let observer: IntersectionObserver | null = null;
+    const cleanup = () => {
+      observer?.disconnect();
+      window.removeEventListener('scroll', checkVisible);
+      document.removeEventListener('visibilitychange', checkVisible);
+      if (mergeTimerRef.current) window.clearTimeout(mergeTimerRef.current);
+    };
 
     const triggerUnion = () => {
-      if (mergeTimerRef.current) window.clearTimeout(mergeTimerRef.current);
-      setIsUnionUnited(false);
+      if (wasFooterIntersectingRef.current || document.hidden) return;
+      wasFooterIntersectingRef.current = true;
+      cleanup();
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setIsUnionUnited(true);
-        });
+        setIsUnionUnited(true);
       });
     };
 
-    const observer = new IntersectionObserver(
+    const checkVisible = () => {
+      if (wasFooterIntersectingRef.current || document.hidden) return;
+      const rect = target.getBoundingClientRect();
+      if (rect.top < window.innerHeight - 24 && rect.bottom > 16) {
+        triggerUnion();
+      }
+    };
+
+    observer = new IntersectionObserver(
       (entries) => {
-        const entry = entries[0];
-        if (!entry) return;
-        const nowIntersecting = entry.isIntersecting;
-        if (nowIntersecting && !wasFooterIntersectingRef.current) {
-          wasFooterIntersectingRef.current = true;
+        if (document.hidden) return;
+        if (entries.some((e) => e.isIntersecting)) {
           triggerUnion();
-        } else if (!nowIntersecting) {
-          wasFooterIntersectingRef.current = false;
         }
       },
       { threshold: 0.25 }
     );
 
     observer.observe(target);
-    return () => {
-      observer.disconnect();
-      if (mergeTimerRef.current) window.clearTimeout(mergeTimerRef.current);
-    };
+    window.addEventListener('scroll', checkVisible, { passive: true });
+    document.addEventListener('visibilitychange', checkVisible);
+    return cleanup;
   }, [showCommitteeLogo, showTasharukLogo]);
 
   const rawBrowseTitle = (config.footerBrowseTitle || '').trim();
@@ -310,8 +319,6 @@ export const Footer: React.FC<FooterProps> = ({
     return host.replace(/^www\./, '');
   }, [config.footerDomainText]);
 
-  const safeLoansUrl = sanitizeExternalUrl(loansUrl || '');
-
   const browseItems = useMemo<ResolvedFooterNavItem[]>(() => {
     if (!showBrowseSection) return [];
 
@@ -319,7 +326,8 @@ export const Footer: React.FC<FooterProps> = ({
       onNavigateHome ||
       onOpenSpecializations ||
       onOpenFavourites ||
-      onOpenOfflineGpa ||
+      onOpenGpaCalculator ||
+      onOpenLoansCalculator ||
       onSelectCategory ||
       onJumpToSection
     );
@@ -348,12 +356,12 @@ export const Footer: React.FC<FooterProps> = ({
       } else if (target === 'favourites') {
         if (onOpenFavourites) items.push({ id: link.id, label, onClick: onOpenFavourites });
       } else if (target === 'gpa') {
-        if (config.showGpaCalculator !== false && onOpenOfflineGpa) {
-          items.push({ id: link.id, label, onClick: onOpenOfflineGpa });
+        if (config.showGpaCalculator !== false && onOpenGpaCalculator) {
+          items.push({ id: link.id, label, onClick: onOpenGpaCalculator });
         }
       } else if (target === 'loans') {
-        if (config.showLoansCalculator !== false && safeLoansUrl) {
-          items.push({ id: link.id, label, href: safeLoansUrl });
+        if (config.showLoansCalculator !== false && onOpenLoansCalculator) {
+          items.push({ id: link.id, label, onClick: onOpenLoansCalculator });
         }
       } else if (
         target === '#departments' ||
@@ -437,10 +445,10 @@ export const Footer: React.FC<FooterProps> = ({
     onJumpToSection,
     onNavigateHome,
     onOpenFavourites,
-    onOpenOfflineGpa,
+    onOpenGpaCalculator,
+    onOpenLoansCalculator,
     onOpenSpecializations,
     onSelectCategory,
-    safeLoansUrl,
     showBrowseSection,
   ]);
 

@@ -330,6 +330,8 @@ export interface SiteConfig {
   loansCalculatorDesc?: string;
   loansCalculatorCta?: string;
   loansCalculatorUrl?: string;
+  gpaCalculatorPage?: GpaCalculatorAdminConfig;
+  loansCalculatorPage?: LoansCalculatorAdminConfig;
   sectionsTitle?: string;
   sectionsSubtitle?: string;
   sectionBrowseLabel?: string;
@@ -354,6 +356,106 @@ export interface SiteConfig {
   servicesRenamedV1?: boolean;
   homeSubtitlesClearedV2?: boolean;
   customCategoryIcons?: CustomCategoryIcon[];
+}
+
+export interface GpaCalculatorAdminConfig {
+  siteName?: string;
+  subtitle?: string;
+  disclaimerTitle?: string;
+  disclaimerText?: string;
+  footerText?: string;
+  heroTitle?: string;
+  calculatorTitle?: string;
+  calculatorSubtitle?: string;
+  resultTitle?: string;
+  eligibilityTitle?: string;
+  eligibilityItems?: string[];
+  questionOrder?: ('university' | 'mode' | 'previous' | 'courses')[];
+  hiddenSections?: ('disclaimer' | 'calculator' | 'eligibility' | 'links')[];
+  swapColumns?: boolean;
+  desktopLayout?: 'two_columns' | 'stacked';
+  desktopGridColumns?: '2' | '1';
+  mobileUnifiedCard?: boolean;
+  footerLogosLayout?: 'between' | 'inside';
+  showWatermark?: boolean;
+  showFooterLogos?: boolean;
+  showHeaderLogos?: boolean;
+  showHeaderBackButton?: boolean;
+  showHeaderLoansButton?: boolean;
+  showLoansLinkCard?: boolean;
+  loansLinkTitle?: string;
+  loansLinkSubtitle?: string;
+  showProgressBar?: boolean;
+  showRetakeOption?: boolean;
+  showResultBreakdown?: boolean;
+  showBreakdownButton?: boolean;
+  showScoreMeter?: boolean;
+  showPrintButtons?: boolean;
+  showEligibilityTable?: boolean;
+  retakeSemesterNote?: string;
+  cumulativeOptionTitle?: string;
+  cumulativeOptionNote?: string;
+  maintenanceMode?: boolean;
+  maintenanceMessage?: string;
+}
+
+export interface LoansCalculatorAdminConfig {
+  siteTitle?: string;
+  siteSubtitle?: string;
+  disclaimerTitle?: string;
+  disclaimerText?: string;
+  footerLine?: string;
+  formHeading?: string;
+  formSubheading?: string;
+  resultHeading?: string;
+  schoolDistrictNote?: string;
+  foreignDistrictNote?: string;
+  foreignGpaEquivalencyNote?: string;
+  multiBranchGeneralNote?: string;
+  multiBranchSelectedNote?: string;
+  siblingsNoteText?: string;
+  humanitarianNoteText?: string;
+  showSchoolDistrictNote?: boolean;
+  showForeignDistrictNote?: boolean;
+  showForeignGpaEquivalencyNote?: boolean;
+  showMultiBranchGeneralNote?: boolean;
+  showMultiBranchSelectedNote?: boolean;
+  showSelectedDistrictMeta?: boolean;
+  showInstitutionMeta?: boolean;
+  showSiblingsNote?: boolean;
+  showHumanitarianNote?: boolean;
+  eligibilityTitle?: string;
+  eligibilityConditions?: string[];
+  showCalculatorLink?: boolean;
+  calculatorLinkTitle?: string;
+  calculatorLinkSubtitle?: string;
+  showHeaderBackButton?: boolean;
+  showHeaderGpaButton?: boolean;
+  showBreakdownDetails?: boolean;
+  showBreakdownButton?: boolean;
+  showScoreMeter?: boolean;
+  showPrintButtons?: boolean;
+  desktopGridColumns?: '2' | '1';
+  mobileUnifiedCard?: boolean;
+  footerLogosLayout?: 'between' | 'inside';
+  showWatermark?: boolean;
+  showFooterLogos?: boolean;
+  swapColumns?: boolean;
+  hiddenSections?: ('disclaimer' | 'calculator' | 'eligibility')[];
+  maintenanceMode?: boolean;
+  maintenanceMessage?: string;
+  scoring?: {
+    academicMax?: number;
+    academicMin?: number;
+    siblingsPerBrother?: number;
+    siblingsMax?: number;
+    aidPoints?: number;
+    geoSameDistrict?: number;
+    geoSameGovernorate?: number;
+    geoSameRegion?: number;
+    geoDifferentRegion?: number;
+    humanitarianPoints?: number;
+  };
 }
 
 export interface DatabaseSnapshot {

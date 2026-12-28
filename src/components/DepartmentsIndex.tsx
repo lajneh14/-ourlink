@@ -10,6 +10,7 @@ interface DepartmentsIndexProps {
   departments?: DepartmentConfig[];
   onSelectDepartment: (dept: DepartmentConfig) => void;
   onOpenHub?: () => void;
+  skipMotion?: boolean;
 }
 
 const SHORT_LABEL_MAP: Record<string, [string, string?]> = {
@@ -83,6 +84,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
   departments = PORTAL_CONFIG.departments as unknown as DepartmentConfig[],
   onSelectDepartment,
   onOpenHub,
+  skipMotion = false,
 }) => {
   const visibleDepartments = useMemo(
     () => departments.filter((d) => d.isActive !== false),
@@ -90,8 +92,8 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
   );
 
   const sectionRef = useRef<HTMLElement | null>(null);
-  const [hasEnteredOnce] = useState<boolean>(() => compassHasEnteredOnce);
-  const [isVisible, setIsVisible] = useState<boolean>(() => compassHasEnteredOnce);
+  const [hasEnteredOnce] = useState<boolean>(() => skipMotion || compassHasEnteredOnce);
+  const [isVisible, setIsVisible] = useState<boolean>(() => skipMotion || compassHasEnteredOnce);
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
   const [autoIndex, setAutoIndex] = useState<number>(0);
   const [needleAngle, setNeedleAngle] = useState<number>(() => {
@@ -113,9 +115,10 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
     return () => mq.removeEventListener?.('change', sync);
   }, []);
 
-  // تفعيل حركة دخول البوصلة مرة واحدة فقط عند وصول الزائر إليها بالتمرير
+  // تفعيل حركة دخول البوصلة مرة واحدة فقط عند وصول الزائر إليها بالتمرير ووجوده فعلياً في الصفحة
   useEffect(() => {
-    if (compassHasEnteredOnce) {
+    if (skipMotion || compassHasEnteredOnce) {
+      compassHasEnteredOnce = true;
       setIsVisible(true);
       return;
     }
@@ -126,19 +129,47 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
       setIsVisible(true);
       return;
     }
-    const observer = new IntersectionObserver(
+
+    let revealed = false;
+    let observer: IntersectionObserver | null = null;
+
+    const cleanup = () => {
+      observer?.disconnect();
+      window.removeEventListener('scroll', checkInView);
+      document.removeEventListener('visibilitychange', checkInView);
+    };
+
+    const triggerEnter = () => {
+      if (revealed || document.hidden) return;
+      revealed = true;
+      compassHasEnteredOnce = true;
+      cleanup();
+      window.requestAnimationFrame(() => setIsVisible(true));
+    };
+
+    const checkInView = () => {
+      if (revealed || document.hidden) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight - 60 && rect.bottom > 40) {
+        triggerEnter();
+      }
+    };
+
+    observer = new IntersectionObserver(
       (entries) => {
+        if (document.hidden) return;
         if (entries.some((entry) => entry.isIntersecting)) {
-          compassHasEnteredOnce = true;
-          setIsVisible(true);
-          observer.disconnect();
+          triggerEnter();
         }
       },
-      { threshold: 0.22, rootMargin: '0px 0px -40px 0px' }
+      { threshold: 0.25, rootMargin: '0px 0px -56px 0px' }
     );
     observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+    window.addEventListener('scroll', checkInView, { passive: true });
+    document.addEventListener('visibilitychange', checkInView);
+
+    return cleanup;
+  }, [skipMotion]);
 
   // دورة مؤشر تلقائية هادئة بين القطاعات عند عدم التفاعل (تظهر الحركة على الهاتف واللابتوب)
   useEffect(() => {
@@ -209,7 +240,7 @@ export const DepartmentsIndex: React.FC<DepartmentsIndexProps> = ({
         {/* رأس القسم بحركة خروج العنوان من الحلقتين ثم نطة صغيرة على الخط السفلي */}
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
           <div className="space-y-2 min-w-0">
-            <AnimatedSectionHeading title={compassTitle} />
+            <AnimatedSectionHeading title={compassTitle} disabled={skipMotion} />
             {compassSubtitle && (
               <p className="text-[11px] sm:text-sm text-[#5C5253] max-w-2xl">
                 {compassSubtitle}

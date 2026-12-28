@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { Suspense, lazy, useState, useEffect, useMemo, useRef } from 'react';
 import { db } from './services/db';
 import { Category, DepartmentConfig, Resource, SiteConfig, SocialLink, SubSpecializationConfig } from './types';
 import { PORTAL_CONFIG } from './data/portalConfig';
@@ -8,23 +8,17 @@ import { Reveal } from './components/Reveal';
 import { CountUp } from './components/CountUp';
 import { HeroMarqueeBg } from './components/HeroMarqueeBg';
 import { PWAInstallBanner } from './components/PWAInstallBanner';
-import { OfflineGpaModal } from './components/OfflineGpaModal';
-import { DepartmentsIndex } from './components/DepartmentsIndex';
-import { SpecializationsHubView, DepartmentDetailView, formatDeptTitle } from './components/DepartmentViews';
-import { SiteMenuDrawer } from './components/SiteMenuDrawer';
-import { CategoryDetailView } from './components/CategoryDetailView';
 import { ResourceModal, getResourceTypeLabel } from './components/ResourceModal';
 import { AdminLoginModal } from './components/AdminLoginModal';
 import { MasterLoginModal } from './components/MasterLoginModal';
-import { AdminDashboard } from './components/AdminDashboard';
 import { CinematicIntro } from './components/CinematicIntro';
 import { MobileDock } from './components/MobileDock';
-import { SpotlightSearch } from './components/SpotlightSearch';
 import { TiltCard } from './components/TiltCard';
 import { ScrollBackground } from './components/ScrollBackground';
 import { ScrollSpineLine } from './components/ScrollSpineLine';
 import { TopCalendarReminders } from './components/TopCalendarReminders';
 import { AnimatedSectionHeading } from './components/AnimatedSectionHeading';
+import { InterlockedRingsIcon } from './components/InterlockedRingsIcon';
 import { isCalendarCategory } from './data/academicEvents';
 import { renderSocialIcon } from './utils/socialIcons';
 import { renderCategoryIcon as renderPortalCategoryIcon } from './utils/categoryIcons';
@@ -34,13 +28,55 @@ import {
   ArrowRight,
   Calculator,
   Compass,
-  ExternalLink,
   Heart,
   MessageCircle,
   Users,
   Wrench,
   X,
 } from 'lucide-react';
+
+// تحميل الصفحات الثانوية والحاسبات ولوحة الإدارة عند الطلب فقط (Per-page Lazy Loading)
+const GpaCalculatorPage = lazy(() => import('./components/GpaCalculatorPage'));
+const LoansCalculatorPage = lazy(() => import('./components/LoansCalculatorPage'));
+const AdminDashboard = lazy(() =>
+  import('./components/AdminDashboard').then((m) => ({ default: m.AdminDashboard }))
+);
+const DepartmentsIndex = lazy(() =>
+  import('./components/DepartmentsIndex').then((m) => ({ default: m.DepartmentsIndex }))
+);
+const SpecializationsHubView = lazy(() =>
+  import('./components/DepartmentViews').then((m) => ({ default: m.SpecializationsHubView }))
+);
+const DepartmentDetailView = lazy(() =>
+  import('./components/DepartmentViews').then((m) => ({ default: m.DepartmentDetailView }))
+);
+const CategoryDetailView = lazy(() =>
+  import('./components/CategoryDetailView').then((m) => ({ default: m.CategoryDetailView }))
+);
+const SiteMenuDrawer = lazy(() =>
+  import('./components/SiteMenuDrawer').then((m) => ({ default: m.SiteMenuDrawer }))
+);
+const SpotlightSearch = lazy(() =>
+  import('./components/SpotlightSearch').then((m) => ({ default: m.SpotlightSearch }))
+);
+const OfflineGpaModal = lazy(() =>
+  import('./components/OfflineGpaModal').then((m) => ({ default: m.OfflineGpaModal }))
+);
+
+const formatDeptTitle = (name: string): string => {
+  const trimmed = (name || '').trim();
+  if (!trimmed) return '';
+  return trimmed.startsWith('قسم ') || trimmed === 'قسم' ? trimmed : `قسم ${trimmed}`;
+};
+
+const LazyViewFallback: React.FC = () => (
+  <div className="min-h-[65vh] w-full flex items-center justify-center p-8 bg-[#FCFBF7]" dir="rtl">
+    <div className="flex flex-col items-center gap-3">
+      <div className="w-9 h-9 rounded-full border-[3px] border-[#6A000C]/20 border-t-[#6A000C] animate-spin" />
+      <span className="text-xs font-bold text-[#5C5253]">جاري تحميل الصفحة...</span>
+    </div>
+  </div>
+);
 
 /**
  * أيقونات المنصات الحقيقية لشبكة الروابط الرسمية
@@ -98,6 +134,12 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState<string>('');
 
   const [showFavouritesView, setShowFavouritesView] = useState<boolean>(false);
+  const [activeCalculator, setActiveCalculator] = useState<'gpa' | 'loans' | null>(() => {
+    if (typeof window === 'undefined') return null;
+    if (window.location.hash === '#gpa') return 'gpa';
+    if (window.location.hash === '#loans') return 'loans';
+    return null;
+  });
   const [showMenuDrawer, setShowMenuDrawer] = useState<boolean>(false);
   const [showOfflineGpa, setShowOfflineGpa] = useState<boolean>(false);
   const [showSpotlight, setShowSpotlight] = useState<boolean>(false);
@@ -164,7 +206,7 @@ export default function App() {
     };
   }, []);
 
-  // روابط الهاش الخاصة بالدخول الإداري
+  // روابط الهاش الخاصة بالدخول الإداري والحاسبات المدمجة
   useEffect(() => {
     const handleHashChange = () => {
       const hash = window.location.hash;
@@ -172,6 +214,12 @@ export default function App() {
         setShowAdminLoginModal(true);
       } else if (hash === PORTAL_CONFIG.routes.masterHash) {
         setShowMasterLoginModal(true);
+      } else if (hash === '#gpa') {
+        setActiveCalculator('gpa');
+      } else if (hash === '#loans') {
+        setActiveCalculator('loans');
+      } else {
+        setActiveCalculator(null);
       }
     };
     handleHashChange();
@@ -262,7 +310,8 @@ export default function App() {
   };
 
   const isInSubView = Boolean(
-    selectedCategory ||
+    activeCalculator ||
+      selectedCategory ||
       showSpecializationsHub ||
       selectedDepartment ||
       selectedSubSpec ||
@@ -319,12 +368,46 @@ export default function App() {
   };
 
   const clearSubViewsToHome = () => {
+    setActiveCalculator(null);
+    if (typeof window !== 'undefined' && (window.location.hash === '#gpa' || window.location.hash === '#loans')) {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
     setSelectedCategory(null);
     setShowSpecializationsHub(false);
     setSelectedDepartment(null);
     setSelectedSubSpec(null);
     setShowFavouritesView(false);
     setSearchQuery('');
+  };
+
+  const handleOpenCalculator = (type: 'gpa' | 'loans') => {
+    db.trackCalculatorUsage(type);
+    const title = type === 'gpa' ? gpaTitle : loansTitle;
+    runCurtainTransition(
+      'enter',
+      () => {
+        setSelectedCategory(null);
+        setShowSpecializationsHub(false);
+        setSelectedDepartment(null);
+        setSelectedSubSpec(null);
+        setShowFavouritesView(false);
+        setSearchQuery('');
+        setActiveCalculator(type);
+        const targetHash = type === 'gpa' ? '#gpa' : '#loans';
+        if (typeof window !== 'undefined' && window.location.hash !== targetHash) {
+          window.location.hash = targetHash;
+        }
+      },
+      title
+    );
+  };
+
+  const handleCloseCalculator = () => {
+    runCurtainTransition(
+      'exit',
+      clearSubViewsToHome,
+      config.siteTitle || PORTAL_CONFIG.siteTitle
+    );
   };
 
   const handleBrandReset = () => {
@@ -454,20 +537,13 @@ export default function App() {
     [config.departments]
   );
 
-  const gpaUrl = sanitizeExternalUrl(
-    (config.gpaCalculatorUrl || '').trim() || PORTAL_CONFIG.calculators.gpa.defaultUrl
-  );
-  const loansUrl = sanitizeExternalUrl(
-    (config.loansCalculatorUrl || '').trim() || PORTAL_CONFIG.calculators.loans.defaultUrl
-  );
-
   const gpaTitle = config.gpaCalculatorTitle || PORTAL_CONFIG.calculators.gpa.title;
   const gpaDesc = config.gpaCalculatorDesc || PORTAL_CONFIG.calculators.gpa.description;
   const loansTitle = config.loansCalculatorTitle || PORTAL_CONFIG.calculators.loans.title;
   const loansDesc = config.loansCalculatorDesc || PORTAL_CONFIG.calculators.loans.description;
 
-  const gpaCta = 'احسب';
-  const loansCta = 'احسب';
+  const gpaCta = config.gpaCalculatorCta && config.gpaCalculatorCta !== 'افتح الحاسبة' ? config.gpaCalculatorCta : 'احسب';
+  const loansCta = config.loansCalculatorCta && config.loansCalculatorCta !== 'افتح الحاسبة' ? config.loansCalculatorCta : 'احسب';
 
   // البحث المباشر الموحد (للشاشة الكاملة + البحث الفوري في Hero)
   const runSearchMatch = (queryText: string) => {
@@ -477,7 +553,7 @@ export default function App() {
         cats: [] as Category[],
         items: [] as Resource[],
         depts: [] as DepartmentConfig[],
-        calcs: [] as { id: 'gpa' | 'loans'; title: string; desc: string; url: string }[],
+        calcs: [] as { id: 'gpa' | 'loans'; title: string; desc: string }[],
       };
     }
 
@@ -504,7 +580,7 @@ export default function App() {
           (d.subSpecializations || []).some((sub) => sub.name.toLowerCase().includes(q)))
     );
 
-    const calcs: { id: 'gpa' | 'loans'; title: string; desc: string; url: string }[] = [];
+    const calcs: { id: 'gpa' | 'loans'; title: string; desc: string }[] = [];
     if (
       config.showGpaCalculator !== false &&
       (gpaTitle.toLowerCase().includes(q) ||
@@ -513,7 +589,7 @@ export default function App() {
         q.includes('حاسبة') ||
         q.includes('gpa'))
     ) {
-      calcs.push({ id: 'gpa', title: gpaTitle, desc: gpaDesc, url: gpaUrl });
+      calcs.push({ id: 'gpa', title: gpaTitle, desc: gpaDesc });
     }
     if (
       config.showLoansCalculator !== false &&
@@ -524,7 +600,7 @@ export default function App() {
         q.includes('حاسبة') ||
         q.includes('نقاط'))
     ) {
-      calcs.push({ id: 'loans', title: loansTitle, desc: loansDesc, url: loansUrl });
+      calcs.push({ id: 'loans', title: loansTitle, desc: loansDesc });
     }
 
     return { cats, items, depts, calcs };
@@ -532,7 +608,7 @@ export default function App() {
 
   const searchResults = useMemo(
     () => runSearchMatch(searchQuery),
-    [searchQuery, activeCategories, activeCategoryIds, resources, configuredDepartments, gpaTitle, gpaDesc, gpaUrl, loansTitle, loansDesc, loansUrl, config.showGpaCalculator, config.showLoansCalculator]
+    [searchQuery, activeCategories, activeCategoryIds, resources, configuredDepartments, gpaTitle, gpaDesc, loansTitle, loansDesc, config.showGpaCalculator, config.showLoansCalculator]
   );
 
   // الروابط الرسمية (تخضع لتحكم الأدمن بالكامل)
@@ -592,17 +668,19 @@ export default function App() {
           hidePublicNav
         />
         <main className="flex-1 w-full">
-          <AdminDashboard
-            role={adminAuth.role}
-            username={adminAuth.username}
-            onDataUpdated={refreshFromDb}
-            onLogout={() => {
-              void db.signOutCloud();
-              setAdminAuth(null);
-              window.location.hash = '';
-              refreshFromDb();
-            }}
-          />
+          <Suspense fallback={<LazyViewFallback />}>
+            <AdminDashboard
+              role={adminAuth.role}
+              username={adminAuth.username}
+              onDataUpdated={refreshFromDb}
+              onLogout={() => {
+                void db.signOutCloud();
+                setAdminAuth(null);
+                window.location.hash = '';
+                refreshFromDb();
+              }}
+            />
+          </Suspense>
         </main>
         <Footer
           config={config}
@@ -637,7 +715,7 @@ export default function App() {
 
         <main className="relative z-10 flex-1 w-full">
           {/* لافتة الموقع تحت الصيانة */}
-          <section className="relative w-full overflow-hidden bg-[linear-gradient(90deg,#420007_0%,#4E0008_50%,#420007_100%)] text-[#FFFCF6] border-b border-black">
+          <section className="relative w-full overflow-hidden bg-[#480008] text-[#FFFCF6]">
             <HeroMarqueeBg enableBlueprint={config.fxEnableBlueprintHero !== false} />
             <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 text-center space-y-4">
               <div className="w-16 h-16 mx-auto rounded-2xl bg-[#440007] border border-[#FFA800]/60 flex items-center justify-center shadow-lg">
@@ -744,6 +822,58 @@ export default function App() {
     );
   }
 
+  // واجهة الحاسبة المدمجة داخل نفس التبويب (معدل جامعي أو قروض ومنح)
+  if (activeCalculator === 'gpa' || activeCalculator === 'loans') {
+    return (
+      <>
+        <Suspense fallback={<LazyViewFallback />}>
+          {activeCalculator === 'gpa' ? (
+            <GpaCalculatorPage
+              config={config}
+              onBackToPortal={handleCloseCalculator}
+              onOpenLoansCalculator={
+                config.showLoansCalculator !== false
+                  ? () => handleOpenCalculator('loans')
+                  : undefined
+              }
+            />
+          ) : (
+            <LoansCalculatorPage
+              config={config}
+              onBackToPortal={handleCloseCalculator}
+              onOpenGpaCalculator={
+                config.showGpaCalculator !== false
+                  ? () => handleOpenCalculator('gpa')
+                  : undefined
+              }
+            />
+          )}
+        </Suspense>
+
+        {curtain && (
+          <div
+            key={curtain.key}
+            aria-hidden="true"
+            className="fixed inset-0 z-[90] pointer-events-none overflow-hidden"
+          >
+            <div
+              className={`w-full h-full bg-[linear-gradient(135deg,#480008_0%,#6A000C_50%,#480008_100%)] border-x-[4px] border-[#2E0005] flex items-center justify-center px-6 shadow-[0_0_60px_rgba(60,0,7,0.72)] ${
+                curtain.direction === 'enter' ? 'burgundy-curtain-enter' : 'burgundy-curtain-exit'
+              }`}
+            >
+              <img
+                src={sanitizeImageUrl(config.transitionLogoUrl, PORTAL_CONFIG.transitionLogoUrl)}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="w-44 h-44 sm:w-56 sm:h-56 md:w-64 md:h-64 object-contain select-none drop-shadow-[0_14px_34px_rgba(0,0,0,0.4)]"
+              />
+            </div>
+          </div>
+        )}
+      </>
+    );
+  }
+
   const mobileDockEnabled = config.fxEnableMobileDock !== false;
   const spotlightEnabled = config.fxEnableSpotlight !== false;
   const tiltEnabled = false;
@@ -826,16 +956,11 @@ export default function App() {
                     <h3 className="text-sm font-bold text-[#5C5253]">الحاسبات</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {searchResults.calcs.map((calc) => (
-                        <a
+                        <button
                           key={calc.id}
-                          href={calc.url || '#'}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => {
-                            if (!calc.url) e.preventDefault();
-                            db.trackCalculatorUsage(calc.id);
-                          }}
-                          className="portal-card p-5 flex items-center justify-between gap-4"
+                          type="button"
+                          onClick={() => handleOpenCalculator(calc.id)}
+                          className="portal-card p-5 flex items-center justify-between gap-4 text-right cursor-pointer"
                         >
                           <div className="flex items-center gap-3 min-w-0">
                             <span className="w-10 h-10 rounded-xl bg-[#6A000C] text-white flex items-center justify-center shrink-0">
@@ -846,8 +971,8 @@ export default function App() {
                               <p className="text-xs text-[#5C5253] truncate">{calc.desc}</p>
                             </div>
                           </div>
-                          <ExternalLink strokeWidth={1.75} className="w-4 h-4 text-[#6A000C] shrink-0" />
-                        </a>
+                          <ArrowLeft strokeWidth={1.75} className="w-4 h-4 text-[#6A000C] shrink-0" />
+                        </button>
                       ))}
                     </div>
                   </div>
@@ -1181,37 +1306,39 @@ export default function App() {
             key={`dept-${selectedDepartment.id}-${selectedSubSpec?.id || 'root'}-${sectionEntryKey}`}
             className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 section-enter-view"
           >
-            <DepartmentDetailView
-              config={config}
-              department={selectedDepartment}
-              selectedSub={selectedSubSpec}
-              onSelectSub={(sub) => {
-                if (sub) {
-                  db.trackSpecializationVisit(sub.id, selectedDepartment.id, sub.name);
-                  runCurtainTransition('enter', () => setSelectedSubSpec(sub), sub.name);
-                } else {
-                  runCurtainTransition(
-                    'exit',
-                    () => setSelectedSubSpec(null),
-                    formatDeptTitle(selectedDepartment.name)
-                  );
-                }
-              }}
-              onBack={() => {
-                if (deptFromHub) {
-                  handleOpenSpecializationsHub('exit');
-                } else {
-                  runCurtainTransition(
-                    'exit',
-                    clearSubViewsToHome,
-                    config.siteTitle || PORTAL_CONFIG.siteTitle
-                  );
-                }
-              }}
-              onBackToHub={() => handleOpenSpecializationsHub('exit')}
-              favourites={favourites}
-              onToggleFavourite={handleToggleFavourite}
-            />
+            <Suspense fallback={<LazyViewFallback />}>
+              <DepartmentDetailView
+                config={config}
+                department={selectedDepartment}
+                selectedSub={selectedSubSpec}
+                onSelectSub={(sub) => {
+                  if (sub) {
+                    db.trackSpecializationVisit(sub.id, selectedDepartment.id, sub.name);
+                    runCurtainTransition('enter', () => setSelectedSubSpec(sub), sub.name);
+                  } else {
+                    runCurtainTransition(
+                      'exit',
+                      () => setSelectedSubSpec(null),
+                      formatDeptTitle(selectedDepartment.name)
+                    );
+                  }
+                }}
+                onBack={() => {
+                  if (deptFromHub) {
+                    handleOpenSpecializationsHub('exit');
+                  } else {
+                    runCurtainTransition(
+                      'exit',
+                      clearSubViewsToHome,
+                      config.siteTitle || PORTAL_CONFIG.siteTitle
+                    );
+                  }
+                }}
+                onBackToHub={() => handleOpenSpecializationsHub('exit')}
+                favourites={favourites}
+                onToggleFavourite={handleToggleFavourite}
+              />
+            </Suspense>
           </section>
         ) : showSpecializationsHub ? (
           /* واجهة تخصصات كلية الهندسة */
@@ -1219,24 +1346,26 @@ export default function App() {
             key={`hub-${sectionEntryKey}`}
             className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 section-enter-view"
           >
-            <SpecializationsHubView
-              config={config}
-              departments={configuredDepartments}
-              categoryResources={resources.filter(
-                (r) => r.categoryId === 'specializations' && r.isAvailable !== false
-              )}
-              onBackHome={() =>
-                runCurtainTransition(
-                  'exit',
-                  clearSubViewsToHome,
-                  config.siteTitle || PORTAL_CONFIG.siteTitle
-                )
-              }
-              onSelectDepartment={(dept) => handleOpenDepartment(dept, true)}
-              onSelectResource={(res) => handleOpenResource(res)}
-              favourites={favourites}
-              onToggleFavourite={handleToggleFavourite}
-            />
+            <Suspense fallback={<LazyViewFallback />}>
+              <SpecializationsHubView
+                config={config}
+                departments={configuredDepartments}
+                categoryResources={resources.filter(
+                  (r) => r.categoryId === 'specializations' && r.isAvailable !== false
+                )}
+                onBackHome={() =>
+                  runCurtainTransition(
+                    'exit',
+                    clearSubViewsToHome,
+                    config.siteTitle || PORTAL_CONFIG.siteTitle
+                  )
+                }
+                onSelectDepartment={(dept) => handleOpenDepartment(dept, true)}
+                onSelectResource={(res) => handleOpenResource(res)}
+                favourites={favourites}
+                onToggleFavourite={handleToggleFavourite}
+              />
+            </Suspense>
           </section>
         ) : selectedCategory ? (
           /* واجهة القسم المختار */
@@ -1244,58 +1373,71 @@ export default function App() {
             key={`cat-${selectedCategory.id}-${sectionEntryKey}`}
             className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10 section-enter-view"
           >
-            <CategoryDetailView
-              category={selectedCategory}
-              resources={resources}
-              config={config}
-              onBack={() =>
-                runCurtainTransition(
-                  'exit',
-                  () => setSelectedCategory(null),
-                  config.siteTitle || PORTAL_CONFIG.siteTitle
-                )
-              }
-              onSelectResource={(res) => handleOpenResource(res)}
-              favourites={favourites}
-              onToggleFavourite={handleToggleFavourite}
-            />
+            <Suspense fallback={<LazyViewFallback />}>
+              <CategoryDetailView
+                category={selectedCategory}
+                resources={resources}
+                config={config}
+                onBack={() =>
+                  runCurtainTransition(
+                    'exit',
+                    () => setSelectedCategory(null),
+                    config.siteTitle || PORTAL_CONFIG.siteTitle
+                  )
+                }
+                onSelectResource={(res) => handleOpenResource(res)}
+                favourites={favourites}
+                onToggleFavourite={handleToggleFavourite}
+              />
+            </Suspense>
           </section>
         ) : (
           /* ======================== الصفحة الرئيسية 60-30-10 ======================== */
           <>
-            {/* 1) قسم البداية (Hero) المندمج لونياً مع الهيدر */}
-            <section className="relative z-10 w-full overflow-hidden bg-[linear-gradient(90deg,#420007_0%,#4E0008_50%,#420007_100%)] text-[#FFFCF6] border-b border-[#2E0005]">
+            {/* 1) قسم البداية (Hero) المندمج بالكامل بنفس درجة ولون الهيدر بدون أي فاصل */}
+            <section className="relative z-10 w-full overflow-hidden bg-[#480008] text-[#FFFCF6] border-b border-[#2E0005]">
               <HeroMarqueeBg enableBlueprint={config.fxEnableBlueprintHero !== false} />
 
               <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-9 sm:py-13">
                 {(() => {
-                  const heroBeforeText = (config.heroTitleBefore ?? PORTAL_CONFIG.hero.titleBefore).trim();
+                  const rawBeforeText = (config.heroTitleBefore ?? '').trim();
+                  const heroBeforeText =
+                    !rawBeforeText || rawBeforeText === 'كل ما تحتاجه في'
+                      ? PORTAL_CONFIG.hero.titleBefore
+                      : rawBeforeText;
                   const heroHighlightText = (config.heroTitleHighlight ?? PORTAL_CONFIG.hero.titleHighlight).trim();
                   const heroSubtitleText = (config.heroSubtitle ?? config.introText ?? PORTAL_CONFIG.hero.subtitle).trim();
                   const playHeroMotion = !hasExitedHomeOnce;
 
+                  const renderWithGoldRings = (text: string) =>
+                    text.split(/([8٨])/).map((part, idx) =>
+                      part === '8' || part === '٨' ? (
+                        <InterlockedRingsIcon
+                          key={`ring-${idx}`}
+                          animated
+                          className="inline-block w-[0.92em] h-[1.34em] text-[#FFA800] align-middle -mt-[0.14em] mx-[0.1em] shrink-0"
+                        />
+                      ) : (
+                        <React.Fragment key={`txt-${idx}`}>{part}</React.Fragment>
+                      )
+                    );
+
                   return (
                     <div className="max-w-3xl mx-auto">
                       <div className="relative text-center space-y-3 sm:space-y-3.5">
-                        {/* الخط العمودي الأصفر المؤقت الذي يخرج منه العنوان والوصف ثم يتمركزون بالمنتصف ويختفي الخط */}
-                        {playHeroMotion && (
-                          <span
-                            aria-hidden="true"
-                            className="pointer-events-none absolute right-0 top-0.5 bottom-0.5 w-[3.5px] sm:w-[4px] rounded-full bg-[linear-gradient(180deg,#FFD066_0%,#FFA800_55%,#E69200_100%)] shadow-[0_0_14px_rgba(255,168,0,0.45)] hero-origin-line"
-                            style={{ animationDelay: `${heroMotionDelayMs}ms` }}
-                          />
-                        )}
-
                         <div
                           className={playHeroMotion ? 'hero-rtl-emerge' : ''}
-                          style={playHeroMotion ? { animationDelay: `${heroMotionDelayMs + 90}ms` } : undefined}
+                          style={playHeroMotion ? { animationDelay: `${heroMotionDelayMs + 80}ms` } : undefined}
                         >
-                          <h1 className="text-[clamp(1.02rem,4.1vw,2.7rem)] font-black text-white leading-[1.3] whitespace-nowrap">
-                            <span>{heroBeforeText}</span>
+                          <h1
+                            aria-label={`${heroBeforeText} ${heroHighlightText}`.trim()}
+                            className="text-[clamp(1.02rem,4.1vw,2.7rem)] font-black text-white leading-[1.3] whitespace-nowrap"
+                          >
+                            <span>{renderWithGoldRings(heroBeforeText)}</span>
                             {heroHighlightText && (
                               <>
                                 {' '}
-                                <span className="text-[#FFA800]">{heroHighlightText}</span>
+                                <span className="text-[#FFA800]">{renderWithGoldRings(heroHighlightText)}</span>
                               </>
                             )}
                           </h1>
@@ -1347,12 +1489,15 @@ export default function App() {
 
             {/* 2) الدائرة الهندسية / البوصلة التفاعلية للتخصصات الثمانية */}
             {showDepartments && (
-              <DepartmentsIndex
-                config={config}
-                departments={configuredDepartments}
-                onSelectDepartment={(dept) => handleOpenDepartment(dept, false)}
-                onOpenHub={() => handleOpenSpecializationsHub('enter')}
-              />
+              <Suspense fallback={null}>
+                <DepartmentsIndex
+                  config={config}
+                  departments={configuredDepartments}
+                  onSelectDepartment={(dept) => handleOpenDepartment(dept, false)}
+                  onOpenHub={() => handleOpenSpecializationsHub('enter')}
+                  skipMotion={hasExitedHomeOnce}
+                />
+              </Suspense>
             )}
 
             {/* 3) الحاسبات (Spotlight Cards — ممتدة لحواف الشاشة على الهاتف) */}
@@ -1381,21 +1526,13 @@ export default function App() {
                     const hasBoth = showGpa && showLoans;
 
                     const renderGpaLink = (isDesktopCard: boolean) => (
-                      <a
-                        href={gpaUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={(e) => {
-                          db.trackCalculatorUsage('gpa');
-                          if (typeof navigator !== 'undefined' && !navigator.onLine) {
-                            e.preventDefault();
-                            setShowOfflineGpa(true);
-                          }
-                        }}
+                      <button
+                        type="button"
+                        onClick={() => handleOpenCalculator('gpa')}
                         className={
                           isDesktopCard
-                            ? 'calc-banner relative overflow-hidden w-full h-full min-h-[104px] bg-[linear-gradient(135deg,#480008_0%,#6A000C_62%,#440007_100%)] text-[#FFFCF6] border border-[#3F0007] px-6 py-5 flex flex-col justify-center group'
-                            : 'w-full min-h-[92px] px-4 py-4 flex items-center justify-between gap-3 hover:bg-white/[0.04] transition-colors group'
+                            ? 'calc-banner relative overflow-hidden w-full h-full min-h-[104px] bg-[linear-gradient(135deg,#480008_0%,#6A000C_62%,#440007_100%)] text-[#FFFCF6] border border-[#3F0007] px-6 py-5 flex flex-col justify-center group text-right cursor-pointer'
+                            : 'w-full min-h-[92px] px-4 py-4 flex items-center justify-between gap-3 hover:bg-white/[0.04] transition-colors group text-right cursor-pointer'
                         }
                       >
                         {isDesktopCard && (
@@ -1440,21 +1577,17 @@ export default function App() {
                             {gpaCta}
                           </span>
                         </div>
-                      </a>
+                      </button>
                     );
 
                     const renderLoansLink = (isDesktopCard: boolean) => (
-                      <a
-                        href={loansUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => {
-                          db.trackCalculatorUsage('loans');
-                        }}
+                      <button
+                        type="button"
+                        onClick={() => handleOpenCalculator('loans')}
                         className={
                           isDesktopCard
-                            ? 'calc-banner relative overflow-hidden w-full h-full min-h-[104px] bg-[linear-gradient(135deg,#480008_0%,#6A000C_62%,#440007_100%)] text-[#FFFCF6] border border-[#3F0007] px-6 py-5 flex flex-col justify-center group'
-                            : 'w-full min-h-[92px] px-4 py-4 flex items-center justify-between gap-3 hover:bg-white/[0.04] transition-colors group'
+                            ? 'calc-banner relative overflow-hidden w-full h-full min-h-[104px] bg-[linear-gradient(135deg,#480008_0%,#6A000C_62%,#440007_100%)] text-[#FFFCF6] border border-[#3F0007] px-6 py-5 flex flex-col justify-center group text-right cursor-pointer'
+                            : 'w-full min-h-[92px] px-4 py-4 flex items-center justify-between gap-3 hover:bg-white/[0.04] transition-colors group text-right cursor-pointer'
                         }
                       >
                         {isDesktopCard && (
@@ -1505,7 +1638,7 @@ export default function App() {
                             {loansCta}
                           </span>
                         </div>
-                      </a>
+                      </button>
                     );
 
                     return (
@@ -1725,8 +1858,8 @@ export default function App() {
 
                   <div className="max-w-7xl mx-auto px-0 sm:px-6 lg:px-8">
                     <Reveal variant="scale" disabled={hasExitedHomeOnce}>
-                      <div className="bg-[#F9F1E2] border-y border-x-0 border-[#6A000C] rounded-none sm:border sm:rounded-[18px] sm:shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] overflow-hidden lg:bg-transparent lg:border-0 lg:rounded-none lg:shadow-none lg:overflow-visible">
-                        <div className="flex flex-col divide-y divide-[#6A000C]/65 sm:divide-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 lg:gap-4">
+                      <div className="bg-[#F9F1E2] border-y border-x-0 border-[#6A000C] rounded-none sm:border sm:rounded-[18px] sm:shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] overflow-hidden">
+                        <div className="flex flex-col divide-y divide-[#6A000C]/65 sm:divide-y-0 sm:grid sm:grid-cols-2 lg:grid-cols-4">
                           {displayedSocialLinks.map((soc, idx) => (
                             <a
                               key={soc.id}
@@ -1734,10 +1867,14 @@ export default function App() {
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={() => db.trackSocialClick(soc.id, soc.title)}
-                              className={`h-full py-3.5 px-4 sm:py-4 sm:px-5 min-h-[64px] sm:min-h-[82px] flex items-center justify-between gap-3 group hover:bg-[#F3E6D1] transition-all lg:bg-[#F9F1E2] lg:border lg:border-[#6A000C] lg:rounded-[18px] lg:shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)] lg:hover:shadow-[0_8px_22px_-8px_rgba(90,0,10,0.16)] lg:hover:-translate-y-0.5 ${
+                              className={`h-full py-3.5 px-4 sm:py-4 sm:px-5 min-h-[64px] sm:min-h-[82px] flex items-center justify-between gap-3 group hover:bg-[#F3E6D1] transition-colors ${
                                 idx >= 2 ? 'sm:max-lg:border-t sm:max-lg:border-[#6A000C]/25' : ''
                               } ${
                                 idx % 2 === 1 ? 'sm:max-lg:border-r sm:max-lg:border-[#6A000C]/25' : ''
+                              } ${
+                                idx >= 4 ? 'lg:border-t lg:border-[#6A000C]/25' : ''
+                              } ${
+                                idx % 4 !== 0 ? 'lg:border-r lg:border-[#6A000C]/25' : ''
                               }`}
                             >
                               <div className="flex items-center gap-3 sm:gap-3.5 min-w-0">
@@ -1772,7 +1909,6 @@ export default function App() {
         config={config}
         categories={activeCategories}
         socialLinks={displayedSocialLinks}
-        loansUrl={loansUrl}
         onLogoSecretClick={handleLogoSecretClick}
         onTasharukSecretClick={handleTasharukSecretClick}
         onNoticeClick={handleNoticeFiveClick}
@@ -1793,43 +1929,46 @@ export default function App() {
             config.menuFavouritesLabel || 'المفضلة'
           );
         }}
-        onOpenOfflineGpa={() => setShowOfflineGpa(true)}
+        onOpenGpaCalculator={() => handleOpenCalculator('gpa')}
+        onOpenLoansCalculator={() => handleOpenCalculator('loans')}
         onSelectCategory={(cat) => handleOpenCategory(cat)}
         onJumpToSection={handleJumpToSection}
       />
 
       {/* الدليل الجانبي على اليسار */}
-      {config.showMenuDrawer !== false && (
-        <SiteMenuDrawer
-          isOpen={showMenuDrawer}
-          onClose={() => setShowMenuDrawer(false)}
-          config={config}
-          departments={configuredDepartments}
-          categories={activeCategories}
-          resources={resources}
-          socialLinks={socialLinks}
-          favourites={favourites}
-          gpaUrl={gpaUrl}
-          loansUrl={loansUrl}
-          onOpenFavourites={() => {
-            runCurtainTransition(
-              'enter',
-              () => {
-                setSelectedCategory(null);
-                setShowSpecializationsHub(false);
-                setSelectedDepartment(null);
-                setSelectedSubSpec(null);
-                setSearchQuery('');
-                setShowFavouritesView(true);
-              },
-              config.menuFavouritesLabel || 'المفضلة'
-            );
-          }}
-          onSelectCategory={(cat) => handleOpenCategory(cat)}
-          onSelectDepartment={(dept) => handleOpenDepartment(dept, false)}
-          onSelectResource={(res) => handleOpenResource(res)}
-          onJumpToSection={handleJumpToSection}
-        />
+      {config.showMenuDrawer !== false && showMenuDrawer && (
+        <Suspense fallback={null}>
+          <SiteMenuDrawer
+            isOpen={showMenuDrawer}
+            onClose={() => setShowMenuDrawer(false)}
+            config={config}
+            departments={configuredDepartments}
+            categories={activeCategories}
+            resources={resources}
+            socialLinks={socialLinks}
+            favourites={favourites}
+            onOpenGpaCalculator={() => handleOpenCalculator('gpa')}
+            onOpenLoansCalculator={() => handleOpenCalculator('loans')}
+            onOpenFavourites={() => {
+              runCurtainTransition(
+                'enter',
+                () => {
+                  setSelectedCategory(null);
+                  setShowSpecializationsHub(false);
+                  setSelectedDepartment(null);
+                  setSelectedSubSpec(null);
+                  setSearchQuery('');
+                  setShowFavouritesView(true);
+                },
+                config.menuFavouritesLabel || 'المفضلة'
+              );
+            }}
+            onSelectCategory={(cat) => handleOpenCategory(cat)}
+            onSelectDepartment={(dept) => handleOpenDepartment(dept, false)}
+            onSelectResource={(res) => handleOpenResource(res)}
+            onJumpToSection={handleJumpToSection}
+          />
+        </Suspense>
       )}
 
       {/* نافذة تفاصيل المورد */}
@@ -1896,25 +2035,26 @@ export default function App() {
       )}
 
       {/* نافذة البحث الفوري Spotlight (Ctrl+K) */}
-      {(spotlightEnabled || showSpotlight) && (
-        <SpotlightSearch
-          isOpen={showSpotlight}
-          onClose={() => setShowSpotlight(false)}
-          departments={configuredDepartments}
-          categories={activeCategories}
-          resources={resources}
-          gpaTitle={gpaTitle}
-          loansTitle={loansTitle}
-          gpaUrl={gpaUrl}
-          loansUrl={loansUrl}
-          showGpa={config.showGpaCalculator !== false}
-          showLoans={config.showLoansCalculator !== false}
-          placeholder={config.searchPlaceholder}
-          onSelectDepartment={(dept) => handleOpenDepartment(dept, false)}
-          onSelectCategory={(cat) => handleOpenCategory(cat)}
-          onSelectResource={(res) => handleOpenResource(res)}
-          onOpenOfflineGpa={() => setShowOfflineGpa(true)}
-        />
+      {(spotlightEnabled || showSpotlight) && showSpotlight && (
+        <Suspense fallback={null}>
+          <SpotlightSearch
+            isOpen={showSpotlight}
+            onClose={() => setShowSpotlight(false)}
+            departments={configuredDepartments}
+            categories={activeCategories}
+            resources={resources}
+            gpaTitle={gpaTitle}
+            loansTitle={loansTitle}
+            showGpa={config.showGpaCalculator !== false}
+            showLoans={config.showLoansCalculator !== false}
+            placeholder={config.searchPlaceholder}
+            onSelectDepartment={(dept) => handleOpenDepartment(dept, false)}
+            onSelectCategory={(cat) => handleOpenCategory(cat)}
+            onSelectResource={(res) => handleOpenResource(res)}
+            onOpenGpaCalculator={() => handleOpenCalculator('gpa')}
+            onOpenLoansCalculator={() => handleOpenCalculator('loans')}
+          />
+        </Suspense>
       )}
 
       {/* شريط الوصول السريع السفلي للهاتف */}
@@ -1948,10 +2088,22 @@ export default function App() {
       )}
 
       {/* إشعار تثبيت التطبيق (PWA) + شريط العمل بدون إنترنت */}
-      <PWAInstallBanner onOpenOfflineGpa={() => setShowOfflineGpa(true)} />
+      <PWAInstallBanner
+        onOpenOfflineGpa={() => {
+          if (typeof navigator !== 'undefined' && !navigator.onLine) {
+            setShowOfflineGpa(true);
+          } else {
+            handleOpenCalculator('gpa');
+          }
+        }}
+      />
 
-      {/* حاسبة المعدل المدمجة للعمل بدون إنترنت */}
-      <OfflineGpaModal isOpen={showOfflineGpa} onClose={() => setShowOfflineGpa(false)} />
+      {/* حاسبة المعدل المدمجة احتياطياً للعمل بدون إنترنت */}
+      {showOfflineGpa && (
+        <Suspense fallback={null}>
+          <OfflineGpaModal isOpen={showOfflineGpa} onClose={() => setShowOfflineGpa(false)} />
+        </Suspense>
+      )}
     </div>
   );
 }

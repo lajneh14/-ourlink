@@ -1,8 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Calculator, Compass, FileText, Layers, Search, X } from 'lucide-react';
 import { Category, DepartmentConfig, Resource } from '../types';
-import { sanitizeExternalUrl } from '../utils/sanitizeUrl';
-import { db } from '../services/db';
 
 const normalizeArabic = (value: string): string =>
   (value || '')
@@ -29,15 +27,14 @@ interface SpotlightSearchProps {
   resources: Resource[];
   gpaTitle: string;
   loansTitle: string;
-  gpaUrl?: string | null;
-  loansUrl?: string | null;
   showGpa: boolean;
   showLoans: boolean;
   placeholder?: string;
   onSelectDepartment: (dept: DepartmentConfig) => void;
   onSelectCategory: (cat: Category) => void;
   onSelectResource: (res: Resource) => void;
-  onOpenOfflineGpa: () => void;
+  onOpenGpaCalculator: () => void;
+  onOpenLoansCalculator: () => void;
 }
 
 /**
@@ -52,15 +49,14 @@ export const SpotlightSearch: React.FC<SpotlightSearchProps> = ({
   resources,
   gpaTitle,
   loansTitle,
-  gpaUrl,
-  loansUrl,
   showGpa,
   showLoans,
   placeholder,
   onSelectDepartment,
   onSelectCategory,
   onSelectResource,
-  onOpenOfflineGpa,
+  onOpenGpaCalculator,
+  onOpenLoansCalculator,
 }) => {
   const [query, setQuery] = useState('');
   const [selectedIdx, setSelectedIdx] = useState(0);
@@ -93,8 +89,6 @@ export const SpotlightSearch: React.FC<SpotlightSearchProps> = ({
     const activeDepts = departments.filter((d) => d.isActive !== false);
     const activeCats = categories.filter((c) => c.isActive !== false);
     const activeCatIds = new Set(activeCats.map((c) => c.id));
-    const safeGpaUrl = sanitizeExternalUrl(gpaUrl || '');
-    const safeLoansUrl = sanitizeExternalUrl(loansUrl || '');
 
     // الحاسبات
     if (
@@ -107,23 +101,13 @@ export const SpotlightSearch: React.FC<SpotlightSearchProps> = ({
         title: gpaTitle,
         subtitle: 'حاسبة أكاديمية',
         action: () => {
-          db.trackCalculatorUsage('gpa');
-          if ((typeof navigator !== 'undefined' && !navigator.onLine) || !safeGpaUrl) {
-            onOpenOfflineGpa();
-          } else {
-            const a = document.createElement('a');
-            a.href = safeGpaUrl;
-            a.target = '_blank';
-            a.rel = 'noopener noreferrer';
-            a.click();
-          }
           onClose();
+          onOpenGpaCalculator();
         },
       });
     }
     if (
       showLoans &&
-      safeLoansUrl &&
       (!q || normalizeArabic(loansTitle).includes(q) || normalizeArabic('قروض منح حاسبة نقاط صندوق').includes(q))
     ) {
       out.push({
@@ -132,13 +116,8 @@ export const SpotlightSearch: React.FC<SpotlightSearchProps> = ({
         title: loansTitle,
         subtitle: 'حاسبة أكاديمية',
         action: () => {
-          db.trackCalculatorUsage('loans');
-          const a = document.createElement('a');
-          a.href = safeLoansUrl;
-          a.target = '_blank';
-          a.rel = 'noopener noreferrer';
-          a.click();
           onClose();
+          onOpenLoansCalculator();
         },
       });
     }
@@ -209,11 +188,10 @@ export const SpotlightSearch: React.FC<SpotlightSearchProps> = ({
     categories,
     departments,
     gpaTitle,
-    gpaUrl,
     loansTitle,
-    loansUrl,
     onClose,
-    onOpenOfflineGpa,
+    onOpenGpaCalculator,
+    onOpenLoansCalculator,
     onSelectCategory,
     onSelectDepartment,
     onSelectResource,

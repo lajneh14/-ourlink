@@ -43,42 +43,44 @@ export const Reveal: React.FC<RevealProps> = ({
     }
 
     let revealed = false;
+    let observer: IntersectionObserver | null = null;
+
+    const cleanup = () => {
+      observer?.disconnect();
+      window.removeEventListener('scroll', checkInView);
+      document.removeEventListener('visibilitychange', checkInView);
+    };
+
     const triggerReveal = () => {
-      if (revealed) return;
+      if (revealed || document.hidden) return;
       revealed = true;
+      cleanup();
       window.requestAnimationFrame(() => setVisible(true));
     };
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) {
-          triggerReveal();
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.08, rootMargin: '0px 0px -36px 0px' }
-    );
-
-    observer.observe(el);
-
-    const onScrollSafety = () => {
-      if (revealed) return;
+    const checkInView = () => {
+      if (revealed || document.hidden) return;
       const rect = el.getBoundingClientRect();
-      const atBottom =
-        window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 24;
-      if (rect.top < window.innerHeight - 24 || atBottom) {
+      if (rect.top < window.innerHeight - 36 && rect.bottom > 12) {
         triggerReveal();
-        observer.disconnect();
-        window.removeEventListener('scroll', onScrollSafety);
       }
     };
 
-    window.addEventListener('scroll', onScrollSafety, { passive: true });
+    observer = new IntersectionObserver(
+      (entries) => {
+        if (document.hidden) return;
+        if (entries.some((e) => e.isIntersecting)) {
+          triggerReveal();
+        }
+      },
+      { threshold: 0.14, rootMargin: '0px 0px -44px 0px' }
+    );
 
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll', onScrollSafety);
-    };
+    observer.observe(el);
+    window.addEventListener('scroll', checkInView, { passive: true });
+    document.addEventListener('visibilitychange', checkInView);
+
+    return cleanup;
   }, [disabled]);
 
   const variantClass =

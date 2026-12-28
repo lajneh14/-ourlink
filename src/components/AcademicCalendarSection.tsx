@@ -181,13 +181,13 @@ export const AcademicCalendarSection: React.FC<AcademicCalendarSectionProps> = (
     return (
       <article
         key={event.id}
-        className={`px-4 sm:px-6 py-4 sm:py-5 lg:p-5 flex items-center justify-between gap-3 sm:gap-4 ${
+        className={`px-4 sm:px-6 py-4 sm:py-5 lg:p-5 flex items-start justify-between gap-3 ${
           isPast
             ? 'bg-[#FCFBF7] lg:border lg:border-[#6A000C]/60 lg:rounded-[18px]'
             : 'bg-[#F9F1E2] lg:border lg:border-[#6A000C] lg:rounded-[18px] lg:shadow-[0_3px_12px_-3px_rgba(31,10,12,0.05),0_1px_3px_rgba(90,0,10,0.05)]'
         }`}
       >
-        {/* تفاصيل الحدث: العنوان، الوصف، واليوم والتاريخ والوقت كاملين وواضحين */}
+        {/* اليمين: العنوان أولاً ثم تحته وصف الحدث ثم اليوم والتاريخ والوقت */}
         <div className="min-w-0 flex-1 space-y-1.5">
           <h4
             className={`text-[13.5px] sm:text-base font-black leading-snug ${
@@ -201,7 +201,8 @@ export const AcademicCalendarSection: React.FC<AcademicCalendarSectionProps> = (
               {event.description}
             </p>
           )}
-          <div className="inline-flex items-center gap-1.5 text-[11px] min-[390px]:text-[11.5px] sm:text-[13px] lg:text-[12px] font-bold text-[#1F0A0C]">
+
+          <div className="min-w-0 flex items-center gap-1.5 pt-0.5 text-[11px] min-[390px]:text-[11.5px] sm:text-[13px] lg:text-[12px] font-bold text-[#1F0A0C]">
             <Calendar
               strokeWidth={1.85}
               className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${
@@ -210,6 +211,7 @@ export const AcademicCalendarSection: React.FC<AcademicCalendarSectionProps> = (
             />
             <span className="leading-snug">{fullDateTime}</span>
           </div>
+
           {hasLink && (
             <div>
               <a
@@ -225,12 +227,14 @@ export const AcademicCalendarSection: React.FC<AcademicCalendarSectionProps> = (
           )}
         </div>
 
-        {/* العدّاد على يسار الحدث من سطرين متناسقين (أيام / ساعات) */}
-        <CalendarCountdownRect
-          title={event.title}
-          parts={parts}
-          endedLabel={endedLabel}
-        />
+        {/* اليسار: بطاقة العدّاد للأعلى بموازاة العنوان والتاريخ والوقت */}
+        <div className="shrink-0 pt-0.5">
+          <CalendarCountdownRect
+            title={event.title}
+            parts={parts}
+            endedLabel={endedLabel}
+          />
+        </div>
       </article>
     );
   };

@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'eng-portal-v48';
+const CACHE_VERSION = 'eng-portal-v51';
 const SHELL_CACHE = `shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 const FONTS_CACHE = `fonts-${CACHE_VERSION}`;
@@ -8,22 +8,13 @@ const CORE_PRECACHE_URLS = [
   '/index.html',
   '/manifest.json',
   '/icon.svg',
-  '/pwa-192x192.png',
-  '/pwa-512x512.png',
-  '/pwa-maskable-512x512.png',
-  '/apple-touch-icon.png',
-  '/assets/committee_logo.jpeg',
-  '/assets/committee-full.png',
-  '/assets/committee-icon.png',
-  '/assets/committee-white-icon.png',
-  '/assets/committee-white-logo.png',
   '/assets/engineering-logo.png',
   '/assets/tasharak-logo.png',
-  '/assets/tasharuk_logo.png',
+  '/assets/committee-icon.png',
   '/assets/tasharuk-icon.png',
 ];
 
-// تُحقن ملفات البناء النهائي (JS/CSS) تلقائياً هنا أثناء vite build
+// تُحقن ملفات الصفحة الرئيسية فقط (Entry JS/CSS) تلقائياً أثناء vite build بينما تُحفظ الحزم الفرعية بالكاش عند زيارتها فقط
 const BUILD_ASSETS = [];
 
 const PRECACHE_LIST = Array.from(new Set([...CORE_PRECACHE_URLS, ...BUILD_ASSETS]));

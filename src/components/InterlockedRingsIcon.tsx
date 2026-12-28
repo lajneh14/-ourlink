@@ -2,6 +2,7 @@ import React from 'react';
 
 interface InterlockedRingsIconProps {
   className?: string;
+  animated?: boolean;
 }
 
 /**
@@ -10,6 +11,7 @@ interface InterlockedRingsIconProps {
  */
 export const InterlockedRingsIcon: React.FC<InterlockedRingsIconProps> = ({
   className = 'w-[18px] h-[26px] sm:w-[22px] sm:h-[32px] text-[#FFA800] shrink-0',
+  animated = false,
 }) => {
   const uid = React.useId().replace(/:/g, '');
   const topMaskId = `rings-top-${uid}`;
@@ -53,6 +55,9 @@ export const InterlockedRingsIcon: React.FC<InterlockedRingsIconProps> = ({
         r="40"
         stroke="currentColor"
         strokeWidth="15"
+        strokeLinecap="round"
+        strokeDasharray={animated ? 252 : undefined}
+        className={animated ? 'hero-ring-draw-top' : undefined}
         mask={`url(#${topMaskId})`}
       />
       <circle
@@ -61,6 +66,9 @@ export const InterlockedRingsIcon: React.FC<InterlockedRingsIconProps> = ({
         r="40"
         stroke="currentColor"
         strokeWidth="15"
+        strokeLinecap="round"
+        strokeDasharray={animated ? 252 : undefined}
+        className={animated ? 'hero-ring-draw-bottom' : undefined}
         mask={`url(#${bottomMaskId})`}
       />
     </svg>
